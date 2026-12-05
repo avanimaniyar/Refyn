@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
 from app.ingestion.inference import preview_cell
+from app.ingestion.parsers import MISSING_FIELD
 from app.main import create_app
 
 API = "/api/v1"
@@ -179,9 +180,11 @@ def test_json_missing_null_value_precision_and_logical_types(client):
     ]
     assert confirm(client, parsed).status_code == 200
     active = next(iter(client.app.state.import_store.owners.values())).active
-    saved = (active.path / "initial.jsonl").read_text(encoding="utf-8").splitlines()
-    assert json.loads(saved[1])[-1] is None
-    assert json.loads(saved[2])[-1] == {"type": "missing_field"}
+    assert active is not None
+    token = client.cookies.get("refyn_import")
+    saved = client.app.state.import_store.read_version(token, active.id)
+    assert saved.rows[0].values[-1] is None
+    assert saved.rows[1].values[-1] is MISSING_FIELD
 
 
 @pytest.mark.parametrize(
@@ -269,7 +272,7 @@ def test_preview_ownership_revision_idempotency_and_replacement(client):
     owner = client.app.state.import_store.owners[client.cookies.get("refyn_import")]
     assert (owner.active.path / "source").read_bytes() == raw
     original = owner.active.path
-    assert outsider.get(f"{API}/sessions/current").json() == {"dataset": None}
+    assert outsider.get(f"{API}/sessions/current").json()["dataset"] is None
     replacement = upload(client, "replacement.csv", b"a\n3\n").json()
     assert replacement["replacing"] is True
     assert (
@@ -283,7 +286,9 @@ def test_preview_ownership_revision_idempotency_and_replacement(client):
         == 204
     )
     assert original.exists()
-    assert client.get(f"{API}/sessions/current").json()["dataset"] == accepted
+    recovered = client.get(f"{API}/sessions/current").json()["dataset"]
+    assert recovered.pop("expires_at") >= accepted.pop("expires_at")
+    assert recovered == accepted
     new_preview = upload(client, "replacement.csv", b"a\n3\n").json()
     assert (
         confirm(client, new_preview, replace=True).json()["filename"]
@@ -304,8 +309,8 @@ def test_expiration_and_mutation_protection(client):
     fresh = upload(client, "expires.csv", b"a\n1\n").json()
     assert confirm(client, fresh).status_code == 200
     path = owner.active.path
-    owner.active.dataset.expires_at = datetime.now(UTC) - timedelta(seconds=1)
-    assert client.get(f"{API}/sessions/current").json() == {"dataset": None}
+    owner.last_activity = datetime.now(UTC) - timedelta(hours=3)
+    assert client.get(f"{API}/sessions/current").json()["dataset"] is None
     assert not path.exists()
 
 

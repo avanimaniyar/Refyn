@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -8,11 +8,11 @@ from fastapi.responses import JSONResponse
 from app.api.health import router as health_router
 from app.api.imports import router as import_router
 from app.ingestion.schemas import ErrorDetail, ErrorResponse
-from app.ingestion.store import isolated_store
+from app.ingestion.store import Clock, isolated_store, utc_now
 from app.ingestion.validation import ImportErrorResponse
 
 
-def create_app(root: Path | None = None) -> FastAPI:
+def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
     storage = (
         root
         if root is not None
@@ -21,21 +21,26 @@ def create_app(root: Path | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        with isolated_store(storage) as store:
+        with isolated_store(storage, clock) as store:
             application.state.import_store = store
 
+            stopping = asyncio.Event()
+
             async def cleanup() -> None:
-                while True:
-                    await asyncio.sleep(60)
-                    await asyncio.to_thread(store.sweep)
+                while not stopping.is_set():
+                    try:
+                        await asyncio.wait_for(
+                            stopping.wait(), timeout=store.limits.cleanup_seconds
+                        )
+                    except TimeoutError:
+                        await asyncio.to_thread(store.sweep)
 
             task = asyncio.create_task(cleanup())
             try:
                 yield
             finally:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
+                stopping.set()
+                await task
 
     application = FastAPI(title="Refyn", version="0.1.0", lifespan=lifespan)
 

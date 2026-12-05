@@ -38,17 +38,37 @@ export type Preview = {
   replacing: boolean
 }
 
+export type Version = {
+  id: string
+  number: string
+  parent_version_id: string | null
+  created_at: string
+  row_count: number
+  column_count: number
+}
+
 export type Dataset = DatasetSummary & {
   id: string
   initial_version_id: string
   expires_at: string
+  original_version: Version
+  active_version: Version
 }
 
 class ImportRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-type ActiveDataset = { dataset: Dataset | null }
+export type WorkspaceSession = {
+  dataset: Dataset | null
+  status: 'none' | 'active' | 'expired'
+  session: {
+    created_at: string
+    last_activity_at: string
+    idle_expires_at: string
+    absolute_expires_at: string
+  } | null
+}
 export type ImportSource =
   | { kind: 'file'; file: File; format: FileFormat }
   | { kind: 'sample'; id: string; name: string; format: 'csv' }
@@ -85,7 +105,7 @@ function json(method: 'POST' | 'PATCH', body: object): RequestInit {
 }
 
 export async function stageImport(source: ImportSource, options: ImportOptions) {
-  await request<ActiveDataset>('sessions', { method: 'POST', headers: mutations })
+  await request<WorkspaceSession>('sessions', { method: 'POST', headers: mutations })
   if (source.kind === 'sample') {
     return request<Preview>(`datasets/samples/${source.id}`, { method: 'POST', headers: mutations })
   }
@@ -109,10 +129,14 @@ export async function cancelImport(id: string) {
   try {
     await request<void>(`datasets/import/preview/${id}`, { method: 'DELETE', headers: mutations })
   } catch (error) {
-    if (!(error instanceof ImportRequestError && error.status === 404)) throw error
+    if (!(error instanceof ImportRequestError && (error.status === 404 || error.status === 401))) throw error
   }
 }
 
 export function currentDataset(signal: AbortSignal) {
-  return request<ActiveDataset>('sessions/current', { signal })
+  return request<WorkspaceSession>('sessions/current', { signal })
+}
+
+export function endWorkspace() {
+  return request<void>('sessions/current', { method: 'DELETE', headers: mutations })
 }

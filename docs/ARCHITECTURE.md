@@ -20,11 +20,23 @@ Operation registry: operation key, typed params, compatibility validation, pure 
 ## Security and testing
 Rate-limit and bound uploads/expanded XLSX/JSON, parsing and computation; validate content, sanitize filenames, use nonpublic storage; no secrets or dataset values in logs. Escape HTML and safe-serialize generated Python literals, never eval. CSV spreadsheet formula injection warning and explicit safe export option; Excel literal strings not executable formulas. Protect session/preview IDs, disable public debug, restrict CORS, use HTTPS. Verify session separation, concurrent apply, atomic failure, expiration cleanup, malformed files, mixed-type round-trips, code reproduction and end-to-end flows. Free hosting capacity and dependency compatibility unverified; local deployment first.
 
-## Milestone 03 ingestion decisions
+## Implemented workspace storage and sessions
 
-The local backend uses one worker. The import service keeps ownership and active pointers in memory and exclusively locks the ignored `runtime/ingestion` directory. Each candidate uses a random server-generated directory containing unchanged source bytes and a separate immutable JSON Lines snapshot. Column order is saved with the data. The snapshot tags temporal values, decimals, non-finite numbers and absent JSON keys where needed. This is a temporary format pending Parquet round-trip validation. Persistent manifests, stable row/column IDs and version history belong to later milestones.
+Milestone 04 extends the ingestion store. The FastAPI worker holds a single exclusive OS file lock on `runtime/ingestion`. Anonymous session credentials, idle deadlines and the current dataset pointer live in memory. Each random `workspace-<id>` directory contains `session.json` with the internal session ID, creation time and absolute expiry, and random `import-<id>` artifact directories. An artifact stores the exact source bytes in `source`, the committed dataset and original import configuration in `dataset.json`, and immutable snapshot/operation metadata pairs under `versions/<version-id>/`. Parsed previews get candidate snapshots before confirmation. The initial manifest commits the reviewed candidate as the immutable original without reparsing it.
 
-Each client can have one staged import and one active dataset. Previews expire 15 minutes after successful staging or reparse. Confirmed datasets expire 2 hours after confirmation. Reads do not extend retention. Cancellation, replacement, expiry and normal shutdown remove obsolete artifacts. The service sweeps every minute, retries failed deletes and removes orphaned import directories at the next exclusive startup. Browser refresh can recover metadata while the process is running and the session is valid. Restart ends access.
+Each stored version has an independent random ID, a per-dataset label such as V01, a parent pointer, dimensions, and creation time. The active and original ID references are separate. A row carries its own random identity alongside its tuple of values. Each column carries a random ID alongside its name. Future readers and writers carry these identities explicitly when rows move or columns are renamed or reordered. The internal version writer requires the expected active version and preserves old snapshots. Row and column IDs never enter preview cells or public dataset metadata.
+
+### Snapshot format evaluation
+
+PyArrow 26.0.1 ran as a Windows x64 CPython 3.15.2 wheel in an isolated evaluation directory. A typed Parquet fixture round-tripped integers, decimal scale, nulls, booleans, Unicode, empty strings, literal tokens, dates, datetimes, row IDs and column metadata. Ordinary Arrow inference rejected a mixed-value column, and a missing JSON key and explicit null both became null. A presence bitmap and an explicit tagged value schema could address these gaps in Parquet. Refyn retains the versioned UTF-8 tagged JSON Lines codec for now because it provides a lossless round trip with the current ingestion types and no new production dependency. The isolated probe output is in `runtime/milestone-04/pyarrow-probe.txt`.
+
+The snapshot header stores ordered (ID, name) column pairs. Each subsequent line stores one row ID and its ordered values. Strings, arbitrary-size supported integers, finite floats, booleans and explicit null use JSON primitives. Closed tags preserve absent fields, Decimal precision and scale, dates, datetime/time offsets and fold, durations and non-finite values. NumPy scalars use corresponding Python scalar values. Decoding recognizes a fixed set of formats and tags. The codec does not evaluate uploaded code or use pickle. JSON Lines is stream-written in bounded blocks; reading a selected snapshot materializes it in memory. JSON Lines costs more disk than compressed columnar formats and does not provide column pruning.
+
+### Lifecycle, concurrency and limits
+
+Successful explicit session creation/reuse, staging, reparsing, confirmation, cancellation and internal version publication refresh idle time. Passive reads, health checks, browser polling and repeats of the last confirmation leave the deadline unchanged. The earlier of the idle and absolute deadlines ends the session and the associated datasets, versions and previews. A pending preview also has its own shorter deadline, clipped to the session expiry when it is issued. The successful staging of a new file replaces that session's earlier pending preview. Confirmation of a replacement is bound to the active dataset and version observed when the preview was created.
+
+A process-wide reentrant lock serializes publication, ownership checks, version reads, quota accounting and cleanup. Parsing runs outside that lock with the existing two request slots. Cleanup invalidates expired or terminated sessions immediately and defers physical deletion when a candidate writer still has a lease. Snapshot/version files are opened exclusively and flushed before the complete manifest is installed with a same-directory atomic replace. A failed write leaves original/active references and pending replacement state intact. The last successful confirmation is idempotent while its dataset remains active. Abandoned candidates are cleaned after failures, and failed ordinary deletions are retried while still counting against quota. Restart invalidates all cookies and scavenges managed directories under the exclusive lock. If startup cleanup fails, the service fails closed and can retry on the next startup. This design is for one worker on a local filesystem. It does not provide cross-process consistency or power-loss durability.
 
 | Provisional cap | Default | Process environment setting |
 |---|---:|---|
@@ -33,11 +45,30 @@ Each client can have one staged import and one active dataset. Previews expire 1
 | Columns | 100 | `REFYN_MAX_COLUMNS` |
 | Total cells | 2,000,000 | `REFYN_MAX_CELLS` |
 | Expanded XLSX bytes | 64 MiB | `REFYN_MAX_XLSX_BYTES` |
-| Stored snapshot | 48 MiB | `REFYN_MAX_SNAPSHOT_BYTES` |
+| Per snapshot | 48 MiB | `REFYN_MAX_SNAPSHOT_BYTES` |
+| Per session storage | 160 MiB | `REFYN_MAX_SESSION_BYTES` |
+| Application runtime storage | 512 MiB | `REFYN_MAX_RUNTIME_BYTES` |
 | Preview rows | 10, capped at 25 | `REFYN_PREVIEW_ROWS` |
-| Temporary clients | 12 | `REFYN_MAX_IMPORT_CLIENTS` |
+| Concurrent sessions | 12 | `REFYN_MAX_IMPORT_CLIENTS` |
+| Pending previews, application-wide | 12, at most one per session | `REFYN_MAX_PENDING_PREVIEWS` |
+| Retained versions per dataset | 20, including original | `REFYN_MAX_VERSIONS` |
+| Session idle timeout | 2 hours | `REFYN_SESSION_IDLE_SECONDS` |
+| Session absolute lifetime | 24 hours | `REFYN_SESSION_ABSOLUTE_SECONDS` |
+| Preview timeout | 15 minutes | `REFYN_PREVIEW_TTL_SECONDS` |
+| Cleanup interval | 5 minutes | `REFYN_CLEANUP_INTERVAL_SECONDS` |
 
-Two upload/parse requests can run at once, and the service allows up to 30 seconds to read each request body. Workbooks are limited to 512 ZIP entries. Source strings are limited to 65,536 characters, headers to 128 printable characters, and preview cell text to 512 characters plus a truncation indicator. These are engineering limits. JSON parsing and Pandas object columns can use considerably more memory than source bytes, so public hosting needs measured memory and disk budgets and server-edge request limits. Files are processed on Refyn's server, with no external dataset processing or dataset content in logs.
+Storage quotas count app-managed file bytes, including candidate writes, metadata and files pending deletion. Disk allocation overhead and ignored verification files are outside the accounting. A failed quota check rejects the candidate while retaining the previous workspace state. No original or active version is evicted to make space. Two requests can upload or parse at once, and body reads have a 30-second deadline. Workbooks are limited to 512 ZIP entries. Source strings are limited to 65,536 characters, headers to 128 printable characters, and preview text to 512 characters plus a truncation indicator.
+
+### Local storage and memory measurements
+
+Windows 11 x64 and Python 3.15.2, one fresh Python process per fixture. Synthetic CSVs used padded identifiers, short decimal strings, a repeated label, and blank cells. The measurement calls the production staging and confirmation services directly, measures Pandas deep memory after parsing, and samples Windows process peak working set after confirmation. The Windows counter covers the whole process since startup, including runtime imports, fixture construction and instrumentation. Times are single observed runs, exclude HTTP, and were measured during local validation.
+
+| Fixture | Source | Snapshot | Total managed files | Pandas deep memory | Baseline / peak working set | Stage and confirm |
+|---|---:|---:|---:|---:|---:|---:|
+| 10,000 × 12 | 801,528 B | 1,422,034 B | 2,225,444 B | 6,551,585 B | 91,222,016 / 106,807,296 B | 0.665 s |
+| 100,000 × 20 | 13,320,136 B | 21,120,954 B | 34,443,518 B | 109,220,137 B | 90,914,816 / 323,850,240 B | 11.797 s |
+
+Ending each measured workspace released all accounted bytes. The 160 MiB workspace budget accommodates both an active and a pending artifact of the tested larger shape, with space for several snapshots before byte quota becomes the limiting factor. The 512 MiB application ceiling constrains aggregate storage across the existing 12-session default, and the 20-version ceiling also bounds metadata for small snapshots. Large strings, Excel parsing and multiple concurrent clients were not benchmarked here. The figures are engineering observations, not throughput or capacity guarantees.
 
 ### Parsing and inference
 

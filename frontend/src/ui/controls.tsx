@@ -57,14 +57,16 @@ export function Tab({ className = '', ...props }: ComponentProps<typeof TabsPrim
 
 export const TabPanel = TabsPrimitive.Content
 
-export function Dialog({ trigger, title, description, children }: {
+export function Dialog({ trigger, title, description, children, open, onOpenChange }: {
   trigger: ReactElement
   title: string
   description: string
   children?: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   return (
-    <DialogPrimitive.Root>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay" />

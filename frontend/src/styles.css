@@ -349,3 +349,14 @@ button:not(:disabled) { cursor: pointer; }
 .preview-table .preview-row-number { min-inline-size: 3.5rem; inline-size: 3.5rem; color: var(--color-refyn-muted); }
 .preview-table :is(.preview-row-number, .preview-number) { text-align: right; font-variant-numeric: tabular-nums; }
 .preview-table tbody tr:last-child > * { border-bottom: 0; }
+
+.workspace-session-action { margin: var(--space-3) var(--space-4) 0; }
+.workspace-session-action .button { font-size: .75rem; }
+.workspace[data-collapsed='true'] .workspace-session-action { display: none; }
+.workspace-end-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.workspace-end-actions > :is([role='alert'], [role='status']) { flex-basis: 100%; }
+
+@media (max-width: 26rem) {
+  .workspace-session-action { margin-inline: var(--space-2); }
+  .workspace-session-action .button { padding-inline: var(--space-2); }
+}

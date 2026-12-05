@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections.abc import AsyncIterator
 from contextlib import contextmanager
 from threading import BoundedSemaphore
@@ -161,6 +162,10 @@ def json_request(model: type[BaseModel]) -> dict:
     }
 
 
+def secure_cookie(request: Request) -> bool:
+    return request.url.scheme == "https" or os.environ.get("REFYN_SECURE_COOKIE") == "1"
+
+
 @router.post("/sessions", response_model=ActiveDataset)
 def create_session(request: Request, response: Response) -> ActiveDataset:
     require_mutation(request)
@@ -171,17 +176,32 @@ def create_session(request: Request, response: Response) -> ActiveDataset:
         token,
         httponly=True,
         samesite="strict",
-        secure=request.url.scheme == "https",
+        secure=secure_cookie(request),
         path="/api/v1",
     )
     response.headers["Cache-Control"] = "no-store"
-    return ActiveDataset(dataset=store.active(token))
+    return store.current(token)
 
 
 @router.get("/sessions/current", response_model=ActiveDataset)
 def current_session(request: Request, response: Response) -> ActiveDataset:
     response.headers["Cache-Control"] = "no-store"
-    return ActiveDataset(dataset=import_store(request).active(owner_token(request)))
+    return import_store(request).current(owner_token(request))
+
+
+@router.delete("/sessions/current", status_code=204)
+def end_session(request: Request) -> Response:
+    require_mutation(request)
+    import_store(request).end(owner_token(request))
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(
+        COOKIE,
+        path="/api/v1",
+        httponly=True,
+        samesite="strict",
+        secure=secure_cookie(request),
+    )
+    return response
 
 
 UPLOAD_SCHEMA = {
@@ -321,3 +341,9 @@ def preview_sample(sample_id: str, request: Request, response: Response) -> Prev
             sample_bytes(sample_id),
             ImportOptions(),
         )
+
+
+@router.get("/datasets/{dataset_id}", response_model=Dataset)
+def dataset_metadata(dataset_id: str, request: Request, response: Response) -> Dataset:
+    response.headers["Cache-Control"] = "no-store"
+    return import_store(request).dataset_metadata(owner_token(request), dataset_id)

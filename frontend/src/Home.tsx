@@ -110,7 +110,7 @@ export function Home() {
         {source && <ImportWorkflow source={source} onClose={closeImport} />}
         <div className="privacy">
           <LockKeyhole size={15} aria-hidden="true" />
-          <Dialog title="Temporary workspace" description="Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. Unconfirmed previews expire after 15 minutes and confirmed datasets after 2 hours."
+          <Dialog title="Temporary workspace" description="Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. By default, unconfirmed previews expire after 15 minutes. Workspaces and their datasets expire after 2 hours of inactivity or 24 hours total. You can end a workspace early from the sidebar."
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
           />
           <span>Files are sent to Refyn for temporary processing.</span>

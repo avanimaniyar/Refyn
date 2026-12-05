@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 03 adds temporary ingestion for CSV, XLSX, JSON and three synthetic samples.** Profiling and later dataset operations remain planned.
+**Status: Milestone 04 adds anonymous workspace lifecycle and immutable dataset versions to CSV, XLSX, JSON and sample ingestion.** Profiling and later dataset operations remain planned.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -60,6 +60,12 @@ Verify both URLs return a status of ok.
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
 ```
+
+### Verify the temporary workspace
+
+Import a dataset and confirm that Overview shows its filename and **V01** in the sidebar. Refresh the page in the same browser to recover the workspace. A separate browser profile starts empty. Previewing a replacement leaves the current dataset available until confirmation. In the sidebar, **End workspace** asks before deleting the temporary source, datasets, versions and previews. Canceling that dialog keeps them available.
+
+The defaults are 15 minutes for a preview, 2 hours of session inactivity, and 24 hours total for a session. Reading the workspace or checking backend health does not reset the idle timer. A backend restart ends all sessions and cleans the previous runtime directories. For a short local expiry check, set `$env:REFYN_SESSION_IDLE_SECONDS = '15'` in the backend PowerShell before starting it, import a small sample, then wait 15 seconds after confirmation and refresh. Remove that process setting with `Remove-Item Env:REFYN_SESSION_IDLE_SECONDS` when done.
 
 For a manual UI check, stop the backend with Ctrl+C and reload Home. The footer should show **Connection unavailable**. Restart the backend and click **Retry connection** to verify recovery.
 

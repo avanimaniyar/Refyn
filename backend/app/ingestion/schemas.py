@@ -65,14 +65,34 @@ class ConfirmImport(BaseModel):
     replace: bool = Field(default=False, strict=True)
 
 
+class Version(BaseModel):
+    id: str
+    number: str
+    parent_version_id: str | None
+    created_at: datetime
+    row_count: int
+    column_count: int
+
+
 class Dataset(DatasetSummary):
     id: str
     initial_version_id: str
     expires_at: datetime
+    original_version: Version
+    active_version: Version
+
+
+class SessionInfo(BaseModel):
+    created_at: datetime
+    last_activity_at: datetime
+    idle_expires_at: datetime
+    absolute_expires_at: datetime
 
 
 class ActiveDataset(BaseModel):
     dataset: Dataset | None
+    status: Literal["none", "active", "expired"]
+    session: SessionInfo | None = None
 
 
 class Sample(BaseModel):

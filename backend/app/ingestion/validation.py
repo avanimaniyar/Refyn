@@ -42,6 +42,29 @@ class Limits:
         default_factory=lambda: limit_from_env("MAX_IMPORT_CLIENTS", 12)
     )
 
+    session_bytes: int = field(
+        default_factory=lambda: limit_from_env("MAX_SESSION_BYTES", 160 * 1024**2)
+    )
+    storage_bytes: int = field(
+        default_factory=lambda: limit_from_env("MAX_RUNTIME_BYTES", 512 * 1024**2)
+    )
+    versions: int = field(default_factory=lambda: limit_from_env("MAX_VERSIONS", 20))
+    pending: int = field(
+        default_factory=lambda: limit_from_env("MAX_PENDING_PREVIEWS", 12)
+    )
+    idle_seconds: int = field(
+        default_factory=lambda: limit_from_env("SESSION_IDLE_SECONDS", 7200)
+    )
+    absolute_seconds: int = field(
+        default_factory=lambda: limit_from_env("SESSION_ABSOLUTE_SECONDS", 86400)
+    )
+    preview_seconds: int = field(
+        default_factory=lambda: limit_from_env("PREVIEW_TTL_SECONDS", 900)
+    )
+    cleanup_seconds: int = field(
+        default_factory=lambda: limit_from_env("CLEANUP_INTERVAL_SECONDS", 300)
+    )
+
     def shape(self, rows: int, columns: int) -> None:
         if rows > self.rows or columns > self.columns or rows * columns > self.cells:
             raise ImportErrorResponse(

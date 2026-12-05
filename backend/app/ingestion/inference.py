@@ -118,16 +118,3 @@ def preview_cell(value: object) -> Cell:
         if isinstance(value, str)
         else None
     )
-
-
-def snapshot_cell(value: object) -> object:
-    if isinstance(value, (Decimal, datetime, date, time, timedelta)):
-        return {
-            "type": type(value).__name__,
-            "value": value.isoformat() if hasattr(value, "isoformat") else str(value),
-        }
-    if isinstance(value, (float, np.floating)) and not math.isfinite(value):
-        return {"type": "float", "value": str(value)}
-    if isinstance(value, np.generic):
-        return value.item()
-    return value

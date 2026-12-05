@@ -39,7 +39,10 @@ function selectFile(name: string) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 test('uses CSV settings, displays real preview data, and confirms the reviewed revision', async () => {
-  const diskDataset = { ...summary, id: 'dataset', initial_version_id: 'version', expires_at: preview.expires_at }
+  const version = { id: 'version', number: 'V01', parent_version_id: null, created_at: preview.expires_at,
+    row_count: summary.row_count, column_count: summary.column_count }
+  const diskDataset = { ...summary, id: 'dataset', initial_version_id: version.id, expires_at: preview.expires_at,
+    active_version: version, original_version: version }
   const mock = setup(path => Response.json(path.endsWith('/confirm') ? diskDataset
     : path.endsWith('/sessions/current') ? { dataset: diskDataset } : preview))
   selectFile('records.csv')

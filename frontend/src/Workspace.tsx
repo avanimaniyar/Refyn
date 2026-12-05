@@ -2,13 +2,13 @@ import {
   ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard,
   PanelLeftClose, PanelLeftOpen, Redo2, ShieldCheck, SlidersHorizontal, Sparkles, Undo2,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
-import { currentDataset } from './api/imports'
-import type { Dataset } from './api/imports'
+import { currentDataset, endWorkspace } from './api/imports'
+import type { WorkspaceSession } from './api/imports'
 import { DatasetDetails } from './ImportWorkflow'
-import { Button, Tooltip } from './ui/controls'
+import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
 export const workspacePages = [
@@ -30,25 +30,93 @@ export const workspacePages = [
     description: 'Export options will appear here once a dataset version is available.' },
 ] as const
 
-type DatasetState = { loading: true } | { loading: false; dataset: Dataset | null; failed?: boolean }
+type DatasetState =
+  | { loading: true }
+  | ({ loading: false; failed?: false } & WorkspaceSession)
+  | { loading: false; failed: true; dataset: null }
 
-export function Workspace() {
-  const [datasetState, setDatasetState] = useState<DatasetState>({ loading: true })
+function useWorkspaceSession() {
+  const [state, setState] = useState<DatasetState>({ loading: true })
+  const pending = useRef<AbortController | null>(null)
+  const ending = useRef(false)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    void currentDataset(controller.signal).then(
-      ({ dataset }) => {
-        if (!controller.signal.aborted) setDatasetState({ loading: false, dataset })
-      },
-      () => {
-        if (!controller.signal.aborted) setDatasetState({ loading: false, dataset: null, failed: true })
-      },
-    )
-    return () => controller.abort()
+  const refresh = useCallback(() => {
+    if (ending.current || pending.current) return
+    const request = new AbortController()
+    pending.current = request
+    void currentDataset(request.signal).then(
+      result => { if (!request.signal.aborted) setState({ loading: false, ...result }) },
+      () => { if (!request.signal.aborted) setState({ loading: false, dataset: null, failed: true }) },
+    ).finally(() => { if (pending.current === request) pending.current = null })
   }, [])
 
+  useEffect(() => {
+    refresh()
+    const timer = window.setInterval(refresh, 30_000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      pending.current?.abort()
+      pending.current = null
+    }
+  }, [refresh])
+
+  async function terminate() {
+    ending.current = true
+    pending.current?.abort()
+    pending.current = null
+    try {
+      await endWorkspace()
+      setState({ loading: false, status: 'none', dataset: null, session: null })
+    } finally {
+      ending.current = false
+    }
+  }
+
+  return { state, refresh, terminate }
+}
+
+function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  async function terminate() {
+    setPending(true)
+    setError('')
+    try {
+      await onEnd()
+      setOpen(false)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not end the workspace. Try again.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="workspace-session-action">
+      <Dialog open={open} onOpenChange={next => {
+        if (!pending) { setOpen(next); setError('') }
+      }} title="End workspace?" description="Ending this workspace removes its temporarily stored datasets, versions, and pending previews."
+        trigger={<Button variant="outline">End workspace</Button>}>
+        <div className="workspace-end-actions">
+          {error && <ErrorState>{error}</ErrorState>}
+          {pending && <div role="status"><LoadingState>Ending workspace…</LoadingState></div>}
+          <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>Keep workspace</Button>
+          <Button disabled={pending} onClick={() => { void terminate() }}>End workspace and delete data</Button>
+        </div>
+      </Dialog>
+    </div>
+  )
+}
+
+export function Workspace() {
+  const { state: datasetState, refresh, terminate } = useWorkspaceSession()
+  const main = useRef<HTMLElement>(null)
   const dataset = datasetState.loading ? null : datasetState.dataset
+  const hasSession = !datasetState.loading && !datasetState.failed && datasetState.status === 'active'
   const [collapsed, setCollapsed] = useState(false)
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
@@ -87,12 +155,16 @@ export function Workspace() {
             ))}
           </nav>
           <dl className="sidebar-status">
-            <div><dt>Active version</dt><dd>{dataset ? 'V01' : 'None'}</dd></div>
-            <div><dt>Original dataset</dt><dd>{dataset ? 'Preserved' : 'None imported'}</dd></div>
+            <div><dt>Active version</dt><dd>{dataset?.active_version?.number ?? 'None'}</dd></div>
+            <div><dt>Original dataset</dt><dd>{dataset?.original_version ? 'Preserved' : 'None imported'}</dd></div>
           </dl>
+          {hasSession && <EndWorkspace onEnd={async () => {
+            await terminate()
+            requestAnimationFrame(() => main.current?.focus())
+          }} />}
         </aside>
-        <main className="workspace-main" id="main-content" tabIndex={-1}>
-          <Outlet context={datasetState} />
+        <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
+          <Outlet context={{ state: datasetState, refresh }} />
         </main>
       </div>
     </div>
@@ -101,7 +173,7 @@ export function Workspace() {
 
 export function WorkspacePage({ page }: { page: typeof workspacePages[number] }) {
   const { Icon, description, name, style } = page
-  const state = useOutletContext<DatasetState>()
+  const { state, refresh } = useOutletContext<{ state: DatasetState; refresh: () => void }>()
   const focusTarget = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -113,7 +185,15 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
       aria-label={name} role="region">
       <PageHeading>{name}</PageHeading>
       {state.loading ? <div role="status"><LoadingState>Loading dataset…</LoadingState></div>
-        : state.failed ? <ErrorState>Could not load the active dataset. Reload the page to try again.</ErrorState>
+        : state.failed ? (
+          <EmptyState title="Workspace unavailable" action={<Button onClick={refresh}>Retry workspace</Button>}>
+            <ErrorState>Could not load the active workspace. Check the connection and try again.</ErrorState>
+          </EmptyState>
+        ) : state.status === 'expired' ? (
+          <EmptyState title="Workspace expired" action={<Link className="button button--primary" to="/">Start a new import</Link>}>
+            This temporary workspace is unavailable after expiration or a server restart.
+          </EmptyState>
+        )
           : state.dataset && page.slug === 'overview' ? (
             <section className="dataset-overview" aria-label="Imported dataset">
               <h2>{state.dataset.filename}</h2>
