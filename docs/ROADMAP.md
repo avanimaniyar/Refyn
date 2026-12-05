@@ -1,0 +1,20 @@
+# Implementation roadmap
+Planning only; no implementation or tests claimed. Build small vertical slices. Every milestone: inspect current state, implement scoped functionality, test, report actual results and manual acceptance steps, propose commit message. Do not push automatically.
+
+1. Initialization: inspect repo, add planning docs/AGENTS, scaffold React/Vite/TS and FastAPI, gitignore/env example, health endpoint and smoke tests; verify local run. No fake features. Verify available toolchain versions first.
+2. Design system and shell: brand tokens, accessible reusable controls, import home and navigation skeleton; no hardcoded analytic outputs; empty states.
+3. Ingestion + minimum session/storage foundation: anonymous isolation, temporary storage, sample generators, staged CSV import/preview/confirm; then XLSX and JSON; test parsing, limits, source preservation. Session isolation must precede handling uploads from multiple users.
+4. Complete storage/session management: expiry, cleanup, quotas, snapshot serialization compatibility and concurrency; test isolation and recovery behavior.
+5. Profiling/explorer: real metrics and server-side pagination, column inspector, typed filter/sort and overview.
+6. Quality: implement documented formulas, applicability, detectors, recommendation rules and issue UI; verify against fixtures.
+7. Transformation infrastructure: registry, candidate preview, locks, version-bound apply, immutable snapshots, atomic commits, history metadata; test preview unchanged, stale rejection, failures.
+8. Cleaning: missing methods, duplicates, outlier detection/explicit removal, text/category, type conversions, each with tests and preview.
+9. Transform: rename/select/drop/reorder columns, filter and sort; verify stable IDs and structural effects.
+10. History: undo/redo/restore, branch discard confirmation, comparisons, original protection.
+11. Analytics: descriptive statistics, 6 charts, Pearson and rule-based insights; check edge cases and version scope.
+12. Export: CSV/XLSX/JSON, printable HTML, reproducible Python. Execute generated scripts in controlled test environment against fixtures and compare values/schema/ordering to intended outputs. No user code execution service.
+13. Integration/security/performance: end-to-end flows, session isolation, malformed uploads, XSS/CSRF, resource benchmarks, concurrency, accessible UI and responsive polish. Set real quotas using measurements.
+14. Deploy: evaluate current free hosting and limits, local fallback/demo; no paid service without approval, no sensitive production uploads. Verify actual public behavior.
+15. Portfolio: README with verified features, screenshots/demo, architecture and algorithm explanations, resume/LinkedIn and interview preparation. No invented metrics.
+
+V1/V2 scope in PRODUCT.md. Earlier plan put ingestion before sessions; corrected here to ensure minimum session/storage safeguards before accepting files. Detailed implementation can adjust milestone order when justified and documented.

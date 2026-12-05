@@ -1,0 +1,23 @@
+# Product requirements — V0.1
+**Refyn — Intelligent Data Preparation & Analytics Studio** is a desktop-first no-code workspace for aspiring and junior data professionals. Portfolio goal: a demonstrable full-stack application with real data science logic. No compulsory account, paid API or external account linking. Users decide; Refyn detects, explains, recommends, previews and executes.
+
+## MVP scope and acceptance
+| Area | Required capabilities |
+|---|---|
+| Import | CSV, XLSX (sheet selection), tabular JSON array of records, drag/drop or browse, sample datasets, validation, import settings/preview and type inference; preserve original |
+| Overview | Dimensions, type breakdown, quality dimensions, findings, recommendations, dataset preview |
+| Explorer | Paginated table, search/filter/sort, type indicators, column inspector, missing/issue highlights; view-only controls separate from committed operations |
+| Quality | Missingness, exact/subset duplicates, potential IQR/Z-score outliers, text/category and type findings, applicable validation rules; evidence and methods; review status not a data change |
+| Clean | Mean/median/mode/custom/forward/backward fill where compatible; drop affected rows/columns; exact/subset duplicate removal with keep first/last; inspect and explicitly remove selected outliers; trim/case/mapping/find-replace; convert types/date formatting with failure preview; retain/skip always available |
+| Transform | Rename/drop/select/reorder columns, filter/sort rows; single condition and single sort key initially; all changes previewed |
+| Analytics | Count, missing, mean, median, mode, min/max, range, variance, SD, quartiles/IQR; categorical frequency and date range; histogram, box, bar, scatter, line, correlation heatmap; Pearson; rule-based insights; original/current comparison |
+| History | Immutable original, linear snapshots, undo/redo/restore, inspect versions, reset to original, operation details and structural/quality comparisons; operation-specific record previews |
+| Export | CSV/XLSX/JSON, version selection and preview, HTML quality report (printable), reproducible Python script download/copy |
+
+Single dataset per workspace; users can freely navigate after import, not a mandatory wizard. Importing replacement dataset requires warning; keep old dataset until replacement succeeds. Original/current analysis and export do not alter active state. Export allowed with remaining findings. Report includes methodology, coverage, limitations, operations and outstanding findings. Home opens directly to import; no marketing landing page in MVP.
+
+## Sample datasets
+Synthetic retail sales, synthetic messy customer records, public or synthetic housing data. Document provenance/license or generator seed and known injected issues. Use consistent fixture-derived metrics across screens. Do not use real personal records.
+
+## Later releases
+V1: multi-dataset management and joins/appends; DuckDB SQL workspace; saved recipes/checkpoints; custom rules/weights; advanced parsing, imputation, transformations (derived columns, grouping, pivot/unpivot, split/combine, date extraction, binning), compound filters/multi-sort, fuzzy duplicates, direct editing, missingness matrix, skew/kurtosis/Spearman/covariance, chart image/PDF/history/recipe exports and landing page. V2+: relational workspace, lineage, visual pipelines, ML readiness/feature engineering/benchmarking, drift, optional AI assistant/persistent workspaces. No nonfunctional future buttons in MVP.
