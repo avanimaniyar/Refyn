@@ -44,7 +44,13 @@ test('uses CSV settings, displays real preview data, and confirms the reviewed r
   const diskDataset = { ...summary, id: 'dataset', initial_version_id: version.id, expires_at: preview.expires_at,
     active_version: version, original_version: version }
   const mock = setup(path => Response.json(path.endsWith('/confirm') ? diskDataset
-    : path.endsWith('/sessions/current') ? { dataset: diskDataset } : preview))
+    : path.endsWith('/sessions/current') ? { dataset: diskDataset }
+      : path.includes('/profile?') ? {
+        dataset_id: diskDataset.id, version, rows: 20, columns: 2, missing_cells: 0,
+        missing_percent: 0, duplicate_excess: 0, duplicate_group_rows: 0, duplicate_groups: 0,
+        source_bytes: 2048, snapshot_bytes: 1024, total_cells: 40, non_missing_cells: 40,
+        type_distribution: { text: 1, integer: 1 }, column_summaries: [],
+      } : preview))
   selectFile('records.csv')
   fireEvent.change(screen.getByRole('combobox', { name: 'Delimiter' }), { target: { value: ';' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Encoding' }), { target: { value: 'cp1252' } })
@@ -72,7 +78,7 @@ test('uses CSV settings, displays real preview data, and confirms the reviewed r
   expect(await screen.findByRole('heading', { name: 'Overview' })).toBeTruthy()
   expect(await screen.findByRole('heading', { name: 'records.csv' })).toBeTruthy()
   expect(screen.getByText('Preserved')).toBeTruthy()
-  expect(screen.getByText('2 KiB')).toBeTruthy()
+  expect(await screen.findByText('2 KiB')).toBeTruthy()
   const request = mock.mock.calls.find(([path]) => path.endsWith('/confirm'))?.[1]
   expect(JSON.parse(String(request?.body))).toEqual({
     staged_import_id: preview.staged_import_id, revision: preview.revision, replace: false,

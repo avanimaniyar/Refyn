@@ -80,3 +80,22 @@ Ending each measured workspace released all accounted bytes. The 160 MiB workspa
 ### Synthetic samples
 
 All samples are generated with Python PRNG seed 304, and each includes a deliberate duplicate. Retail sales has 241 rows with a missing price, inconsistent region case and an unusually large quantity. Customer records has 181 rows with blank spend, alternate segment spelling, an ambiguous date and a mixed boolean representation; it contains no real names or contact details. Housing prices has 221 rows with varied property attributes and sale prices, a blank construction year, inconsistent neighborhood case and a high sale price.
+
+## Milestone 05 read paths and profile cache
+
+Overview and Data Explorer use the existing stored snapshot, active-version manifest and anonymous session. The service checks ownership and the requested active version before every cache lookup and validates them again after expensive work. Initial-version column hints come from the original import metadata. Other active versions can infer logical column types from their stored values. This milestone does not create versions or write to snapshots. No exploration request refreshes session idle time.
+
+A process-local LRU holds up to eight profiles keyed by dataset ID and immutable version ID. Each entry contains bounded aggregates and column summaries, never raw rows. Duplicate in-flight profile requests share a calculation. Workspace termination, expiry, replacement and version publication evict affected entries under the store lock. Cache misses use at most one profiling slot, and all expensive read operations together use at most two slots. Other requests can receive a structured busy response and be retried. Uploads have separate concurrency limits.
+
+An unfiltered, unsorted page streams past earlier JSON Lines records and decodes only its page slice. A request with search, typed filtering or sorting still scans the version and materializes one snapshot in memory, then returns at most 100 rows. Requesting a full cell scans until its stable row ID is found and decodes that cell. There is no secondary index, retrieval of older versions in Explorer, or persistent profile cache. Initial-version reads reuse the original logical hints, and cached profiles provide inferred types for other active versions. Full-value and profile responses are bounded by ingestion or summary caps. See [profile definitions](DATA_QUALITY.md) and the [API contract](API_SPEC.md).
+
+### Local profiling measurement
+
+On Windows 11 x64 with Python 3.15.2, NumPy and Pandas from the project lockfile, each fixture ran in a fresh Python process. Synthetic CSVs used padded identifiers, short decimals, blank fields and repeated labels. Timings use a wall clock around production service calls after import and confirmation. The cold profile and each row query are single observations. The cached measurement is the median of 20 subsequent profile calls. The sorted/filtered query uses a numeric threshold and sort on the same column. These timings exclude HTTP, JSON response encoding, rendering and browser time. The process peak covers fixture generation, import, profiling and Explorer together. Local checks and browser verification also ran during measurement.
+
+| CSV dimensions | Source / snapshot | Cold profile | Cached profile | First 25 rows | Filtered + sorted page | Peak process working set |
+|---|---:|---:|---:|---:|---:|---:|
+| 10,000 × 12 | 801,528 / 1,422,034 B | 840.026 ms | 0.353 ms | 3.232 ms | 323.676 ms | 106,225,664 B |
+| 100,000 × 20 | 13,320,136 / 21,120,954 B | 9,554.348 ms | 0.367 ms | 3.628 ms | 2,122.733 ms | 319,115,264 B |
+
+The filtered queries matched 3,991 and 48,434 rows, respectively. These are representative observations, not service-level or production-capacity guarantees. Wide or long-text values, high cardinality, large page offsets and concurrent users may change timing and memory use. Raw measurement files and browser captures are under the Git-ignored `runtime/milestone-05` directory.

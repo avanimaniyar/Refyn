@@ -12,7 +12,7 @@ const number = new Intl.NumberFormat()
 const fractionalNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 const fileSizeUnits = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const
 
-function formatFileSize(bytes: number) {
+export function formatFileSize(bytes: number) {
   let value = bytes
   let unit = 0
   while (value >= 1024 && unit < fileSizeUnits.length - 1) {

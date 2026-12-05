@@ -3,10 +3,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.api.exploration import router as exploration_router
 from app.api.health import router as health_router
 from app.api.imports import router as import_router
+from app.exploration.service import DatasetReads
 from app.ingestion.schemas import ErrorDetail, ErrorResponse
 from app.ingestion.store import Clock, isolated_store, utc_now
 from app.ingestion.validation import ImportErrorResponse
@@ -23,6 +26,7 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
     async def lifespan(application: FastAPI):
         with isolated_store(storage, clock) as store:
             application.state.import_store = store
+            application.state.dataset_reads = DatasetReads(store)
 
             stopping = asyncio.Event()
 
@@ -55,6 +59,15 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
             headers={"Cache-Control": "no-store"},
         )
 
+    @application.exception_handler(RequestValidationError)
+    async def query_error(request: Request, _: RequestValidationError) -> JSONResponse:
+        return await import_error(
+            request,
+            ImportErrorResponse(
+                422, "INVALID_REQUEST", "Check the request fields and try again."
+            ),
+        )
+
     @application.exception_handler(OSError)
     async def storage_error(_: Request, exc: OSError) -> JSONResponse:
         return await import_error(
@@ -68,6 +81,7 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
 
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(import_router, prefix="/api/v1")
+    application.include_router(exploration_router, prefix="/api/v1")
     return application
 
 

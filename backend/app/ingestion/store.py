@@ -92,6 +92,7 @@ class ImportStore:
         # One lock covers publication, ownership checks, reads, cleanup and quota accounting.
         self.lock = self.files.lock
         self.owners: dict[str, Owner] = {}
+        self.on_dataset_removed: Callable[[str], None] | None = None
 
     def expires(self, owner: Owner) -> datetime:
         return min(owner.last_activity + self.idle, owner.absolute)
@@ -99,6 +100,8 @@ class ImportStore:
     def invalidate(self, token: str) -> None:
         owner = self.owners.pop(token)
         owner.ended = True
+        if owner.active and self.on_dataset_removed:
+            self.on_dataset_removed(owner.active.id)
         if not owner.writers:
             self.files.remove(owner.path)
 
@@ -387,6 +390,8 @@ class ImportStore:
             owner.stage = None
             owner.last_activity = self.clock()
             if prior:
+                if self.on_dataset_removed:
+                    self.on_dataset_removed(prior.id)
                 self.files.remove(prior.path)
             return manifest.public(self.expires(owner))
 
@@ -405,6 +410,75 @@ class ImportStore:
         with self.lock:
             owner, _, manifest = self.owned_dataset(token, dataset_id)
             return manifest.public(self.expires(owner))
+
+    def active_metadata(
+        self, token: str | None, dataset_id: str, version_id: str
+    ) -> Dataset:
+        with self.lock:
+            owner, _, manifest = self.owned_dataset(token, dataset_id)
+            if manifest.active_id != version_id:
+                raise ImportErrorResponse(
+                    409,
+                    "STALE_VERSION",
+                    "The active version changed. Reload the workspace.",
+                )
+            return manifest.public(self.expires(owner))
+
+    def read_active(
+        self,
+        token: str | None,
+        dataset_id: str,
+        version_id: str,
+        *,
+        start: int = 0,
+        limit: int | None = None,
+    ) -> tuple[Dataset, Snapshot, int]:
+        with self.lock:
+            owner, active, manifest = self.owned_dataset(token, dataset_id)
+            if manifest.active_id != version_id:
+                raise ImportErrorResponse(
+                    409,
+                    "STALE_VERSION",
+                    "The active version changed. Reload the workspace.",
+                )
+            version = manifest.version(version_id)
+            snapshot = self.versions.read(
+                active.path, version, start=start, limit=limit
+            )
+            return (
+                manifest.public(self.expires(owner)),
+                snapshot,
+                self.versions.size(active.path, version),
+            )
+
+    def read_active_cell(
+        self,
+        token: str | None,
+        dataset_id: str,
+        version_id: str,
+        row_id: str,
+        column_id: str,
+    ) -> object:
+        with self.lock:
+            _, active, manifest = self.owned_dataset(token, dataset_id)
+            if manifest.active_id != version_id:
+                raise ImportErrorResponse(
+                    409,
+                    "STALE_VERSION",
+                    "The active version changed. Reload the workspace.",
+                )
+            column, row, value = self.versions.cell(
+                active.path, manifest.version(version_id), row_id, column_id
+            )
+            if not column:
+                raise ImportErrorResponse(
+                    404, "COLUMN_NOT_FOUND", "This column is unavailable."
+                )
+            if not row:
+                raise ImportErrorResponse(
+                    404, "ROW_NOT_FOUND", "This row is unavailable."
+                )
+            return value
 
     def read_version(
         self, token: str | None, dataset_id: str, version_id: str | None = None
@@ -442,4 +516,6 @@ class ImportStore:
                 self.clock(),
             )
             owner.last_activity = self.clock()
+            if self.on_dataset_removed:
+                self.on_dataset_removed(dataset_id)
             return version

@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard,
+  ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
   PanelLeftClose, PanelLeftOpen, Redo2, ShieldCheck, SlidersHorizontal, Sparkles, Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -7,7 +7,8 @@ import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
 import { currentDataset, endWorkspace } from './api/imports'
 import type { WorkspaceSession } from './api/imports'
-import { DatasetDetails } from './ImportWorkflow'
+import { Explorer } from './exploration/Explorer'
+import { Overview } from './exploration/Overview'
 import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
@@ -100,7 +101,7 @@ function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
       <Dialog open={open} onOpenChange={next => {
         if (!pending) { setOpen(next); setError('') }
       }} title="End workspace?" description="Ending this workspace removes its temporarily stored datasets, versions, and pending previews."
-        trigger={<Button variant="outline">End workspace</Button>}>
+        trigger={<Button variant="outline" aria-label="End workspace" title="End workspace"><LogOut className="workspace-end-icon" size={16} aria-hidden="true" /><span className="workspace-end-label">End workspace</span></Button>}>
         <div className="workspace-end-actions">
           {error && <ErrorState>{error}</ErrorState>}
           {pending && <div role="status"><LoadingState>Ending workspace…</LoadingState></div>}
@@ -181,7 +182,7 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
   }, [name])
 
   return (
-    <div className={`workspace-page workspace-page--${style}`} ref={focusTarget} tabIndex={-1}
+    <div className={`workspace-page workspace-page--${style}${page.slug === 'data-explorer' && !state.loading && state.dataset ? ' workspace-page--explorer' : ''}`} ref={focusTarget} tabIndex={-1}
       aria-label={name} role="region">
       <PageHeading>{name}</PageHeading>
       {state.loading ? <div role="status"><LoadingState>Loading dataset…</LoadingState></div>
@@ -195,12 +196,9 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
           </EmptyState>
         )
           : state.dataset && page.slug === 'overview' ? (
-            <section className="dataset-overview" aria-label="Imported dataset">
-              <h2>{state.dataset.filename}</h2>
-              <DatasetDetails dataset={state.dataset} />
-              <p>Original source and initial version preserved in this temporary workspace.</p>
-              <Link className="button button--outline" to="/">Import another dataset</Link>
-            </section>
+            <Overview dataset={state.dataset} refresh={refresh} />
+          ) : state.dataset && page.slug === 'data-explorer' ? (
+            <Explorer key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} />
           ) : (
             <EmptyState title={state.dataset ? 'Feature unavailable' : 'No dataset loaded'} icon={<Icon size={20} />}
               action={<Link className="button button--primary" to={state.dataset ? '/workspace/overview' : '/'}>

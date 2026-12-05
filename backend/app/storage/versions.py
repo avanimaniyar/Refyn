@@ -14,6 +14,7 @@ from .snapshots import (
     SnapshotRow,
     encode_snapshot,
     new_id,
+    read_cell,
     read_snapshot,
 )
 
@@ -127,8 +128,22 @@ class DatasetVersions:
             owner_id, path / "dataset.json", manifest.model_dump_json().encode()
         )
 
-    def read(self, path: Path, version: Version) -> Snapshot:
-        return read_snapshot(path / "versions" / version.id / "snapshot.jsonl")
+    def size(self, path: Path, version: Version) -> int:
+        return (path / "versions" / version.id / "snapshot.jsonl").stat().st_size
+
+    def read(
+        self, path: Path, version: Version, *, start: int = 0, limit: int | None = None
+    ) -> Snapshot:
+        return read_snapshot(
+            path / "versions" / version.id / "snapshot.jsonl", start=start, limit=limit
+        )
+
+    def cell(
+        self, path: Path, version: Version, row_id: str, column_id: str
+    ) -> tuple[bool, bool, object]:
+        return read_cell(
+            path / "versions" / version.id / "snapshot.jsonl", row_id, column_id
+        )
 
     def create(
         self,

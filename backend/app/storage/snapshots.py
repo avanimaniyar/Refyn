@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from itertools import islice
 from pathlib import Path
 
 import numpy as np
@@ -127,16 +128,37 @@ def encode_snapshot(
         yield bytes(buffer)
 
 
-def read_snapshot(path: Path) -> Snapshot:
+def read_columns(stream) -> tuple[SnapshotColumn, ...]:
+    header = json.loads(stream.readline())
+    if header.get("format") != FORMAT:
+        raise ValueError("Unknown snapshot format")
+    return tuple(SnapshotColumn(*column) for column in header["columns"])
+
+
+def read_snapshot(path: Path, *, start: int = 0, limit: int | None = None) -> Snapshot:
     with path.open(encoding="utf-8") as stream:
-        header = json.loads(stream.readline())
-        if header.get("format") != FORMAT:
-            raise ValueError("Unknown snapshot format")
-        columns = tuple(SnapshotColumn(*column) for column in header["columns"])
+        columns = read_columns(stream)
         rows = []
-        for line in stream:
+        stop = start + limit if limit is not None else None
+        for line in islice(stream, start, stop):
             row_id, values = json.loads(line)
             rows.append(
                 SnapshotRow(row_id, tuple(decode_cell(value) for value in values))
             )
     return Snapshot(columns, tuple(rows))
+
+
+def read_cell(path: Path, row_id: str, column_id: str) -> tuple[bool, bool, object]:
+    with path.open(encoding="utf-8") as stream:
+        columns = read_columns(stream)
+        index = next(
+            (i for i, column in enumerate(columns) if column.id == column_id), None
+        )
+        if index is None:
+            return False, False, None
+        prefix = f"[{json.dumps(row_id)},"
+        for line in stream:
+            if line.startswith(prefix):
+                _, values = json.loads(line)
+                return True, True, decode_cell(values[index])
+    return True, False, None

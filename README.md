@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 04 adds anonymous workspace lifecycle and immutable dataset versions to CSV, XLSX, JSON and sample ingestion.** Profiling and later dataset operations remain planned.
+**Status: Milestone 05 adds read-only dataset profiles and Data Explorer to temporary CSV, XLSX, JSON and sample workspaces.** Quality scoring and dataset mutations remain planned.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -52,7 +52,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173 and look for **Workspace connected** in the Home footer. Browse or drop a CSV, XLSX or JSON file, or choose a synthetic sample. Request a preview, check the settings and rows, and select **Confirm import**. For Excel, select **Read worksheets**, choose a worksheet and update the preview first. Overview shows the filename and actual dimensions. Select **Import another dataset** to test replacement. **Cancel import** preserves the active dataset. Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
+Open http://127.0.0.1:5173 and look for **Workspace connected** in the Home footer. Browse or drop a CSV, XLSX or JSON file, or choose a synthetic sample. Request a preview, check the settings and rows, and select **Confirm import**. For Excel, select **Read worksheets**, choose a worksheet and update the preview first. Overview shows the filename, version, dimensions, missing and duplicate counts, and per-column summaries. Select **Import another dataset** to test replacement. **Cancel import** preserves the active dataset. Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
 
 Verify both URLs return a status of ok.
 
@@ -70,6 +70,12 @@ The defaults are 15 minutes for a preview, 2 hours of session inactivity, and 24
 For a manual UI check, stop the backend with Ctrl+C and reload Home. The footer should show **Connection unavailable**. Restart the backend and click **Retry connection** to verify recovery.
 
 After moving a checkout, recreate the Python virtual environment in the new location and rerun npm ci. The virtual environment records absolute paths when it is created.
+
+### Verify profiling and Data Explorer
+
+Confirm one of the synthetic samples. In Overview, compare the row count to the import preview and inspect the column summary. Click a column name to open its inspector. In Data Explorer, select 25, 50, or 100 rows per page, change the page, and click a column heading to cycle ascending, descending, and source order. Search spans all columns. Apply a filter by selecting a column and operator, and use **Visible columns** to change the projection. Inspect a numerical column for sample variance and a histogram, or a categorical column for top-value counts. Refresh or return to Overview to verify the dataset and version are unchanged.
+
+Missing counts include explicit nulls and absent JSON fields. Empty and whitespace-only strings and literal tokens such as NA stay in the dataset. The inspector reports missing-like text separately.
 
 ### Local checks
 
