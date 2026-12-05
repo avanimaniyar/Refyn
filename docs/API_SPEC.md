@@ -31,7 +31,7 @@ Prefix /api/v1. JSON except multipart import and file downloads. Pydantic schema
 | POST | /exports/dataset | dataset/version, format, safe name, format options; download |
 | POST | /exports/report | dataset/version; printable escaped HTML |
 | POST | /exports/script | dataset/version, output format/options; Python text/download |
-| GET | /health | minimal availability, no sensitive details |
+| GET | /health | 200 with {"status":"ok"}; no session required |
 
 Example preview request: {"dataset_id":"d1","version_id":"v3","operation":"fill_missing","parameters":{"column_id":"c1","method":"median"}}. Response includes base_version_id, preview_id, expires_at, impact {affected_cells,rows_removed,replacement_value,missing_before,missing_after}, bounded changed-row preview and warnings. Apply must use valid candidate bound to session/base version, never trust client-provided impact. Require idempotency key for apply and other retry-sensitive mutations; return prior result for same key/payload, conflict for different payload.
 

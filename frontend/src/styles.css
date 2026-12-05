@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-refyn-stone: #f3f2f1;
+  --color-refyn-plum: #4a343c;
+  --color-refyn-ink: #1d1d20;
+  --color-refyn-border: #d9d3d6;
+}
+
+body {
+  @apply bg-refyn-stone text-refyn-ink;
+}
