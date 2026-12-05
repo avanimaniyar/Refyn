@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 01 provides the local scaffold and backend connection check.** Dataset features, benchmarks and deployment are planned for later milestones.
+**Status: Milestone 02 provides the design system, import Home, and workspace shell.** Dataset features, benchmarks and deployment are planned for later milestones.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -52,7 +52,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173 and expect **Backend connected.** Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
+Open http://127.0.0.1:5173 and look for **Workspace connected** in the Home footer. Use **Workspace** to open Overview and navigate the empty workspace. Selecting a supported file on Home displays its name locally. Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
 
 Verify both URLs return a status of ok.
 
@@ -61,7 +61,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
 ```
 
-For a manual UI check, stop the backend with Ctrl+C and click **Check again**. The page should show **Backend unavailable.** Restart the backend and click **Check again** to verify recovery.
+For a manual UI check, stop the backend with Ctrl+C and reload Home. The footer should show **Connection unavailable**. Restart the backend and click **Retry connection** to verify recovery.
 
 After moving a checkout, recreate the Python virtual environment in the new location and rerun npm ci. The virtual environment records absolute paths when it is created.
 
@@ -83,7 +83,7 @@ From the backend directory, run these commands.
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The npm lockfile and backend/requirements-dev.txt pin direct and transitive dependencies. The backend .in files list direct requirements for future updates. The production frontend build expects its host to serve the API at the same origin under /api/v1.
+The npm lockfile and backend/requirements-dev.txt pin direct and transitive dependencies. The backend .in files list direct requirements for future updates. The production frontend expects its host to serve the API at the same origin under /api/v1 and fall back to index.html for frontend routes, including direct visits to /workspace/analytics.
 
 ## License
 

@@ -1,10 +1,27 @@
 # Design system and page specification
 Approved hybrid direction: A editorial studio (home, overview, future landing), C hybrid workspace (explorer, quality, clean, transform, history), B precision studio (analytics, export/report). Desktop-first responsive, accessible keyboard navigation, semantic labels and status text alongside color. Sharp restrained surfaces, whitespace, fine borders, no decorative gradients or bubbly generic dashboard. Mobile layout may stack inspector/config and preserve horizontally scrollable tables.
 
-Wordmark: lowercase **refyn**, Instrument Serif, muted plum-brown #4A343C (approved D1); subtitle DATA PREPARATION & ANALYTICS STUDIO in uppercase restrained tracking. Proposed General Sans headings, Switzer interface, JetBrains Mono code; validate font licenses and availability, self-host only permitted assets, fallback sans/serif. Production logo assets not yet created. Palette proposed white #FFFFFF, stone #F3F2F1, ash #AAA5A8, plum #4A343C, espresso #342A2D, ink #1D1D20, selected #E7DFE3, borders #D9D3D6. Functional success #39745B/#EDF5F0, warning #956621/#F8F1E5, error #A94444/#F9EEEE, info #526C89/#EDF1F6. Verify contrast; ash not for small primary text. Suggested 4/8px spacing rhythm, 2–4px corners, compact tables and modest card borders. Exact type scale and spacing refine in implementation.
+## Milestone 02 foundations
+
+The lowercase **refyn** wordmark and Home display headline use Instrument Serif. General Sans sets interface headings, Switzer sets body and controls, and JetBrains Mono sets code. The palette, font stacks, spacing, borders, corner radius, focus ring, disabled states and dialog shadow live in `frontend/src/styles.css`. Ash is reserved for decorative use. Native inputs and tables keep browser semantics. The Radix primitives follow the underlying component patterns used by shadcn/ui.
+
+| Font | Source and license | Delivery |
+|---|---|---|
+| Instrument Serif | [Google Fonts upstream](https://github.com/googlefonts/instrument-serif), SIL Open Font License 1.1 | Local upright Latin WOFF2 from Google Fonts, with license in `frontend/public/fonts`. Georgia fallback. |
+| JetBrains Mono | [JetBrains upstream](https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1 | Local regular Latin WOFF2 from Google Fonts, with license in `frontend/public/fonts`. Consolas fallback. |
+| General Sans | [Fontshare](https://www.fontshare.com/fonts/general-sans), [ITF Free Font License 2.0](https://www.fontshare.com/licenses/itf-ffl) | Official Fontshare variable webfont. System sans fallback. |
+| Switzer | [Fontshare](https://www.fontshare.com/fonts/switzer), [ITF Free Font License 2.0](https://www.fontshare.com/licenses/itf-ffl) | Official Fontshare variable webfont. System sans fallback. |
+
+The ITF license permits self-hosting for a licensee's own site and restricts redistribution through repositories. General Sans and Switzer therefore load from the foundry's CDN. If it is unreachable, the font stack uses system sans. The app sends no selected dataset contents to font providers.
+
+Home demonstrates a single local file selection and labels sample loading as upcoming. The Workspace link opens the empty shell for review. Its context, version and original slots display the absence of a dataset. Undo, redo and export remain disabled until the relevant operations exist. The page specifications below describe future dataset behavior.
 
 ## Shared shell
 After import: topbar wordmark, dataset breadcrumb, Undo/Redo and Export; collapsible left stone sidebar with dataset name/dimensions, Overview, Data Explorer, Data Quality, Clean, Transform, Analytics, History, Export; active plum stripe and muted selected surface; footer active version and original preserved. Home before import has no workspace sidebar. Loading/error/empty/expired states explicit; disable unavailable actions with explanations. Use reusable table, column selector, inspector, status labels, configuration forms, preview table and approval bar. No dead buttons.
+
+## Workspace headings
+
+Overview, Data Explorer, Data Quality, Clean, Transform, Analytics, History, and Export all use the shared `PageHeading` component in `frontend/src/ui/presentation.tsx`. Every workspace title uses General Sans at weight 600, ink text, the responsive `--page-heading-size` token (24–30px), a 1.12 line height, and 24px of spacing below the heading. Use the shared styles for every route. Keep workspace headings divider-free and place any functional separators within the relevant content section. Instrument Serif remains the typeface for the Refyn wordmark and Home hero.
 
 ## Pages
 1. Home: editorial serif headline “Clarity begins with data.”, drag/drop and browse, privacy/retention note, three sample datasets. Import configuration preview with metadata, file-specific parsing and sheet selection, confirm before registering dataset.
