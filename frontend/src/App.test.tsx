@@ -8,7 +8,9 @@ function renderApp(path = '/') {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(Response.json({ status: 'ok' }))))
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) => Promise.resolve(Response.json(
+    path.endsWith('/sessions/current') ? { dataset: null } : { status: 'ok' },
+  ))))
 })
 
 afterEach(() => {
@@ -24,12 +26,12 @@ test('renders the editorial Home and sample descriptions without workspace navig
   for (const name of ['Retail sales', 'Customer records', 'Housing prices']) {
     expect(screen.getByRole('heading', { name })).toBeTruthy()
   }
-  expect(screen.getByText('Coming soon')).toBeTruthy()
+  expect(screen.getByText('Synthetic data')).toBeTruthy()
   expect(screen.queryByRole('navigation', { name: 'Workspace navigation' })).toBeNull()
   expect(await screen.findByText('Workspace connected')).toBeTruthy()
 })
 
-test('opens the file picker and shows a filename without uploading it', async () => {
+test('opens the file picker and selects a filename before requesting a preview', async () => {
   renderApp()
   const input = document.querySelector<HTMLInputElement>('input[type=file]')!
   const openPicker = vi.spyOn(input, 'click')
@@ -37,7 +39,7 @@ test('opens the file picker and shows a filename without uploading it', async ()
   expect(openPicker).toHaveBeenCalledOnce()
 
   fireEvent.change(input, { target: { files: [new File(['id'], 'orders.csv')] } })
-  expect(screen.getByText('Selected orders.csv locally. File import is not available yet.')).toBeTruthy()
+  expect(screen.getByText('orders.csv')).toBeTruthy()
   await screen.findByText('Workspace connected')
   expect(fetch).toHaveBeenCalledTimes(1)
 })
@@ -46,7 +48,8 @@ test('handles dropped files and rejects unsupported formats', async () => {
   renderApp()
   const zone = screen.getByRole('region', { name: 'Drop your dataset here' })
   fireEvent.drop(zone, { dataTransfer: { files: [new File(['{}'], 'sample.json')] } })
-  expect(screen.getByText(/Selected sample.json locally/)).toBeTruthy()
+  expect(screen.getByText('sample.json')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel import' }))
   fireEvent.drop(zone, { dataTransfer: { files: [new File([''], 'sample.exe')] } })
   expect(screen.getByText('Choose a CSV, Excel (.xlsx), or JSON file.')).toBeTruthy()
   await screen.findByText('Workspace connected')
@@ -57,7 +60,7 @@ test('opens and closes the privacy dialog and returns focus to its trigger', asy
   const trigger = screen.getByRole('button', { name: 'Temporary workspace & privacy' })
   fireEvent.click(trigger)
   const dialog = screen.getByRole('dialog', { name: 'Temporary workspace' })
-  expect(dialog.textContent).toContain('does not read, upload, or store the file contents')
+  expect(dialog.textContent).toContain('Files are processed within Refyn and stored temporarily')
   fireEvent.keyDown(dialog, { key: 'Escape' })
   expect(screen.queryByRole('dialog')).toBeNull()
   await waitFor(() => expect(document.activeElement).toBe(trigger))
@@ -69,6 +72,7 @@ test('navigates all workspace routes with active links and disabled dataset acti
   fireEvent.click(screen.getByRole('link', { name: 'Workspace' }))
   expect(screen.getByRole('heading', { name: 'Overview' })).toBeTruthy()
 
+  await screen.findByRole('heading', { name: 'No dataset loaded' })
   const nav = within(screen.getByRole('navigation', { name: 'Workspace navigation' }))
   for (const name of ['Overview', 'Data Explorer', 'Data Quality', 'Clean', 'Transform', 'Analytics', 'History', 'Export']) {
     const link = nav.getByRole('link', { name })
@@ -86,7 +90,7 @@ test('navigates all workspace routes with active links and disabled dataset acti
   await screen.findByText('Workspace connected')
 })
 
-test('deep-links and keeps navigation accessible with the sidebar collapsed', () => {
+test('deep-links and keeps navigation accessible with the sidebar collapsed', async () => {
   renderApp('/workspace/data-explorer')
   expect(screen.getByRole('heading', { name: 'Data Explorer' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
@@ -95,6 +99,7 @@ test('deep-links and keeps navigation accessible with the sidebar collapsed', ()
   expect(screen.getByRole('heading', { name: 'Analytics' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
   expect(screen.getByRole('button', { name: 'Collapse sidebar' }).getAttribute('aria-expanded')).toBe('true')
+  await screen.findByRole('heading', { name: 'No dataset loaded' })
 })
 
 test('redirects the workspace index and provides recovery for unknown routes', () => {

@@ -14,7 +14,7 @@ The lowercase **refyn** wordmark and Home display headline use Instrument Serif.
 
 The ITF license permits self-hosting for a licensee's own site and restricts redistribution through repositories. General Sans and Switzer therefore load from the foundry's CDN. If it is unreachable, the font stack uses system sans. The app sends no selected dataset contents to font providers.
 
-Home demonstrates a single local file selection and labels sample loading as upcoming. The Workspace link opens the empty shell for review. Its context, version and original slots display the absence of a dataset. Undo, redo and export remain disabled until the relevant operations exist. The page specifications below describe future dataset behavior.
+Home opens a compact import panel below the drop zone for file or synthetic sample selection, settings, warnings, and preview rows. Confirmed metadata appears in Overview. Workspace headings and shell styles are shared, and Undo, Redo and Export remain disabled. The page specifications below include future dataset behavior.
 
 ## Shared shell
 After import: topbar wordmark, dataset breadcrumb, Undo/Redo and Export; collapsible left stone sidebar with dataset name/dimensions, Overview, Data Explorer, Data Quality, Clean, Transform, Analytics, History, Export; active plum stripe and muted selected surface; footer active version and original preserved. Home before import has no workspace sidebar. Loading/error/empty/expired states explicit; disable unavailable actions with explanations. Use reusable table, column selector, inspector, status labels, configuration forms, preview table and approval bar. No dead buttons.

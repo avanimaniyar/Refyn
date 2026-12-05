@@ -48,11 +48,12 @@ export function PageHeading({ children, eyebrow, description }: {
   )
 }
 
-export function Table({ caption, className = '', ...props }: Omit<ComponentProps<'table'>, 'caption'> & {
+export function Table({ caption, className = '', scrollClassName = '', ...props }: Omit<ComponentProps<'table'>, 'caption'> & {
   caption: string
+  scrollClassName?: string
 }) {
   return (
-    <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}>
+    <div className={`table-scroll ${scrollClassName}`} role="region" aria-label={caption} tabIndex={0}>
       <table className={`data-table ${className}`} {...props}>
         <caption>{caption}</caption>
         {props.children}

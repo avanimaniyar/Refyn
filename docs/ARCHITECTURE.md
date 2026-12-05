@@ -19,3 +19,33 @@ Operation registry: operation key, typed params, compatibility validation, pure 
 
 ## Security and testing
 Rate-limit and bound uploads/expanded XLSX/JSON, parsing and computation; validate content, sanitize filenames, use nonpublic storage; no secrets or dataset values in logs. Escape HTML and safe-serialize generated Python literals, never eval. CSV spreadsheet formula injection warning and explicit safe export option; Excel literal strings not executable formulas. Protect session/preview IDs, disable public debug, restrict CORS, use HTTPS. Verify session separation, concurrent apply, atomic failure, expiration cleanup, malformed files, mixed-type round-trips, code reproduction and end-to-end flows. Free hosting capacity and dependency compatibility unverified; local deployment first.
+
+## Milestone 03 ingestion decisions
+
+The local backend uses one worker. The import service keeps ownership and active pointers in memory and exclusively locks the ignored `runtime/ingestion` directory. Each candidate uses a random server-generated directory containing unchanged source bytes and a separate immutable JSON Lines snapshot. Column order is saved with the data. The snapshot tags temporal values, decimals, non-finite numbers and absent JSON keys where needed. This is a temporary format pending Parquet round-trip validation. Persistent manifests, stable row/column IDs and version history belong to later milestones.
+
+Each client can have one staged import and one active dataset. Previews expire 15 minutes after successful staging or reparse. Confirmed datasets expire 2 hours after confirmation. Reads do not extend retention. Cancellation, replacement, expiry and normal shutdown remove obsolete artifacts. The service sweeps every minute, retries failed deletes and removes orphaned import directories at the next exclusive startup. Browser refresh can recover metadata while the process is running and the session is valid. Restart ends access.
+
+| Provisional cap | Default | Process environment setting |
+|---|---:|---|
+| Uploaded bytes | 20 MiB | `REFYN_MAX_UPLOAD_BYTES` |
+| Data rows | 100,000 | `REFYN_MAX_ROWS` |
+| Columns | 100 | `REFYN_MAX_COLUMNS` |
+| Total cells | 2,000,000 | `REFYN_MAX_CELLS` |
+| Expanded XLSX bytes | 64 MiB | `REFYN_MAX_XLSX_BYTES` |
+| Stored snapshot | 48 MiB | `REFYN_MAX_SNAPSHOT_BYTES` |
+| Preview rows | 10, capped at 25 | `REFYN_PREVIEW_ROWS` |
+| Temporary clients | 12 | `REFYN_MAX_IMPORT_CLIENTS` |
+
+Two upload/parse requests can run at once, and the service allows up to 30 seconds to read each request body. Workbooks are limited to 512 ZIP entries. Source strings are limited to 65,536 characters, headers to 128 printable characters, and preview cell text to 512 characters plus a truncation indicator. These are engineering limits. JSON parsing and Pandas object columns can use considerably more memory than source bytes, so public hosting needs measured memory and disk budgets and server-edge request limits. Files are processed on Refyn's server, with no external dataset processing or dataset content in logs.
+
+### Parsing and inference
+
+- **CSV** supports comma, semicolon, tab and pipe. Automatic detection examines at most 65,536 characters and warns when multiple delimiters fit or detection is inconclusive. UTF-8 (including its optional BOM) is the default, and a UTF-16 BOM selects UTF-16. Windows-1252 is an explicit fallback. Quoting and row width are validated. Blank fields and text such as NA stay strings. Header selection counts logical records, including multiline quoted fields.
+- **XLSX** inventories sheets before selection and counts physical spreadsheet rows for headers. ZIP expansion and selected sheet coordinates are bounded. Openpyxl reads values in read-only mode with external links disabled. Macro-enabled and encrypted workbooks are rejected. Formulas are never executed. Saved results are read where available, and uncached formulas appear as null. Excel display formats, including numeric zero-padding, remain in the original workbook.
+- **JSON** accepts UTF-8 arrays of flat record objects. Column order follows first occurrence of keys. Absent fields and explicit null remain distinct in storage and both display as null. Nested values, duplicate keys and NaN/Infinity tokens are rejected. Decimals and integers above JavaScript's safe range display as strings to preserve precision.
+- **Type hints** inspect nonempty values across the parsed frame. They recognize integer, decimal, native or true/false boolean, ISO date or datetime, text, categorical, mixed and uncertain. Leading-zero and identifier strings are preserved. Ambiguous numeric dates keep their text representation and generate a warning. The categorical heuristic requires at least eight short text observations, at least two labels, and at most 12 distinct labels or one quarter of observations, whichever is smaller. Logical hints do not change Pandas object storage or perform cleaning. Duplicate (case insensitive after trimming for comparison) or empty headers are rejected. CSV and XLSX users can pick a different header or generate names.
+
+### Synthetic samples
+
+All samples are generated with Python PRNG seed 304, and each includes a deliberate duplicate. Retail sales has 241 rows with a missing price, inconsistent region case and an unusually large quantity. Customer records has 181 rows with blank spend, alternate segment spelling, an ambiguous date and a mixed boolean representation; it contains no real names or contact details. Housing prices has 221 rows with varied property attributes and sale prices, a blank construction year, inconsistent neighborhood case and a high sale price.

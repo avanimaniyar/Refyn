@@ -1,16 +1,23 @@
 import { Building2, FileUp, LockKeyhole, ShoppingBag, Users } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import type { Ref } from 'react'
+import type { FileFormat, ImportSource } from './api/imports'
+import { ImportWorkflow } from './ImportWorkflow'
 import { ConnectionStatus } from './ConnectionStatus'
 import { Header } from './Header'
 import { Button, Dialog } from './ui/controls'
 
 const samples = [
-  { name: 'Retail sales', description: 'Orders, products and sales transactions.', Icon: ShoppingBag },
-  { name: 'Customer records', description: 'Customer fields with common data quality issues.', Icon: Users },
-  { name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
+  { id: 'retail-sales', name: 'Retail sales', description: 'Orders, products and sales transactions.', Icon: ShoppingBag },
+  { id: 'customer-records', name: 'Customer records', description: 'Customer fields with common data quality issues.', Icon: Users },
+  { id: 'housing-prices', name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
 ]
 
-function FileDropZone() {
+function FileDropZone({ disabled, onSelect, browseRef }: {
+  disabled: boolean
+  onSelect: (source: ImportSource) => void
+  browseRef: Ref<HTMLButtonElement>
+}) {
   const input = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
   const feedbackId = useId()
@@ -18,17 +25,23 @@ function FileDropZone() {
   const [message, setMessage] = useState('')
 
   function select(files: FileList | null) {
-    if (!files?.length) return
+    if (disabled || !files?.length) return
     if (files.length !== 1) {
       setMessage('Choose one file at a time.')
       return
     }
-    const { name } = files[0]
-    if (!/\.(csv|xlsx|json)$/i.test(name)) {
+    const file = files[0]
+    const format = file.name.toLowerCase().split('.').pop()
+    if (!format || !/\.(csv|xlsx|json)$/i.test(file.name)) {
       setMessage('Choose a CSV, Excel (.xlsx), or JSON file.')
       return
     }
-    setMessage(`Selected ${name} locally. File import is not available yet.`)
+    if (!file.size) {
+      setMessage('This file is empty.')
+      return
+    }
+    setMessage('')
+    onSelect({ kind: 'file', file, format: format as FileFormat })
   }
 
   return (
@@ -38,7 +51,7 @@ function FileDropZone() {
       data-dragging={dragging}
       onDragEnter={event => {
         event.preventDefault()
-        if (!Array.from(event.dataTransfer.types).includes('Files')) return
+        if (disabled || !Array.from(event.dataTransfer.types).includes('Files')) return
         dragDepth.current += 1
         setDragging(true)
       }}
@@ -63,7 +76,7 @@ function FileDropZone() {
           event.currentTarget.value = ''
         }}
       />
-      <Button aria-describedby={message ? feedbackId : undefined} onClick={() => input.current?.click()}>
+      <Button ref={browseRef} disabled={disabled} aria-describedby={message ? feedbackId : undefined} onClick={() => input.current?.click()}>
         Browse files
       </Button>
       <p id={feedbackId} className="file-feedback" role="status">{message}</p>
@@ -72,6 +85,18 @@ function FileDropZone() {
 }
 
 export function Home() {
+  const [source, setSource] = useState<ImportSource>()
+  const browse = useRef<HTMLButtonElement>(null)
+  const sampleButtons = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  function closeImport() {
+    setSource(undefined)
+    requestAnimationFrame(() => {
+      const trigger = source?.kind === 'sample' ? sampleButtons.current[source.id] : browse.current
+      trigger?.focus()
+    })
+  }
+
   return (
     <>
       <Header />
@@ -81,32 +106,41 @@ export function Home() {
           <h1 id="home-heading">Clarity begins with data.</h1>
           <p>Import, understand and prepare your datasets with confidence.</p>
         </section>
-        <FileDropZone />
+        <FileDropZone disabled={!!source} browseRef={browse} onSelect={setSource} />
+        {source && <ImportWorkflow source={source} onClose={closeImport} />}
         <div className="privacy">
           <LockKeyhole size={15} aria-hidden="true" />
-          <Dialog title="Temporary workspace" description="This preview shows the selected filename in your browser. Refyn does not read, upload, or store the file contents."
+          <Dialog title="Temporary workspace" description="Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. Unconfirmed previews expire after 15 minutes and confirmed datasets after 2 hours."
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
           />
-          <span>This preview does not upload files.</span>
+          <span>Files are sent to Refyn for temporary processing.</span>
         </div>
-        <section className="samples" aria-labelledby="samples-heading">
-          <div className="sample-heading">
-            <h2 id="samples-heading">Sample datasets</h2>
-            <p>Coming soon</p>
-          </div>
-          <ul className="sample-grid">
-            {samples.map(({ name, description, Icon }) => (
-              <li key={name}>
-                <Icon size={19} aria-hidden="true" />
-                <h3>{name}</h3>
-                <p>{description}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {!source && (
+          <section className="samples" aria-labelledby="samples-heading">
+            <div className="sample-heading">
+              <h2 id="samples-heading">Sample datasets</h2>
+              <p>Synthetic data</p>
+            </div>
+            <ul className="sample-grid">
+              {samples.map(({ id, name, description, Icon }) => (
+                <li key={name}>
+                  <Icon size={19} aria-hidden="true" />
+                  <h3>{name}</h3>
+                  <p>{description}</p>
+                  <div className="sample-actions">
+                    <Button variant="outline" aria-label={`Preview ${name}`}
+                      ref={element => { sampleButtons.current[id] = element }}
+                      onClick={() => setSource({ kind: 'sample', id, name, format: 'csv' })}>Use sample</Button>
+                    <a href={`/api/v1/datasets/samples/${id}/download`} aria-label={`Download ${name}`}>Download CSV</a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <footer className="home-footer">
           <ConnectionStatus />
-       </footer>
+        </footer>
       </main>
     </>
   )

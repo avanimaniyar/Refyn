@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 02 provides the design system, import Home, and workspace shell.** Dataset features, benchmarks and deployment are planned for later milestones.
+**Status: Milestone 03 adds temporary ingestion for CSV, XLSX, JSON and three synthetic samples.** Profiling and later dataset operations remain planned.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -52,7 +52,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173 and look for **Workspace connected** in the Home footer. Use **Workspace** to open Overview and navigate the empty workspace. Selecting a supported file on Home displays its name locally. Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
+Open http://127.0.0.1:5173 and look for **Workspace connected** in the Home footer. Browse or drop a CSV, XLSX or JSON file, or choose a synthetic sample. Request a preview, check the settings and rows, and select **Confirm import**. For Excel, select **Read worksheets**, choose a worksheet and update the preview first. Overview shows the filename and actual dimensions. Select **Import another dataset** to test replacement. **Cancel import** preserves the active dataset. Vite proxies /api/v1 to the backend. The default setup needs no environment file. For a custom backend origin, copy frontend/.env.example to frontend/.env.local, set REFYN_BACKEND_URL to that origin and restart Vite.
 
 Verify both URLs return a status of ok.
 

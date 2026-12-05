@@ -3,10 +3,13 @@ import {
   PanelLeftClose, PanelLeftOpen, Redo2, ShieldCheck, SlidersHorizontal, Sparkles, Undo2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
+import { currentDataset } from './api/imports'
+import type { Dataset } from './api/imports'
+import { DatasetDetails } from './ImportWorkflow'
 import { Button, Tooltip } from './ui/controls'
-import { EmptyState, PageHeading } from './ui/presentation'
+import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
 export const workspacePages = [
   { slug: 'overview', name: 'Overview', Icon: LayoutDashboard, style: 'editorial',
@@ -27,7 +30,25 @@ export const workspacePages = [
     description: 'Export options will appear here once a dataset version is available.' },
 ] as const
 
+type DatasetState = { loading: true } | { loading: false; dataset: Dataset | null; failed?: boolean }
+
 export function Workspace() {
+  const [datasetState, setDatasetState] = useState<DatasetState>({ loading: true })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void currentDataset(controller.signal).then(
+      ({ dataset }) => {
+        if (!controller.signal.aborted) setDatasetState({ loading: false, dataset })
+      },
+      () => {
+        if (!controller.signal.aborted) setDatasetState({ loading: false, dataset: null, failed: true })
+      },
+    )
+    return () => controller.abort()
+  }, [])
+
+  const dataset = datasetState.loading ? null : datasetState.dataset
   const [collapsed, setCollapsed] = useState(false)
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
@@ -37,7 +58,7 @@ export function Workspace() {
       <Header>
         <div className="dataset-context">
           <span>Dataset</span>
-          <strong>No dataset loaded</strong>
+          <strong>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <Button variant="quiet" disabled aria-label="Undo"><Undo2 size={17} aria-hidden="true" /></Button>
@@ -66,12 +87,12 @@ export function Workspace() {
             ))}
           </nav>
           <dl className="sidebar-status">
-            <div><dt>Active version</dt><dd>None</dd></div>
-            <div><dt>Original dataset</dt><dd>None imported</dd></div>
+            <div><dt>Active version</dt><dd>{dataset ? 'V01' : 'None'}</dd></div>
+            <div><dt>Original dataset</dt><dd>{dataset ? 'Preserved' : 'None imported'}</dd></div>
           </dl>
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1}>
-          <Outlet />
+          <Outlet context={datasetState} />
         </main>
       </div>
     </div>
@@ -80,6 +101,7 @@ export function Workspace() {
 
 export function WorkspacePage({ page }: { page: typeof workspacePages[number] }) {
   const { Icon, description, name, style } = page
+  const state = useOutletContext<DatasetState>()
   const focusTarget = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -90,10 +112,23 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
     <div className={`workspace-page workspace-page--${style}`} ref={focusTarget} tabIndex={-1}
       aria-label={name} role="region">
       <PageHeading>{name}</PageHeading>
-      <EmptyState title="No dataset loaded" icon={<Icon size={20} />}
-        action={<Link className="button button--primary" to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to Home</Link>}>
-        {description}
-      </EmptyState>
+      {state.loading ? <div role="status"><LoadingState>Loading dataset…</LoadingState></div>
+        : state.failed ? <ErrorState>Could not load the active dataset. Reload the page to try again.</ErrorState>
+          : state.dataset && page.slug === 'overview' ? (
+            <section className="dataset-overview" aria-label="Imported dataset">
+              <h2>{state.dataset.filename}</h2>
+              <DatasetDetails dataset={state.dataset} />
+              <p>Original source and initial version preserved in this temporary workspace.</p>
+              <Link className="button button--outline" to="/">Import another dataset</Link>
+            </section>
+          ) : (
+            <EmptyState title={state.dataset ? 'Feature unavailable' : 'No dataset loaded'} icon={<Icon size={20} />}
+              action={<Link className="button button--primary" to={state.dataset ? '/workspace/overview' : '/'}>
+                <ArrowLeft size={16} aria-hidden="true" /> {state.dataset ? 'Back to Overview' : 'Back to Home'}
+              </Link>}>
+              {state.dataset ? 'This workspace feature is not available in the current release.' : description}
+            </EmptyState>
+          )}
     </div>
   )
 }
