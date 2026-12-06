@@ -45,7 +45,7 @@ MODULES = (
 )
 REPLAY_README = """Refyn workflow bundle
 
-Extract the entire archive. In its directory, using Python 3.15, run:
+Extract the entire archive. In its directory, using Python 3.13 or 3.15, run:
     python -m pip install -r requirements.txt
     python replay.py INPUT_FILE OUTPUT.jsonl
 
@@ -168,7 +168,20 @@ def make_bundle(payload: dict) -> bytes:
                     payload, ensure_ascii=False, indent=2, allow_nan=False
                 ).encode(),
             )
-            requirements = ("pandas", "numpy", "openpyxl", "defusedxml", "pydantic")
+            requirements = (
+                "annotated-types",
+                "defusedxml",
+                "et-xmlfile",
+                "numpy",
+                "openpyxl",
+                "pandas",
+                "pydantic",
+                "pydantic-core",
+                "python-dateutil",
+                "typing-extensions",
+                "typing-inspection",
+                "tzdata",
+            )
             archive.writestr(
                 "requirements.txt",
                 "".join(f"{name}=={package_version(name)}\n" for name in requirements),

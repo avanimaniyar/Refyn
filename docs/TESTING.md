@@ -101,3 +101,26 @@ The three 10,000-row mixed batches had maximum outer lock waits of 134–487 ms 
 Use one worker and one process with private writable ephemeral storage. For a small starting trial, budget 1 GiB RAM, at least one vCPU and 1 GiB of free temporary disk. Start with two concurrent workspaces and roughly 10,000 rows and 100,000 cells per dataset until the intended host is measured. Start with the current two read slots and one profiling slot, reduce public admission and input limits to a measured fixture envelope, and keep rate, connection and upload time limits at the ingress. Budget separate space for managed storage, transient files and the application. Serve the frontend and API on one HTTPS origin, require Secure cookies, and configure logs and health checks for the selected host. Measure real requests, cold starts, simultaneous users, slow downloads and disk headroom on that host before selecting a tier or publishing. The benchmark is a local observation, not a capacity guarantee.
 
 Regression logs, benchmark JSON, browser screenshots and results are in `runtime/milestone-13c`. Synthetic inputs, the local interpreter and all outputs stay outside Git.
+
+## Milestone 13D CI and clean installs
+
+The backend workflow checks Ubuntu 24.04 on Python 3.13 and 3.15. It installs the development lock, which includes the production lock at `backend/requirements.txt`, then runs `pip check`, Ruff and the full pytest suite. API acceptance and replay fingerprint checks run as part of that suite. The frontend job uses Node.js 26.14.0, `npm ci`, ESLint, Vitest and the production build. Both jobs run on pull requests and pushes to main, with dependency download caching and read-only repository permissions.
+
+From a new backend environment at the checkout root:
+
+```powershell
+python -m pip install --only-binary=:all: --no-deps -r backend/requirements-dev.txt
+python -m pip check
+python -m ruff check --no-cache backend scripts/benchmark.py
+python -m pytest backend/tests -q
+npm --prefix frontend ci
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+For application-only execution, use `backend/requirements.txt`. The generated replay lock pins only its required parsing and transformation packages and their transitives. Update the runtime and replay pin sets together when changing dependencies.
+
+The clean Windows verification used a Git archive with the release changes overlaid, fresh environments and no operator fonts. GitHub-hosted and Linux runtime results await the first workflow run. [Release checklist](RELEASE_CHECKLIST.md)
+
+The Windows runs passed **171 backend tests on each Python version** and **63 frontend tests**. Clean installs passed `pip check`. Ruff, ESLint, the production build, and actionlint 1.7.12 passed. A production-only Python 3.13 server imported Retail sales, published V02 after a column rename and exported CSV and an HTML quality report. A separate replay environment installed the 12 pinned bundle dependencies and matched the stored V02 SHA-256. A retry preserved the existing output. Chrome rendered the production Analytics deep link with Segoe UI for workspace text and the bundled Instrument Serif wordmark, with no external HTTP requests. Vite warns about unresolved operator fonts in an unprovisioned build and about the lazy Plotly chunk. Verification evidence is under `runtime/milestone-13d`.

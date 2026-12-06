@@ -1,10 +1,12 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.analytics import router as analytics_router
 from app.api.exploration import router as exploration_router
@@ -22,11 +24,22 @@ from app.transformations.service import Transformations
 
 
 def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
+    configured_root = os.environ.get("REFYN_STORAGE_ROOT")
     storage = (
         root
         if root is not None
-        else Path(__file__).resolve().parents[2] / "runtime" / "ingestion"
+        else (
+            Path(configured_root)
+            if configured_root
+            else Path(__file__).resolve().parents[2] / "runtime" / "ingestion"
+        )
     )
+    hide_docs = os.environ.get("REFYN_HIDE_API_DOCS") == "1"
+    hosts = [
+        host.strip()
+        for host in os.environ.get("REFYN_TRUSTED_HOSTS", "").split(",")
+        if host.strip()
+    ]
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -55,7 +68,18 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
                 stopping.set()
                 await task
 
-    application = FastAPI(title="Refyn", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(
+        title="Refyn",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if hide_docs else "/docs",
+        redoc_url=None if hide_docs else "/redoc",
+        openapi_url=None if hide_docs else "/openapi.json",
+    )
+    if hosts:
+        application.add_middleware(
+            TrustedHostMiddleware, allowed_hosts=hosts, www_redirect=False
+        )
 
     @application.exception_handler(ImportErrorResponse)
     async def import_error(_: Request, exc: ImportErrorResponse) -> JSONResponse:

@@ -1,12 +1,12 @@
 # Refyn
 Intelligent Data Preparation & Analytics Studio
 
-Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
+Refyn is a no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 12 adds dataset downloads, quality reports and verified local Python replay.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+**Status: v1.0.0 release preparation.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
 
-## Planned stack
-React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
+## Stack
+React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
 
 ## Documentation
 - [Coding agent instructions](AGENTS.md)
@@ -16,15 +16,17 @@ React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and
 - [Quality methodology](docs/DATA_QUALITY.md)
 - [API baseline](docs/API_SPEC.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Testing and CI](docs/TESTING.md)
+- [Release checklist and proposed v1.0.0 summary](docs/RELEASE_CHECKLIST.md)
 
 ## Getting started on Windows
 
-Run the backend and frontend in separate PowerShell terminals from the repository root. The local toolchain is Python 3.15.2 (Windows x64), Node.js 26.14.0 and npm 11.21.3.
+Run the backend and frontend in separate PowerShell terminals from the repository root. Use Python 3.13 and Node.js 26.14.0. Windows x64 was also verified on Python 3.15.2, with npm 11.21.3 for the frontend.
 
 Before installing dependencies, run this block in each PowerShell terminal. The settings apply to that terminal and its child processes.
 
 ```powershell
-Set-Location D:\Refyn
+# Run from the checkout root.
 $refynRuntime = Join-Path (Get-Location).Path 'runtime'
 $env:TEMP = Join-Path $refynRuntime 'tmp'
 $env:TMP = $env:TEMP
@@ -38,7 +40,7 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 ```powershell
 Set-Location backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: --no-deps -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
@@ -95,7 +97,7 @@ From the backend directory, run these commands.
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The npm lockfile and backend/requirements-dev.txt pin direct and transitive dependencies. The backend .in files list direct requirements for future updates. The production frontend expects its host to serve the API at the same origin under /api/v1 and fall back to index.html for frontend routes, including direct visits to /workspace/analytics.
+The npm lockfile and backend/requirements.txt pin runtime dependencies, including transitives. The backend/requirements-dev.txt lock includes the runtime lock and adds test and lint tools. The backend .in files are inputs for deliberate dependency updates. The production frontend expects its host to serve the API at the same origin under /api/v1 and fall back to index.html for frontend routes, including direct visits to /workspace/analytics.
 
 ## License
 

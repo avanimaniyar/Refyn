@@ -32,3 +32,5 @@ Milestone 11 implements the active-version Analytics workspace, including descri
 Milestone 12 delivers retained-version exports, printable HTML reports, lineage JSON and local verified Python replay. Integration, security and performance work beyond this export scope remains in Milestone 13.
 
 Milestone 13C adds automated API and keyboard browser acceptance, verifies Python 3.13 on Windows x64, resolves partial replay publication and measures shared storage-lock contention. See [testing and performance](TESTING.md). Public-host validation and deployment remain pending.
+
+Milestone 13D pins runtime and test installations, adds Linux GitHub Actions checks and verifies clean local Windows setup. The [release checklist](RELEASE_CHECKLIST.md) includes the proposed v1.0.0 summary. The first hosted Linux run and provider-specific deployment validation remain pending.

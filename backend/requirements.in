@@ -1,6 +1,6 @@
-fastapi
-pydantic>=2.14
-uvicorn
+fastapi==0.165.2
+pydantic==2.14.4
+uvicorn==0.55.0
 pandas==3.1.2
 numpy==2.5.5
 openpyxl==3.1.5

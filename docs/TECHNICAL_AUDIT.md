@@ -88,3 +88,9 @@ Changes in this phase are limited to this audit document. No penetration test, f
 The replay publication finding is resolved. The replay CLI uses a same-directory temporary file and atomically creates the final name without replacing an existing destination. Write and publication failures and cleanup are covered by regression tests. A hard-link-capable destination filesystem is required.
 
 Windows x64 CPython 3.13.11 now passes the complete backend suite with the existing pins after a parser syntax fix. Benchmarking confirmed measurable waits under the global storage lock. The lock continues to protect file lifetime and cleanup, and the public-host requirements remain open. See [testing and performance](TESTING.md) for the measured results and reproduction commands.
+
+## Milestone 13D follow-up
+
+The dependency drift finding is resolved for the release configuration. Runtime and test installs share the same dependency pins, and replay includes its required transitive packages. Windows clean installation and execution were verified. Ubuntu CI covers Python 3.13 and 3.15, with actual Linux execution pending the first workflow run.
+
+The app now accepts a private runtime root, a trusted-host allowlist and a flag to disable API docs. The [release checklist](RELEASE_CHECKLIST.md) documents same-origin routing, HTTPS and ingress requirements. Provider configuration and capacity verification remain open.

@@ -126,7 +126,7 @@ export function ExportWorkspace({ dataset, refresh }: { dataset: Dataset; refres
         <Button variant="outline" disabled={!ready || !!busy} onClick={() => void save('history')}>Download transformation history</Button>
         {warnings('replay')}
         <details><summary>Run the Python bundle</summary>
-          <p>Extract the ZIP and open PowerShell in its directory. Run the following with Python 3.15.</p>
+          <p>Extract the ZIP and open PowerShell in its directory. Run the following with Python 3.13 or 3.15.</p>
           <pre>python -m pip install -r requirements.txt{'\n'}python replay.py original-file output.jsonl</pre>
         </details>
         {!!options?.replay_unsupported.length && <ErrorState>Replay is unavailable for {options.replay_unsupported.join(', ')}.</ErrorState>}

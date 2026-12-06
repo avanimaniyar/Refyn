@@ -186,3 +186,7 @@ Exports resolve only versions retained in the owning dataset manifest. Generatio
 HTML uses the existing quality assessment and stable-ID comparison. It escapes dynamic text, includes only aggregate evidence, and uses embedded print CSS and a restrictive content security policy. Workflow reports traverse parent pointers up to the selected version. A restore record remains in lineage and replays by restoring the original state.
 
 Replay packages only a fixed set of Refyn helper modules and serialized workflow data. The original row IDs reconstruct deterministic references by row position. Source and original/selected snapshot SHA-256 fingerprints guard row-bound operations and verify value and order equivalence. The script reuses the exact import parser, operation schema validators and transformation engine. An unavailable operation schema blocks the bundle. User parameters stay JSON data. The bundle contains no source data or internal paths.
+
+## Milestone 13D release configuration
+
+The runtime install uses `backend/requirements.txt`, and the development lock includes it. Replay exports a pinned subset with parser and transformation dependencies. The optional `REFYN_STORAGE_ROOT` selects a private runtime directory, `REFYN_TRUSTED_HOSTS` enforces a host allowlist, and `REFYN_HIDE_API_DOCS=1` disables the schema and interactive docs routes. The release configuration relies on one worker and host-level HTTPS, same-origin routing and ingress controls. [Release checklist](RELEASE_CHECKLIST.md)
