@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 10 adds history and version comparisons.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+**Status: Milestone 11 adds read-only analytics and interactive charts.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -128,3 +128,9 @@ For a local acceptance check, import **Retail sales**, select **Transform → Ro
 Use the topbar Undo and Redo buttons to move between saved snapshots. History opens with the newest version first. Select an entry to read its operation details or inspect its rows. Compare versions defaults to the original and active snapshots. The quality section reports the score in each version, the difference in percentage points and changes in applicable checks or coverage.
 
 For a local check, import **Retail sales**, rename a column, then undo. Generate and discard another preview and confirm Redo is still available. Generate a fresh preview and approve removal of the redoable version before applying. Open **History → Preview restoration**, inspect the changes and apply. The restored version should have a new number and the original columns. Undo to return to your previous transformation.
+
+## Analytics Workspace
+
+Open **Analytics** on an imported dataset to view statistics, distributions, relationships, time series and advisory insights for the active version. Analytics reads confirmed snapshots. It creates no versions. Plotly renders the charts locally in the browser and loads only on chart views.
+
+For a local check, import **Retail sales**. In **Distributions**, choose **quantity** and 12 bins. The histogram accounts for 241 eligible values, and the box plot flags one potential extreme. In **Relationships**, choose **quantity** and **unit_price** to see 240 complete pairs. In **Time series**, group **order_date** monthly and use **Sum** with **quantity**. After applying a cleaning operation, use Undo and Redo and confirm Analytics follows the active version. See the [API contract](docs/API_SPEC.md) and [statistical conventions](docs/DATA_QUALITY.md).

@@ -172,3 +172,23 @@ If navigation encounters a pending transformation, it returns 409 PENDING_PREVIE
 Restore original uses the shared transformation preview endpoint with operation restore_original and empty parameters. The server resolves the original version and records its ID as source_version_id. Apply and Discard use the existing preview lifecycle. Previews now include redo_versions. If nonzero, apply requires approve_redo_discard:true on that candidate, otherwise it returns REDO_APPROVAL_REQUIRED. Approval is checked against the preview and manifest revision.
 
 Comparison counts use stable row and column IDs. Modified cells are restricted to retained row/column pairs with different type-aware stored values. Order changes measure relative positions among retained identities. Quality opportunities are the existing rule denominators. Confirmed issue counts count score-contributing finding groups. Score differences are after minus before in percentage points and are null if a score is unavailable.
+
+## Milestone 11 analytics
+
+The following GET routes are under /api/v1/datasets/{dataset_id}/analytics. Supply version_id on every request. Analytics requires the owner cookie and the confirmed active version. Reads use Cache-Control: no-store, preserve the session idle deadline and never create versions.
+
+| Route | Query fields beyond version_id | Response fields beyond dataset_id and version_id |
+|---|---|---|
+| /summary | None | total_rows, profiled columns with numerical, categorical and temporal summaries, and limits |
+| /distribution | column_id, bins (default 16, range 1–100) | column, coverage, bins with lower/upper boundaries and counts, and box quartiles, fences, whiskers, flagged count, examples and reason |
+| /categories | column_id, top (default 10, range 1–30), order (frequency/asc/desc), include_missing (default false) | column, total, distinct, missing, denominator, omitted_distinct, and category records with kind, display value, count and percent |
+| /scatter | x, y, optional group and limit | X/Y schema, optional group column, coverage, plotted points with committed row positions and optional group indexes, group counts and sampled flag |
+| /correlation | Repeated column_ids with at least two distinct IDs | selected columns and a square cells matrix. Each cell has coefficient, pairs and unavailable reason. |
+| /time-series | date_column, measure when required, interval (daily/weekly/monthly/yearly), aggregation (count/sum/mean/median/min/max) | selected schema, date and eligible-date measure coverage, timezone convention, period starts, date row counts, eligible observation counts, values, gap markers and unavailable period count |
+| /insights | None | bounded items with rule, observation, columns, evidence and limitation, plus the number of numerical columns screened for relationships and omitted insight count |
+
+Coverage separates total, valid, missing and incompatible observations. Scatter classifies an incomplete pair as missing when either cell is null or absent. Remaining rejected pairs are incompatible. Category records distinguish stored values, aggregated Other and combined actual missing values. Percentages use present observations or all rows if missing is included. The top categories are selected by frequency before applying category ordering. Scatter group counts refer to all eligible pairs and have at most eight named categories plus Other and Missing.
+
+Defaults are 5,000 displayed scatter points and eight numerical matrix columns. Configure these with REFYN_ANALYTICS_SCATTER_POINTS and REFYN_ANALYTICS_MATRIX_COLUMNS. Hard bounds are 5,000 points and 16 matrix columns. Box examples are capped at 50, time series at 1,000 observed periods, and insights at 40. Profiling modes list at most ten tied values and include the complete tie count. A missing coefficient or result uses JSON null. All numbers are finite when present.
+
+A stale active version returns 409 STALE_VERSION. Foreign or unavailable datasets and missing columns return 404. Invalid inputs and incompatible columns use 422, including MATRIX_LIMIT, SCATTER_LIMIT, SERIES_MEASURE, MIXED_TIMEZONES and PERIOD_LIMIT where applicable. The shared analytical concurrency limiter can return 429 READ_BUSY.

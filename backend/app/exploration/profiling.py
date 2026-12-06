@@ -53,9 +53,17 @@ def finite(value: float) -> float | None:
 
 
 def numeric_profile(values: list[object]) -> NumericStats:
-    converted = [number for value in values if (number := binary64(value)) is not None]
+    return numeric_stats(
+        [number for value in values if (number := binary64(value)) is not None],
+        len(values),
+    )
+
+
+def numeric_stats(
+    converted: list[float], total: int, *, include_histogram: bool = True
+) -> NumericStats:
     size = len(converted)
-    invalid = len(values) - size
+    invalid = total - size
     if not size:
         return NumericStats(
             valid=0, invalid=invalid, note="No finite binary64 values available."
@@ -74,7 +82,9 @@ def numeric_profile(values: list[object]) -> NumericStats:
         TOP_VALUES,
         (value for value, count in frequency.items() if count == max_frequency),
     )
-    histogram = numerical_bins(scaled, smallest, largest, scale)
+    histogram = (
+        numerical_bins(scaled, smallest, largest, scale) if include_histogram else []
+    )
     try:
         mean = fsum(value / size for value in converted)
     except OverflowError:
@@ -120,7 +130,15 @@ def numeric_profile(values: list[object]) -> NumericStats:
     )
 
 
-def numerical_bins(scaled, smallest: float, largest: float, scale: float) -> list[Bin]:
+def numerical_bins(
+    scaled,
+    smallest: float,
+    largest: float,
+    scale: float,
+    *,
+    bins: int | None = None,
+    original=None,
+) -> list[Bin]:
     if smallest == largest or scaled.min() == scaled.max():
         label = (
             f"{smallest:.6g}"
@@ -129,11 +147,16 @@ def numerical_bins(scaled, smallest: float, largest: float, scale: float) -> lis
         )
         return [Bin(label=label, count=len(scaled), lower=smallest, upper=largest)]
     edges = np.unique(
-        np.linspace(scaled.min(), scaled.max(), min(12, ceil(sqrt(len(scaled)))) + 1)
+        np.linspace(
+            scaled.min(), scaled.max(), (bins or min(12, ceil(sqrt(len(scaled))))) + 1
+        )
     )
     counts, _ = np.histogram(scaled, bins=edges)
     bounds = [float(edge) * scale for edge in edges]
     bounds[0], bounds[-1] = smallest, largest
+    if original is not None:
+        bounds = sorted(set(bounds))
+        counts, _ = np.histogram(original, bins=bounds)
     return [
         Bin(
             label=f"{lower:.6g} to {upper:.6g}",

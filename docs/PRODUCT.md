@@ -33,3 +33,7 @@ Transform supports rename, drop, select and reorder columns, permanent row filte
 ## Milestone 10 scope
 
 History lists retained immutable versions and supports inspecting historical operations and rows without activating them. Undo and redo move the current pointer. Restore original previews a new version with V01's contents and can itself be undone. A new operation after Undo can publish only with approval to discard the listed redoable versions. Compare versions defaults to original and active and supports comparing any two retained versions, including their quality scores and rule coverage.
+
+## Milestone 11 scope
+
+Analytics provides read-only numerical, categorical and temporal summaries for the currently active dataset. The workspace includes histograms, IQR box plots, category bars, scatter plots, a pairwise Pearson matrix, time-series aggregation and evidence-backed insights. Analytics follows cleaning, transformation, Undo, Redo and restoration through the active-version contract. Zero-row and incompatible configurations have explicit unavailable states.

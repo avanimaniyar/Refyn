@@ -16,3 +16,7 @@ Columns, Rows and Ordering use the category tabs shared with Clean. The column c
 ## Milestone 10 History controls
 
 History uses the shared PageHeading and tabs for Version history and Compare versions. The newest-first timeline uses selectable buttons and text labels for active, original and redoable states. The details and timeline stack on narrow screens. Comparison uses compact tables and shared stored-value rendering, with technical references behind expandable details. The restore action uses a secondary button and the shared candidate review. Topbar Undo and Redo use accessible names, tooltips and mutation feedback. Navigation with an unapplied preview opens a confirmation dialog, while branch replacement requires a candidate-specific checkbox in the review.
+
+## Milestone 11 Analytics controls
+
+Analytics uses the shared PageHeading and five keyboard-accessible tabs. Chart panels place compact selectors near the results and use tabular alternatives with shared number formatting. The charts use subtle stone gridlines, restrained categorical colors and a two-sided Pearson scale centered at zero. Plotly controls are limited to local zoom, pan and reset. On narrow screens selectors wrap and wide tables scroll inside their own regions.

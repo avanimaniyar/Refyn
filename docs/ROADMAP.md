@@ -26,3 +26,5 @@ Milestone 07 now implements the common registry, preview, comparison and atomic 
 - Address awkward wrapping in mobile evidence tables.
 - Improve access to Apply and Discard during long reviews.
 - Disable Generate preview while required configuration is incomplete.
+
+Milestone 11 implements the active-version Analytics workspace, including descriptive summaries, distribution and relationship charts, time aggregation and deterministic insights. Retained-version comparisons are available in History. Export remains Milestone 12.

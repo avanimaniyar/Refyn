@@ -72,6 +72,16 @@ class Limits:
     transform_preview_seconds: int = field(
         default_factory=lambda: limit_from_env("TRANSFORM_PREVIEW_TTL_SECONDS", 900)
     )
+    analytics_matrix_columns: int = field(
+        default_factory=lambda: max(
+            2, min(16, limit_from_env("ANALYTICS_MATRIX_COLUMNS", 8))
+        )
+    )
+    analytics_scatter_points: int = field(
+        default_factory=lambda: min(
+            5000, limit_from_env("ANALYTICS_SCATTER_POINTS", 5000)
+        )
+    )
     cleanup_seconds: int = field(
         default_factory=lambda: limit_from_env("CLEANUP_INTERVAL_SECONDS", 300)
     )

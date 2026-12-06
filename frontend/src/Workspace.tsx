@@ -2,7 +2,7 @@ import {
   ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
   PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
 import { HistoryNavigation } from './HistoryNavigation'
@@ -16,6 +16,8 @@ import { Overview } from './exploration/Overview'
 import { Quality } from './Quality'
 import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
+
+const AnalyticsWorkspace = lazy(() => import('./analytics/AnalyticsWorkspace'))
 
 export const workspacePages = [
   { slug: 'overview', name: 'Overview', Icon: LayoutDashboard, style: 'editorial',
@@ -242,6 +244,10 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
+          ) : state.dataset && page.slug === 'analytics' ? (
+            <Suspense fallback={<div role="status"><LoadingState>Loading analytics workspace…</LoadingState></div>}>
+              <AnalyticsWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} />
+            </Suspense>
           ) : state.dataset && page.slug === 'history' ? (
             <HistoryWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'data-quality' ? (
