@@ -99,7 +99,7 @@ function MatrixResult({ context, selected }: { context: Context; selected: strin
       yAxis={{ tickmode: 'array', tickvals: indexes, ticktext: data.columns.map(col => compactLabel(col.name, 12)), autorange: 'reversed' }}
       height={Math.max(237, indexes.length * 23 + 105)} minWidth={indexes.length > 4 ? indexes.length * 40 + 118 : undefined} />
     {data.cells.some(row => row.some(cell => cell.coefficient === null)) && <p className="analytics-coverage">— indicates an unavailable coefficient.</p>}
-    <Table caption="Pearson coefficients and pair counts">
+    <Table caption="Pearson coefficients and pair counts" className="analytics-correlation-table">
       <thead><tr><th scope="col">Variable</th>{data.columns.map(column => <th key={column.id} scope="col">{column.name}</th>)}</tr></thead>
       <tbody>{data.cells.map((row, index) => <tr key={data.columns[index].id}>
         <th scope="row">{data.columns[index].name}</th>{row.map((cell, col) => <td key={data.columns[col].id}>

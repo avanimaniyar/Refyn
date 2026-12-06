@@ -70,9 +70,15 @@ test('selects and inspects a version without activation, then defaults compariso
       changes, examples: [], coverage_changed: true, score_difference: null,
     })
     if (url.endsWith('/rows?page=1')) return Response.json({ columns: [], total_rows: 0, rows: [] })
-    return Response.json({ version: url.endsWith('/first') ? original : current, operation: 'import', parameters: {}, transformation: null })
+    return Response.json(url.endsWith('/first') ? { version: original, operation: 'import', parameters: {}, transformation: null } : {
+      version: current, operation: 'rename_column', parameters: { new_name: 'Order date' },
+      transformation: { name: 'Rename column', category: 'transform', targets: [], warnings: [], summary: {}, changes },
+    })
   })
-  fireEvent.click(await screen.findByRole('button', { name: /V01 Original/ }))
+  expect(await screen.findByRole('button', { name: /V02 Active Rename column/ })).toBeTruthy()
+  expect(screen.getByText('New name')).toBeTruthy()
+  expect(screen.getByText('Exact operation parameters')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /V01 Original Import dataset/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Inspect snapshot' }))
   expect(await screen.findByText('This version has no rows.')).toBeTruthy()
   expect(sidebar().getByText('V02')).toBeTruthy()

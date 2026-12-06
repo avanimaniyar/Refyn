@@ -42,13 +42,31 @@ function ChangeList({ changes }: { changes: Comparison['changes'] }) {
   </ul>
 }
 
+const parameterLabels: Record<string, string> = {
+  column_id: 'Target column', column_ids: 'Columns', new_name: 'New name',
+  source_version_id: 'Original version', row_ids: 'Selected observations', mode_row_id: 'Selected mode',
+  source_row_id: 'Source category', allow_rounding: 'Allow rounding', target: 'Target type',
+  allow_identifier_loss: 'Allow removal of leading zeros', allow_time_loss: 'Allow loss of time and timezone',
+  failures: 'Failure policy', boolean_tokens: 'Boolean tokens', combine: 'Match conditions',
+  keys: 'Sort keys', keep: 'Keep occurrence', missing: 'Missing values', match: 'Match',
+}
+const parameterValues: Record<string, string> = {
+  zscore: 'Z-score', iqr: 'IQR', asc: 'Ascending', desc: 'Descending', dmy: 'DD/MM/YYYY', mdy: 'MM/DD/YYYY', iso: 'ISO',
+}
+function parameterLabel(key: string) {
+  const words = key.replaceAll('_', ' ')
+  return parameterLabels[key] ?? words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 function displayParameter(value: unknown, names: Map<string, string>, field = ''): string {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (typeof value === 'string') {
+    if (['method', 'direction', 'format'].includes(field)) return parameterValues[value] ?? value.replaceAll('_', ' ')
     return /_ids?$/.test(field) ? names.get(value) ?? 'Technical reference' : value || 'Empty text'
   }
   if (Array.isArray(value)) return value.length ? value.map(item => displayParameter(item, names, field)).join('; ') : 'None'
   if (value && typeof value === 'object') return Object.entries(value)
-    .map(([key, item]) => `${key.replaceAll('_', ' ')}: ${displayParameter(item, names, key)}`).join(', ')
+    .map(([key, item]) => `${parameterLabel(key)}: ${displayParameter(item, names, key)}`).join(', ')
   return value === null ? 'Null' : String(value)
 }
 
@@ -69,7 +87,7 @@ function RecordDetails({ record, versions }: { record: VersionRecord; versions: 
     {Object.keys(parameters).length > 0 && <>
       <h4>Parameters</h4>
       <dl className="history-values">{Object.entries(parameters).map(([key, value]) =>
-        <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{displayParameter(value, names, key)}</dd></div>)}</dl>
+        <div key={key}><dt>{parameterLabel(key)}</dt><dd>{displayParameter(value, names, key)}</dd></div>)}</dl>
       <details><summary>Exact operation parameters</summary><pre>{JSON.stringify(parameters, null, 2)}</pre></details>
     </>}
     {operation && <>
@@ -147,13 +165,12 @@ function RestoreControl({ dataset, refresh, gate, onCommit }: Actions) {
     }
   }
   return <section className="transform-panel history-restore" aria-label="Restore original">
-    <h3>Restore original</h3>
-    <p>Review a new version with the original contents. You can undo the restoration.</p>
-    <Button variant="outline" disabled={gate.busy} onClick={() => void run(async () => {
+    <p>Create a new version with the original contents. You can undo the restoration.</p>
+    {!candidate && <Button variant="outline" disabled={gate.busy} onClick={() => void run(async () => {
       const options = await getOperations(target, new AbortController().signal)
       const preview = await createPreview(target, 'restore_original', {})
       setCandidate({ preview, columns: options.columns })
-    })}>Preview restoration</Button>
+    })}>Restore original</Button>}
     {busy && <div role="status"><LoadingState>Processing restoration…</LoadingState></div>}
     {error && <ErrorState>{error}</ErrorState>}
     {candidate && <TransformationReview preview={candidate.preview} columns={candidate.columns} busy={gate.busy} matches
@@ -184,14 +201,14 @@ function ComparisonTables({ result }: { result: Comparison }) {
     if (!side) return 'Unavailable'
     if (!side.applicable) return side.unavailable_reason ?? 'Unavailable'
     return <>
-      <strong>{score(side.score)}</strong> · {formatMagnitude(side.denominator)} rule opportunities
+      <strong>{score(side.score)}</strong><div className="history-coverage">{formatMagnitude(side.denominator)} rule opportunities</div>
       <details><summary>Rule coverage</summary>
         <ul>{side.rules.map(rule => <li key={rule.id}>{rule.description} ({formatMagnitude(rule.numerator)} of {formatMagnitude(rule.denominator)})</li>)}</ul>
       </details>
     </>
   }
   return <>
-    <Table caption="Dataset comparison"><thead><tr><th scope="col">Metric</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
+    <Table className="history-metric-table" caption="Dataset comparison"><thead><tr><th scope="col">Metric</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
       <tbody>{rows.map(([label, left, right]) => <tr key={label}><th scope="row">{label}</th><td>{formatMagnitude(left)}</td><td>{formatMagnitude(right)}</td></tr>)}</tbody>
     </Table>
     <h3>Structural and stored-value changes</h3>
@@ -212,8 +229,8 @@ function ComparisonTables({ result }: { result: Comparison }) {
     {result.coverage_changed && <p className="review-notice" data-tone="warning">
       Applicable checks or their coverage differ between these versions. Interpret any score difference with that change in mind.
     </p>}
-    <p>Score difference {result.score_difference === null ? 'unavailable' : `${result.score_difference > 0 ? '+' : ''}${formatMagnitude(result.score_difference)} percentage points`}.</p>
-    <Table caption="Quality scores and coverage"><thead><tr><th scope="col">Dimension</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
+    <p className="history-score-difference">Score difference {result.score_difference === null ? 'unavailable' : `${result.score_difference > 0 ? '+' : ''}${formatMagnitude(result.score_difference)} percentage points`}.</p>
+    <Table className="history-quality-table" caption="Quality scores and coverage"><thead><tr><th scope="col">Dimension</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
       <tbody><tr><th scope="row">Overall score</th><td>{score(before.score)}</td><td>{score(after.score)}</td></tr>
         {before.dimensions.map(item => <tr key={item.key}><th scope="row" className="history-dimension">{item.key}</th>
           <td>{dimension(item)}</td><td>{dimension(after.dimensions.find(other => other.key === item.key))}</td></tr>)}</tbody>
@@ -225,12 +242,6 @@ function CompareVersions({ id, before, after, refresh }: { id: string; before: s
   const load = useCallback((signal: AbortSignal) => getComparison(id, before, after, signal), [id, before, after])
   const result = useResource(load, refresh)
   return <ReadState {...result} label="Comparing versions…">{result.data && <ComparisonTables result={result.data} />}</ReadState>
-}
-
-function VersionDetails({ id, version, versions, refresh }: { id: string; version: Version; versions: Version[]; refresh: () => void }) {
-  const load = useCallback((signal: AbortSignal) => getVersion(id, version.id, signal), [id, version.id])
-  const result = useResource(load, refresh)
-  return <ReadState {...result} label="Loading version details…">{result.data && <RecordDetails record={result.data} versions={versions} />}</ReadState>
 }
 
 export function HistoryWorkspace({ dataset, refresh, gate, onCommit }: Actions) {
@@ -246,7 +257,13 @@ export function HistoryWorkspace({ dataset, refresh, gate, onCommit }: Actions) 
     if (result.dataset.active_version.id !== active.id || result.dataset.history_revision !== revision) {
       throw new ImportRequestError('History has changed. Reloading the workspace.', 409)
     }
-    return result
+    const records = new Map<string, VersionRecord>()
+    const newest = [...result.versions].reverse()
+    for (let offset = 0; offset < newest.length; offset += 4) {
+      const batch = await Promise.all(newest.slice(offset, offset + 4).map(version => getVersion(id, version.id, signal)))
+      for (const record of batch) records.set(record.version.id, record)
+    }
+    return { ...result, records }
   }, [id, active.id, revision])
   const history = useResource(load, refresh)
   const versions = history.data?.versions ?? []
@@ -254,6 +271,7 @@ export function HistoryWorkspace({ dataset, refresh, gate, onCommit }: Actions) 
   const before = versions.some(version => version.id === left) ? left : original.id
   const after = versions.some(version => version.id === right) ? right : active.id
   const inspection = versions.find(version => version.id === inspected)
+  const selectedRecord = history.data?.records.get(current.id)
   const cursor = versions.findIndex(version => version.id === active.id)
 
   return <ReadState {...history} label="Loading version history…">
@@ -263,19 +281,27 @@ export function HistoryWorkspace({ dataset, refresh, gate, onCommit }: Actions) 
       <TabPanel value="versions" className="history-panel">
         <div className="history-layout">
           <ol className="history-versions" aria-label="Retained versions">
-            {[...versions].reverse().map((version, index) => <li key={version.id}>
-              <Button variant="outline" aria-pressed={current.id === version.id} onClick={() => setSelected(version.id)}>
-                <strong>{version.number}</strong> <span>{[
-                  version.id === active.id && 'Active',
-                  version.id === original.id && 'Original',
-                  versions.length - index - 1 > cursor && 'Redoable',
-                ].filter(Boolean).join(' · ')}</span>
-                <time dateTime={version.created_at}>{new Date(version.created_at).toLocaleString()}</time>
-              </Button>
-            </li>)}
+            {[...versions].reverse().map((version, index) => {
+              const record = history.data?.records.get(version.id)
+              const name = record?.transformation?.name ??
+                (version.id === original.id ? 'Import dataset' : parameterLabel(record?.operation ?? 'Operation'))
+              const states = [
+                version.id === active.id && 'Active',
+                version.id === original.id && 'Original',
+                versions.length - index - 1 > cursor && 'Redoable',
+              ].filter(Boolean).join(' \u00b7 ')
+              return <li key={version.id}>
+                <Button variant="outline" aria-pressed={current.id === version.id} onClick={() => setSelected(version.id)}>
+                  <strong>{version.number}</strong>{' '}
+                  <span className="history-version-state">{states}</span>{' '}
+                  <span className="history-operation-name">{name}</span>{' '}
+                  <time dateTime={version.created_at}>{new Date(version.created_at).toLocaleString()}</time>
+                </Button>
+              </li>
+            })}
           </ol>
           <section className="transform-panel" aria-label="Selected version details">
-            <VersionDetails id={id} version={current} versions={versions} refresh={refresh} />
+            {selectedRecord && <RecordDetails record={selectedRecord} versions={versions} />}
             <div className="history-actions">
               <Button variant="outline" onClick={() => setInspected(current.id)}>Inspect snapshot</Button>
               <Button variant="outline" onClick={() => { setLeft(original.id); setRight(current.id); setTab('compare') }}>Compare with original</Button>

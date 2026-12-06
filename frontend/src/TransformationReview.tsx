@@ -159,6 +159,19 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     {redoCount > 0 && preview.has_changes && <ReviewNotice tone="warning">
       {`Applying discards ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'}. Approval is required below.`}
     </ReviewNotice>}
+    {!blocked && !preview.has_changes && <p role="status">No changes to apply. Update the configuration to review a different candidate.</p>}
+    {!matches && <ReviewNotice tone="warning">The configuration changed. Generate a new preview before applying.</ReviewNotice>}
+    {expired && <ReviewNotice tone="error">This preview expired. Generate a fresh preview.</ReviewNotice>}
+    <div className="review-action-bar" role="group" aria-label="Preview actions">
+      {redoCount > 0 && preview.has_changes && <Checkbox
+        label={`Discard ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'} when applying`}
+        checked={approved} disabled={busy || !matches || expired}
+        onChange={event => setApprovedPreview(event.target.checked ? preview.preview_id : undefined)} />}
+      <div className="transform-actions">
+        <Button disabled={busy || !matches || expired || !preview.has_changes || (redoCount > 0 && !approved)} onClick={() => apply(redoCount > 0 && approved)}>Apply operation</Button>
+        <Button variant="outline" disabled={busy || expired} onClick={discard}>Discard preview</Button>
+      </div>
+    </div>
     <Summary preview={preview} />
     <StructuralTables preview={preview} />
     {Array.isArray(preview.summary?.Mappings) && <Table caption="Category mappings">
@@ -166,7 +179,7 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
       <tbody>{(preview.summary.Mappings as { Source: string; Target: string; Affected: number }[]).map(item =>
         <tr key={item.Source}><td>{item.Source}</td><td>{item.Target}</td><td>{item.Affected}</td></tr>)}</tbody>
     </Table>}
-    {preview.examples.length > 0 && <Table caption={blocked ? 'Rejected values' : 'Before and after'}>
+    {preview.examples.length > 0 && <Table className="review-evidence-table" caption={blocked ? 'Rejected values' : 'Before and after'}>
       <thead><tr><th scope="col">{blocked ? 'Failure' : 'Change'}</th><th scope="col">Current version</th><th scope="col">Candidate</th></tr></thead>
       <tbody>{preview.examples.map((example, index) => {
         const removed = example.kind === 'row_removed'
@@ -185,16 +198,5 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
         </tr>
       })}</tbody>
     </Table>}
-    {!blocked && !preview.has_changes && <p role="status">No changes to apply. Update the configuration to review a different candidate.</p>}
-    {!matches && <ReviewNotice tone="warning">The configuration changed. Generate a new preview before applying.</ReviewNotice>}
-    {expired && <ReviewNotice tone="error">This preview expired. Generate a fresh preview.</ReviewNotice>}
-    {redoCount > 0 && preview.has_changes && <Checkbox
-      label={`Discard ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'} when applying`}
-      checked={approved} disabled={busy || !matches || expired}
-      onChange={event => setApprovedPreview(event.target.checked ? preview.preview_id : undefined)} />}
-    <div className="transform-actions">
-      <Button disabled={busy || !matches || expired || !preview.has_changes || (redoCount > 0 && !approved)} onClick={() => apply(redoCount > 0 && approved)}>Apply operation</Button>
-      <Button variant="outline" disabled={busy || expired} onClick={discard}>Discard preview</Button>
-    </div>
   </>
 }

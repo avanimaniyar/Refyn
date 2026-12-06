@@ -19,8 +19,27 @@ History uses the shared PageHeading and tabs for Version history and Compare ver
 
 ## Milestone 11 Analytics controls
 
-Analytics uses the shared PageHeading and five keyboard-accessible tabs. Chart panels place compact selectors near the results and use tabular alternatives with shared number formatting. The charts use subtle stone gridlines, restrained categorical colors and a two-sided Pearson scale centered at zero. Plotly controls are limited to local zoom, pan and reset. On narrow screens selectors wrap and wide tables scroll inside their own regions.
+Analytics uses the shared PageHeading and five keyboard-accessible tabs. Chart panels place compact selectors near the results and use tabular alternatives with shared number formatting. The charts use subtle stone gridlines, restrained categorical colors and a two-sided Pearson scale centered at zero. Plotly controls are limited to local zoom, pan and reset. On narrow screens selectors wrap and wide tables scroll inside their own regions. Statistics and correlation tables use minimum column widths to keep counts and short headers readable. Tied modes expand on demand to keep summary rows compact.
 
 ## Milestone 12 Export controls
 
 Export shares the workspace heading and compact controls. The selected version and quality summary sit above separate dataset and report panels. Controls describe format-specific fidelity changes near the download button. The panels stack on narrow screens. Loading, failure and initiated-download messages reflect actual request outcomes.
+
+## Milestone 13B workspace refinements
+
+Transformation reviews keep one sticky in-flow action group above the evidence. Branch approval stays with the actions, and focusable evidence tables scroll horizontally at narrow widths. Configuration feedback identifies missing fields before preview submission. The History timeline puts the operation next to its version context, and its detail panel preserves exact parameters in a disclosure. Comparison keeps percentages intact and wraps coverage within each column. The restore control uses the secondary treatment. Long filenames wrap in Explorer and Overview, while the compact topbar truncates the visible label and exposes the full filename in its title.
+
+### Operator-provisioned typography
+
+The official General Sans and Switzer packages permit self-hosting for the operator's own site under the ITF Free Font License. Public repository redistribution is outside that permission. Refyn's stylesheet requests these fonts on its own origin. Each operator downloads their licensed copies from Fontshare and provisions the files before building. Keep the per-family license notices alongside the unmodified font files in the ignored operator directory. Do not add these files to source control or distribute the build as a public archive containing them. [ITF Free Font License](https://www.fontshare.com/licenses/itf-ffl) · [General Sans](https://www.fontshare.com/fonts/general-sans) · [Switzer](https://www.fontshare.com/fonts/switzer)
+
+After extracting the official packages, copy the files to these paths relative to the repository root.
+
+| Official package file | Local destination |
+| --- | --- |
+| General Sans `Fonts/WEB/fonts/GeneralSans-Variable.woff2` | `frontend/public/fonts/operator/general-sans.woff2` |
+| Switzer `Fonts/WEB/fonts/Switzer-Variable.woff2` | `frontend/public/fonts/operator/switzer.woff2` |
+| General Sans `License/FFL.txt` | `frontend/public/fonts/operator/general-sans-license.txt` |
+| Switzer `License/FFL.txt` | `frontend/public/fonts/operator/switzer-license.txt` |
+
+Run `npm run build` from `frontend` after provisioning. Verify both font requests return 200 from the app origin in the browser network panel. A checkout without the operator files uses the configured system fallbacks when the local font paths are unavailable. Instrument Serif and JetBrains Mono use the repository's existing local files.

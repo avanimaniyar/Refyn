@@ -168,7 +168,7 @@ export function Workspace() {
       <Header>
         <div className="dataset-context">
           <span>Dataset</span>
-          <strong>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
+          <strong title={dataset?.filename}>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />

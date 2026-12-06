@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CleanConfiguration } from './CleanConfiguration'
+import { CleanConfiguration, cleanConfigurationError } from './CleanConfiguration'
 import { StructureConfiguration, structuralDefaults, structuralError } from './StructureConfiguration'
 import type { Dataset } from './api/imports'
 import { ImportRequestError } from './api/imports'
@@ -98,17 +98,15 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
     }
   }
 
+  const validation = !selected ? 'Choose an operation.'
+    : rename && (!column || !name.trim() || Array.from(name).length > 128)
+      ? 'Select a column and enter a name of 1 to 128 printable characters.'
+      : clean ? cleanConfigurationError(operation, params, options.columns)
+        : rename ? undefined : structuralError(operation, params, options.columns)
+
   function generate(event: FormEvent) {
     event.preventDefault()
-    const validation = !selected ? 'Choose an operation.'
-      : rename && (!column || !name.trim() || Array.from(name).length > 128)
-        ? 'Select a column and enter a name of 1 to 128 printable characters.'
-        : clean || rename ? undefined : structuralError(operation, params, options.columns)
-    if (validation) {
-      clearFeedback()
-      setError(validation)
-      return
-    }
+    if (validation) return
     void run('preview', async () => {
       const result = await createPreview(target, operation, rename ? { column_id: column, new_name: name } : params)
       if (mounted.current) {
@@ -143,7 +141,8 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
             onChange={event => { setName(event.target.value); clearFeedback() }} />
           <p id="rename-note">{selected.preconditions.join(' ')}</p>
         </>}
-        <Button type="submit" disabled={disabled || !selected}>Generate preview</Button>
+        <Button type="submit" disabled={disabled || !!validation} aria-describedby={validation ? "preview-requirement" : undefined}>Generate preview</Button>
+        {validation && <p id="preview-requirement" className="clean-help">{validation}</p>}
       </form>
     </section>
   const layout = <div className="transform-layout">

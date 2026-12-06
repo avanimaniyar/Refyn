@@ -12,6 +12,16 @@ const stats: [keyof NumericStats, string][] = [
 ]
 const headers = (labels: string[]) => <thead><tr>{labels.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
 
+function Mode({ modes, mode_count, mode_frequency }: NumericStats) {
+  if (!modes.length) return 'Unavailable'
+  if (mode_count === 1) return <><ExactNumber value={modes[0]} /> {'\u00b7'} {number(mode_frequency)} each</>
+  return <details className="analytics-modes">
+    <summary>{number(mode_count)} tied {'\u00b7'} {number(mode_frequency)} each</summary>
+    <div>{modes.map((mode, index) => <Fragment key={mode}>{index > 0 && ', '}<ExactNumber value={mode} /></Fragment>)}</div>
+    {mode_count > modes.length && <small>Showing first {number(modes.length)} modes</small>}
+  </details>
+}
+
 export function Statistics({ summary }: { summary: Summary }) {
   const numerical = summary.columns.filter(detail => detail.numeric)
   const categorical = summary.columns.filter(({ column }) => ['categorical', 'text', 'boolean'].includes(column.logical_type))
@@ -20,15 +30,13 @@ export function Statistics({ summary }: { summary: Summary }) {
     <section><h2>Numerical statistics</h2>
       {numerical.length ? <>
         <p>Quartiles use linear interpolation. Sample variance and standard deviation use n − 1.</p>
-        <Table caption="Numerical summary">
+        <Table caption="Numerical summary" className="analytics-summary-table analytics-numerical-table">
           {headers(['Column', 'Total', 'Valid', 'Missing', 'Incompatible', ...stats.map(([, label]) => label), 'Mode'])}
           <tbody>{numerical.map(({ column, numeric }) => numeric && <tr key={column.id}>
             <th scope="row">{column.name}</th><td>{number(summary.total_rows)}</td><td>{number(numeric.valid)}</td>
             <td>{number(column.missing)}</td><td>{number(numeric.invalid)}</td>
             {stats.map(([key]) => <td key={key}><ExactNumber value={numeric[key] as number | null} /></td>)}
-            <td>{numeric.modes.length ? <>{numeric.modes.map((mode, i) => <Fragment key={mode}>{i > 0 && ', '}<ExactNumber value={mode} /></Fragment>)} · {number(numeric.mode_frequency)} each
-              {numeric.mode_count > 1 && <div>{number(numeric.mode_count)} tied{numeric.mode_count > numeric.modes.length && ' (showing first 10)'}</div>}
-            </> : 'Unavailable'}</td>
+            <td><Mode {...numeric} /></td>
           </tr>)}</tbody>
         </Table>
         {numerical.some(item => item.numeric?.note) && <details>
@@ -40,7 +48,7 @@ export function Statistics({ summary }: { summary: Summary }) {
     <section><h2>Categorical summaries</h2>
       {categorical.length ? <>
         <p>Frequencies use exact stored categories. Percentages use present values in each column.</p>
-        <Table caption="Categorical summary">
+        <Table caption="Categorical summary" className="analytics-summary-table">
           {headers(['Column', 'Distinct', 'Present', 'Missing', 'Most frequent values'])}
           <tbody>{categorical.map(({ column, top_values, remaining_distinct }) => <tr key={column.id}>
             <th scope="row">{column.name}</th><td>{number(column.distinct)}</td><td>{number(column.non_missing)}</td><td>{number(column.missing)}</td>
@@ -52,7 +60,7 @@ export function Statistics({ summary }: { summary: Summary }) {
       </> : <p>No compatible categorical columns are available in this version.</p>}
     </section>
     <section><h2>Date and datetime summaries</h2>
-      {dates.length ? <Table caption="Date and datetime summary">
+      {dates.length ? <Table caption="Date and datetime summary" className="analytics-summary-table">
         {headers(['Column', 'Valid', 'Missing', 'Incompatible', 'Earliest', 'Latest', 'Coverage note'])}
         <tbody>{dates.map(({ column, temporal }) => temporal && <tr key={column.id}>
           <th scope="row">{column.name}</th><td>{number(temporal.valid)}</td><td>{number(column.missing)}</td><td>{number(temporal.invalid)}</td>

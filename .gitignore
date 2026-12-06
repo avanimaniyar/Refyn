@@ -234,3 +234,6 @@ test-results/
 /backend/runtime/
 /uploads/
 /exports/
+
+# Operator-provisioned Fontshare assets and notices
+/frontend/public/fonts/operator/

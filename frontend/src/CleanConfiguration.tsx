@@ -34,6 +34,38 @@ const failureHelp: Record<string, string> = {
   null: 'Converts compatible values and replaces incompatible ones with explicit nulls. Review the affected values before applying.',
 }
 
+export function cleanConfigurationError(operation: string, params: Parameters, columns: ExplorerColumn[]): string | undefined {
+  const multiColumn = operation === 'remove_missing_rows' || operation === 'remove_duplicates'
+  if (!multiColumn && !columns.some(column => column.id === params.column_id)) return 'Choose a target column.'
+  if (operation === 'remove_missing_rows' || (operation === 'remove_duplicates' && params.scope === 'selected')) {
+    if (!(params.column_ids as string[] | undefined)?.length) return 'Select at least one scope column.'
+  }
+  if (operation === 'treat_outliers' && params.scope === 'selected' && !(params.row_ids as string[] | undefined)?.length) {
+    return 'Select at least one flagged observation.'
+  }
+  const required: Record<string, string[]> = {
+    fill_missing: ['method'], remove_missing_rows: ['match'], convert_placeholders: ['match'],
+    remove_duplicates: ['scope', 'keep'], treat_outliers: ['method', 'scope', 'treatment'],
+    clean_text: ['method'], find_replace: ['method'], convert_type: ['target'], parse_format_date: ['method', 'format'],
+  }
+  if (required[operation]?.some(key => !params[key])) return 'Complete the operation options.'
+  if (operation === 'convert_placeholders' && params.match === 'literal' && !params.value) return 'Enter the literal text to match.'
+  if (operation === 'map_categories') {
+    const mappings = params.mappings as Mapping[] | undefined
+    if (!mappings?.length || mappings.some(item => !item.target.value)) return 'Enter a canonical label for every selected mapping.'
+  }
+  const ready = (field: string) => {
+    const value = params[field] as TypedValue | undefined
+    return !!value?.kind && (value.kind !== 'number' && value.kind !== 'boolean' || !!value.value.trim())
+  }
+  if ((operation === 'fill_missing' && params.method === 'custom') ||
+      (operation === 'treat_outliers' && params.treatment === 'replace') || operation === 'find_replace') {
+    if (!ready('replacement')) return 'Complete the replacement value.'
+  }
+  if (operation === 'find_replace' && (!ready('source') ||
+      (params.method === 'substring' && !(params.source as TypedValue).value))) return 'Complete the search value.'
+}
+
 function Choice({ label, value, options, set }: FieldProps) {
   return <Select label={label} value={value} onChange={event => set(event.target.value)}>
     <option value="">Choose {label.toLowerCase()}</option>

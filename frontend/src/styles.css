@@ -14,14 +14,14 @@
 
 @font-face {
   font-family: 'General Sans';
-  src: url('https://cdn.fontshare.com/wf/LHQJ5KSAL7VGAEIDSTEXCCOIUKFLT2I6/GW57XUEG4ZBVMLZZTQZTGYPROITRRQ5W/JA3IZUEMJ2J6WWT2OQVJOAWDXO3YL4YG.woff2') format('woff2');
+  src: url('/fonts/operator/general-sans.woff2') format('woff2');
   font-weight: 200 700;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Switzer';
-  src: url('https://cdn.fontshare.com/wf/HJHZ26OECMTXRH7JXPFC7EVIHDSLT2RA/LJRNLR7WCPF3PY3SZ7B2LHNUTQMFNCHL/4MCJYGQDIOOXHWSIIB2OYNDBEALJSOGN.woff2') format('woff2');
+  src: url('/fonts/operator/switzer.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
@@ -647,6 +647,24 @@ button:not(:disabled) { cursor: pointer; }
 .analytics-content :is(th, td) { overflow-wrap: anywhere; }
 .analytics-content .data-table th[scope='row'] { min-width: 6.5rem; }
 .analytics-content .data-table :is(th, td) { padding: var(--space-2); }
+.analytics-content :is(.analytics-summary-table, .analytics-correlation-table) :is(th, td) {
+  min-inline-size: 4.75rem;
+  vertical-align: top;
+}
+.analytics-content :is(.analytics-summary-table, .analytics-correlation-table) th:first-child {
+  min-inline-size: 8rem;
+  max-inline-size: 16rem;
+}
+.analytics-summary-table thead th { overflow-wrap: normal; }
+.analytics-summary-table thead th:not(:first-child),
+.analytics-summary-table tbody td:not(:last-child),
+.analytics-numerical-table tbody td:last-child,
+.analytics-modes summary { white-space: nowrap; }
+.analytics-summary-table tbody td:last-child { min-inline-size: 9rem; }
+.analytics-modes > div { white-space: normal; overflow-wrap: normal; }
+.analytics-correlation-table :is(td, thead th):not(:first-child) { min-inline-size: 6rem; }
+.analytics-correlation-table :is(.analytics-exact code, .analytics-cell-note:first-of-type),
+.analytics-numerical-table .analytics-exact code { white-space: nowrap; }
 .analytics-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr)); gap: var(--space-3); align-items: start; min-width: 0; }
 .analytics-chart-group { min-width: 0; display: grid; gap: var(--space-2); }
 .analytics-content [hidden] { display: none; }
@@ -695,3 +713,74 @@ button:not(:disabled) { cursor: pointer; }
 .export-layout pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .export-warnings { margin: 0; padding-inline-start: var(--space-4); color: var(--color-refyn-muted); }
 .export-warnings:empty { display: none; }
+
+/* Milestone 13B workspace refinements */
+.drop-zone { min-height: 11.75rem; }
+.file-feedback:empty { display: none; }
+.sample-grid li { align-content: stretch; grid-template-rows: auto 1fr auto; }
+.sample-actions { align-self: end; }
+.explorer-context { overflow-wrap: anywhere; }
+.profile-context { padding-block-end: var(--space-2); border-block-end: var(--line); }
+.profile-metrics > div { background: var(--color-refyn-white); }
+.profile-metrics dd { font-size: 1.375rem; }
+.field, .field-control { min-width: 0; }
+select.field-control { max-width: 100%; text-overflow: ellipsis; }
+.workspace-main :is(.transform-workspace, .export-workspace, .quality-workspace, .history-panel) { overflow-wrap: anywhere; }
+.review-action-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  background: var(--color-refyn-white);
+  border-block: var(--line);
+}
+.transform-panel .review-evidence-table { min-inline-size: 32rem; }
+.review-evidence-table :is(th, td) { min-inline-size: 9rem; max-inline-size: 22rem; vertical-align: top; }
+.review-evidence-table th { overflow-wrap: anywhere; }
+.review-action-bar ~ :is(.table-scroll, .table-scroll *) { scroll-margin-block-start: 7rem; }
+.history-panel { grid-template-columns: minmax(0, 1fr); }
+.history-versions .button {
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+.history-operation-name, .history-versions time { grid-column: 1 / -1; }
+.history-operation-name { font-weight: 600; }
+.history-version-state, .history-versions time, .history-coverage { color: var(--color-refyn-muted); font-size: .8125rem; }
+.history-version-state { justify-self: end; }
+.history-versions time { font-weight: 400; }
+.history-versions [aria-pressed="true"] { background: var(--color-refyn-selected); }
+.history-versions [aria-pressed="true"]:focus-visible { outline-offset: 2px; outline-width: 2px; }
+.history-restore { max-width: none; }
+.history-restore:not(:has(.review-action-bar)) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.history-restore:not(:has(.review-action-bar)) > p:first-child { grid-column: 2; grid-row: 1; }
+.history-restore:not(:has(.review-action-bar)) > .button { grid-column: 1; grid-row: 1; }
+.history-restore > [role] { grid-column: 1 / -1; }
+.history-restore > .button { justify-self: start; }
+.history-changes { padding-inline-start: var(--space-4); list-style: disc; }
+.history-metric-table td, .history-metric-table th:not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+.history-score-difference { font-weight: 600; font-variant-numeric: tabular-nums; }
+.history-quality-table { table-layout: fixed; min-inline-size: 24rem; }
+.history-quality-table :is(th, td) { vertical-align: top; }
+.history-quality-table th:first-child { width: 27%; }
+.history-quality-table strong, .history-metric-table td { white-space: nowrap; }
+.history-quality-table details ul { padding-inline-start: var(--space-3); }
+.export-warnings { border-inline-start: 2px solid var(--color-refyn-warning); padding-block: var(--space-1); }
+@media (max-width: 47.99rem) {
+  .review-action-bar { inset-block-start: var(--topbar-height); }
+  .history-panel .data-table :is(th, td) { padding: var(--space-2); }
+  .history-quality-table { min-inline-size: 0; }
+  .history-quality-table th:first-child { width: 39%; }
+  .history-coverage { font-size: .75rem; }
+  .history-restore:not(:has(.review-action-bar)) { grid-template-columns: minmax(0, 1fr); }
+  .history-restore:not(:has(.review-action-bar)) > p:first-child { grid-column: 1; grid-row: auto; }
+  .history-restore:not(:has(.review-action-bar)) > .button { grid-row: auto; }
+  .history-quality-table summary, .history-dimension { overflow-wrap: anywhere; }
+}
+@media (max-width: 26rem) {
+  .profile-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-action-bar .button { padding-inline: var(--space-2); }
+}
