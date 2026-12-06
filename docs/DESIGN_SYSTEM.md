@@ -20,3 +20,7 @@ History uses the shared PageHeading and tabs for Version history and Compare ver
 ## Milestone 11 Analytics controls
 
 Analytics uses the shared PageHeading and five keyboard-accessible tabs. Chart panels place compact selectors near the results and use tabular alternatives with shared number formatting. The charts use subtle stone gridlines, restrained categorical colors and a two-sided Pearson scale centered at zero. Plotly controls are limited to local zoom, pan and reset. On narrow screens selectors wrap and wide tables scroll inside their own regions.
+
+## Milestone 12 Export controls
+
+Export shares the workspace heading and compact controls. The selected version and quality summary sit above separate dataset and report panels. Controls describe format-specific fidelity changes near the download button. The panels stack on narrow screens. Loading, failure and initiated-download messages reflect actual request outcomes.

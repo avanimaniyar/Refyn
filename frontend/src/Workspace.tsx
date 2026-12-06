@@ -5,6 +5,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
+import { ExportWorkspace } from './ExportWorkspace'
 import { HistoryNavigation } from './HistoryNavigation'
 import { HistoryWorkspace } from './HistoryWorkspace'
 import { Transform } from './Transform'
@@ -171,7 +172,8 @@ export function Workspace() {
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />
-          <Button variant="outline" disabled><ArrowDownToLine size={16} aria-hidden="true" />Export</Button>
+          {dataset ? <Link className="button button--outline" to="/workspace/export"><ArrowDownToLine size={16} aria-hidden="true" />Export</Link>
+            : <Button variant="outline" disabled><ArrowDownToLine size={16} aria-hidden="true" />Export</Button>}
         </div>
       </Header>
       <div className="workspace-body">
@@ -244,6 +246,8 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
+          ) : state.dataset && page.slug === 'export' ? (
+            <ExportWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'analytics' ? (
             <Suspense fallback={<div role="status"><LoadingState>Loading analytics workspace…</LoadingState></div>}>
               <AnalyticsWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} />

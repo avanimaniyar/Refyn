@@ -192,3 +192,21 @@ Coverage separates total, valid, missing and incompatible observations. Scatter 
 Defaults are 5,000 displayed scatter points and eight numerical matrix columns. Configure these with REFYN_ANALYTICS_SCATTER_POINTS and REFYN_ANALYTICS_MATRIX_COLUMNS. Hard bounds are 5,000 points and 16 matrix columns. Box examples are capped at 50, time series at 1,000 observed periods, and insights at 40. Profiling modes list at most ten tied values and include the complete tie count. A missing coefficient or result uses JSON null. All numbers are finite when present.
 
 A stale active version returns 409 STALE_VERSION. Foreign or unavailable datasets and missing columns return 404. Invalid inputs and incompatible columns use 422, including MATRIX_LIMIT, SCATTER_LIMIT, SERIES_MEASURE, MIXED_TIMEZONES and PERIOD_LIMIT where applicable. The shared analytical concurrency limiter can return 429 READ_BUSY.
+
+## Milestone 12 export API
+
+All GET endpoints are under /api/v1/datasets/{dataset_id}/exports. Supply an optional version_id for a retained snapshot. Omission selects the active version when the request starts. The owner session is required. Requirements apply equally to active and historical export.
+
+| Suffix | Options and response |
+|---|---|
+| (none) | Selected dataset and retained options, quality score, fidelity warnings, artifact and Excel limits, replay availability |
+| /data | format=csv/xlsx/json. CSV accepts delimiter (comma, semicolon or tab), headers (default true) and bom (default false). JSON accepts pretty (default false). |
+| /quality-report | Standalone HTML attachment with print CSS, quality findings, methodology, version comparison and operation summaries. |
+| /history | JSON schema version 1 with selected lineage, import settings and operation records. |
+| /replay | ZIP with Python entry point, allowlisted parser and transformation modules, workflow JSON and pinned requirements. |
+
+Downloads carry Content-Disposition attachment, version-based safe filenames, X-Refyn-Version, Cache-Control no-store and format-appropriate Content-Type. The artifact and workbook intermediate XML caps are 32 MiB. Workbooks allow 200,000 cells including headers. Responses can return EXPORT_LIMIT, XLSX_TEXT_LIMIT, EXPORT_OPTIONS or REPLAY_UNSUPPORTED in addition to normal ownership, session, retention and read-capacity errors.
+
+CSV is UTF-8 with optional BOM, CRLF records and standard delimiter quoting. Actual nulls, absent fields and empty strings share an empty field. Text and headers with spreadsheet formula prefixes, including whitespace and control-character bypasses, receive an apostrophe. Native negative numbers retain their sign. There is no raw formula-compatible override.
+
+Excel writes strings as literal text, including formula-like values and leading-zero identifiers. Exact numerics outside the safe 15-digit range use text. Offset-aware timestamps, sub-millisecond datetimes and unsupported dates use text. XML-illegal characters use visible Unicode escapes. Nulls, absent fields and empty text can appear blank. JSON omits absent keys and preserves explicit null, empty text, Boolean values and UTF-8. Decimal tokens bypass binary64 conversion. Temporal and non-finite values are strings. JSON readers may coerce precise numbers, and an empty array has no separate schema.

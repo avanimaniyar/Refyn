@@ -37,3 +37,7 @@ History lists retained immutable versions and supports inspecting historical ope
 ## Milestone 11 scope
 
 Analytics provides read-only numerical, categorical and temporal summaries for the currently active dataset. The workspace includes histograms, IQR box plots, category bars, scatter plots, a pairwise Pearson matrix, time-series aggregation and evidence-backed insights. Analytics follows cleaning, transformation, Undo, Redo and restoration through the active-version contract. Zero-row and incompatible configurations have explicit unavailable states.
+
+## Milestone 12 scope
+
+Export downloads CSV, Excel and JSON for the active or any retained version. The workspace also provides a local printable HTML quality report, a machine-readable transformation history and an executable Python replay bundle. Format warnings describe representation changes, and export leaves the workspace version and snapshots intact.

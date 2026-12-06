@@ -78,7 +78,7 @@ export type ImportSource =
 
 const mutations = { 'X-Refyn-Import': '1' }
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export async function requestResponse(path: string, options?: RequestInit): Promise<Response> {
   let response: Response
   try {
     response = await fetch(`/api/v1/${path}`, { cache: 'no-store', credentials: 'same-origin', ...options })
@@ -99,6 +99,11 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     }
     throw new ImportRequestError('Refyn could not complete the import request. Try again.', response.status)
   }
+  return response
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await requestResponse(path, options)
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }

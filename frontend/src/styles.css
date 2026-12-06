@@ -685,3 +685,13 @@ button:not(:disabled) { cursor: pointer; }
   .analytics-controls .field:has(select) { flex-basis: 150px; }
   .analytics-content .data-table { font-size: .8125rem; }
 }
+
+.export-workspace { display: grid; gap: var(--space-4); min-width: 0; }
+.export-version { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.export-version .field { min-width: min(100%, 14rem); }
+.export-version p { margin: 0; overflow-wrap: anywhere; }
+.export-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: var(--space-3); align-items: start; }
+.export-layout .transform-panel { min-width: 0; }
+.export-layout pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.export-warnings { margin: 0; padding-inline-start: var(--space-4); color: var(--color-refyn-muted); }
+.export-warnings:empty { display: none; }

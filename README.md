@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 11 adds read-only analytics and interactive charts.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+**Status: Milestone 12 adds dataset downloads, quality reports and verified local Python replay.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -134,3 +134,18 @@ For a local check, import **Retail sales**, rename a column, then undo. Generate
 Open **Analytics** on an imported dataset to view statistics, distributions, relationships, time series and advisory insights for the active version. Analytics reads confirmed snapshots. It creates no versions. Plotly renders the charts locally in the browser and loads only on chart views.
 
 For a local check, import **Retail sales**. In **Distributions**, choose **quantity** and 12 bins. The histogram accounts for 241 eligible values, and the box plot flags one potential extreme. In **Relationships**, choose **quantity** and **unit_price** to see 240 complete pairs. In **Time series**, group **order_date** monthly and use **Sum** with **quantity**. After applying a cleaning operation, use Undo and Redo and confirm Analytics follows the active version. See the [API contract](docs/API_SPEC.md) and [statistical conventions](docs/DATA_QUALITY.md).
+
+## Export and reports
+
+Open **Export** from the top bar. Choose the active version or a retained historical version. Download CSV, Excel or JSON with the available options. The HTML quality report opens locally and supports the browser's Print to PDF command. History and replay artifacts can contain user-entered parameters.
+
+To reproduce the selected dataset, extract the Python ZIP. From its directory with Python 3.15, run:
+
+```powershell
+python -m pip install -r requirements.txt
+python replay.py 'D:\path\to\original.csv' 'D:\path\to\reconstructed.jsonl'
+```
+
+Use the exact original file bytes. The script verifies the input and reconstructed snapshot fingerprints before publishing a new output file. The tagged JSON Lines output preserves committed values, identifiers and order. Selected logical metadata is in workflow.json. Keep the bundle private if operations contain sensitive parameters.
+
+Import Retail sales, rename a column, then select the original version from Export and download CSV. Its header should use the original name while the workspace remains on the renamed version. [Export API](docs/API_SPEC.md)
