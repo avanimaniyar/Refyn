@@ -133,3 +133,24 @@ Typed value inputs accept kind text/number/boolean/null and a string value. Inte
 GET /api/v1/transformations/values accepts dataset_id, version_id, column_id, kind and page. Kinds categories, mode, iqr and zscore return stored text categories with frequencies, the most frequent present values with frequencies, or actual flagged observations respectively. Each deterministic source-ordered page includes up to 25 values and stable row IDs. All reads require session ownership and the active version. The server revalidates selections when generating a preview. An unavailable assessment supplies a reason.
 
 A default conversion rejection returns a non-applicable preview with offending examples and counts. Its candidate equals the base. Preserve keeps incompatible values. Null converts incompatible values to explicit null only under that chosen policy. Applying a blocked or unchanged preview returns NO_CHANGES.
+
+## Milestone 09 structural transformations
+
+All structural operations use the existing common transformation endpoints. The catalogue adds an optional presentation group and a limits object with the server's current filter_conditions and sort_keys caps. The schema version for these operations is 1.
+
+| Operation | Parameters |
+|---|---|
+| rename_column | column_id, new_name |
+| drop_columns | column_ids containing one or more distinct active IDs. At least one column must survive. |
+| select_columns | Nonempty column_ids containing distinct active IDs. The candidate keeps the base relative order. |
+| reorder_columns | column_ids in the desired order, with every active ID appearing exactly once. |
+| filter_rows | conditions containing column_id, operator and a string value for value comparisons. Omit value for missing checks. combine is and/or. action is keep/remove. |
+| sort_rows | keys in priority order. Each key has a unique column_id, direction asc/desc and missing first/last. |
+
+Filter operators are equals, not_equals, contains, greater_than, greater_or_equal, less_than, less_or_equal, is_missing and is_not_missing. Range comparisons support numeric and temporal columns. Boolean equality accepts true or false. Numeric comparison uses finite Decimal conversion. Temporal comparisons use ISO values and require matching timezone awareness. Text and mixed-column equality compares stored strings with case sensitivity. Contains is a case-insensitive substring match over text representations in text-like and mixed columns. Missing or incompatible cells fail value comparisons, including not_equals. Explicit nulls and absent fields both match is_missing. Empty strings, whitespace and literal placeholders remain present. Value input is limited to 128 characters. Empty strings can be used for equality on text-like columns. Contains requires a nonempty input.
+
+A row matches AND when all conditions match, and OR when any condition matches. Keep retains matches, while remove retains the complement. Surviving rows keep their relative order. Zero-row results are supported and quality reports a null score where no dimension applies.
+
+Sort compares finite numerical values numerically and booleans as false then true in ascending order. Dates and datetimes use chronological comparisons. Offset-free values precede offset-aware values, with the requested direction applied within each group. Incompatible typed values, including non-finite numbers and ambiguous dates, follow valid typed values. For text-like and mixed columns the ordering key is the stored type name, case-folded rendered text, then the original rendered text. Missing placement groups explicit nulls and absent fields together independently of direction. The keys break ties in priority order, then tied rows keep their original relative order.
+
+Preview summaries include column layout with names, logical types and positions for projection and reorder, condition and match counts for filters, and key priorities and moved-row counts for sorts. Structural and ordering effects leave the modified_cells count at zero. Unchanged operations are reviewed as no-ops. Removed-row and row-order evidence is bounded to the existing 12-example limit.

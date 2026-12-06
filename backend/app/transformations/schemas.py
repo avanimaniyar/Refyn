@@ -32,6 +32,7 @@ class OperationInfo(BaseModel):
     id: str
     name: str
     category: str
+    group: Literal["Columns", "Rows", "Ordering"] | None = None
     description: str
     schema_version: int
     parameter_schema: dict[str, JsonValue]
@@ -42,11 +43,17 @@ class OperationInfo(BaseModel):
     destructive: bool
 
 
+class StructuralLimits(BaseModel):
+    filter_conditions: int
+    sort_keys: int
+
+
 class Operations(BaseModel):
     dataset_id: str
     version_id: str
     operations: list[OperationInfo]
     columns: list[ExplorerColumn]
+    limits: StructuralLimits | None = None
 
 
 class Shape(BaseModel):

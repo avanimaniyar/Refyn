@@ -34,7 +34,7 @@ function StoredValue({ value }: { value: DisplayValue }) {
 function Summary({ preview }: { preview: Preview }) {
   const { changes, parameters } = preview
   const entries = [
-    ...(preview.operation.category === 'transform' ? [['Renamed columns', changes.renamed_columns], ['Modified cells', changes.modified_cells]]
+    ...(preview.operation.id === 'rename_column' ? [['Renamed columns', changes.renamed_columns], ['Modified cells', changes.modified_cells]]
       : Object.entries(preview.summary ?? {}).filter(([, value]) => !Array.isArray(value))),
     ...(changes.before.rows !== changes.after.rows ? [['Rows', `${changes.before.rows} → ${changes.after.rows}`]] : []),
     ...(changes.changed_types ? [['Logical type changes', changes.changed_types]] : []),
@@ -71,7 +71,7 @@ function PreviewNotices({ preview, blocked }: { preview: Preview; blocked: boole
     !(operation === 'remove_duplicates' && parameters.scope === 'full' && note.startsWith('Rows matching')))
   return <>
     {blocked && <ReviewNotice tone="error">Conversion rejected. The candidate is unchanged. Review the reasons below or choose a different format or failure policy.</ReviewNotice>}
-    {!blocked && changes.removed_rows > 0 && operation !== 'treat_outliers' &&
+    {!blocked && changes.removed_rows > 0 && !['treat_outliers', 'filter_rows'].includes(operation) &&
       <ReviewNotice tone="warning">Applying removes the affected rows and all their stored values from the active dataset.</ReviewNotice>}
     {!blocked && preview.has_changes && (operation === 'convert_placeholders' ||
       Number(preview.summary?.['Failures replaced with null'] ?? 0) > 0 ||
@@ -80,7 +80,7 @@ function PreviewNotices({ preview, blocked }: { preview: Preview; blocked: boole
     {!blocked && preview.has_changes && isConversion && (parameters.allow_time_loss || parameters.allow_identifier_loss) ?
       <ReviewNotice tone="warning">This configuration permits loss of leading zeros or time and offset information, depending on the selected conversion.</ReviewNotice> : null}
     {notes.map(note => {
-      const risk = operation === 'treat_outliers' || operation === 'clean_text' || operation === 'map_categories' ||
+      const risk = operation === 'treat_outliers' || (preview.has_changes && ['drop_columns', 'select_columns', 'filter_rows'].includes(operation)) || operation === 'clean_text' || operation === 'map_categories' ||
         (operation === 'remove_missing_rows' && changes.removed_rows > 0) ||
         (operation === 'remove_duplicates' && parameters.scope === 'selected' && note.startsWith('Rows matching')) ||
         (operation === 'fill_missing' && (parameters.method === 'mean' || parameters.method === 'median'))
@@ -98,11 +98,34 @@ function Scope({ preview, columns }: { preview: Preview; columns: Operations['co
   const ids = Array.isArray(parameters.column_ids) ? parameters.column_ids
     : parameters.column_id ? [parameters.column_id] : []
   const selected = ids.map(id => columns.find(column => column.id === id)?.name).filter(Boolean)
-  const scope = selected.length ? selected.join(', ') : 'Entire dataset'
+  const scope = selected.length > 3 ? `${selected.length} selected columns` : selected.length ? selected.join(', ') : 'Entire dataset'
   const subset = operation.id === 'treat_outliers'
     ? ` · ${parameters.scope === 'all' ? 'All flagged rows' : 'Only selected flagged rows'} · ${methodLabels[String(parameters.method)] ?? ''}`
     : operation.id === 'remove_duplicates' && parameters.scope === 'selected' ? ' · Match on selected columns' : ''
   return <p className="review-scope"><strong>Scope</strong> {scope}{subset}</p>
+}
+
+const structuralTables = [
+  { title: 'Column layout', headers: ['Column', 'Type', 'Before', 'After'] },
+  { title: 'Filter conditions', headers: ['Column', 'Operator', 'Value'] },
+  { title: 'Sort keys', headers: ['Priority', 'Column', 'Direction', 'Missing values'] },
+]
+
+function StructuralTables({ preview }: { preview: Preview }) {
+  return <>{structuralTables.map(({ title, headers }) => {
+    const details = preview.summary?.[title]
+    if (!Array.isArray(details)) return null
+    return <Table key={title} caption={title}>
+      <thead><tr>{headers.map(item => <th key={item} scope="col">{item}</th>)}</tr></thead>
+      <tbody>{(details as Record<string, unknown>[]).map((item, index) => <tr key={index}>
+        {headers.map((header, col) => {
+          const value = item[header] === null ? (header === 'After' ? 'Removed' : '—')
+            : item[header] === '' ? 'Empty text' : String(item[header])
+          return col === 0 ? <th scope="row" key={header}>{value}</th> : <td key={header}>{value}</td>
+        })}
+      </tr>)}</tbody>
+    </Table>
+  })}</>
 }
 
 export function TransformationReview({ preview, busy, matches, expired, columns, apply, discard }: {
@@ -119,6 +142,7 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     <p>Expires {new Date(preview.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>
     <PreviewNotices preview={preview} blocked={blocked} />
     <Summary preview={preview} />
+    <StructuralTables preview={preview} />
     {Array.isArray(preview.summary?.Mappings) && <Table caption="Category mappings">
       <thead><tr><th>Source</th><th>Canonical label</th><th>Affected</th></tr></thead>
       <tbody>{(preview.summary.Mappings as { Source: string; Target: string; Affected: number }[]).map(item =>
@@ -130,7 +154,7 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
         const removed = example.kind === 'row_removed'
         const unchanged = blocked || (example.kind === 'conversion_failure' && preview.parameters.failures !== 'null')
         return <tr key={index}>
-          <th scope="row">{evidenceLabels[example.kind] ?? example.kind}{example.column_id && preview.operation.category !== 'transform' ? ` · ${name(example.column_id)}` : ''}{example.position ? ` · Row ${example.position}` : ''}</th>
+          <th scope="row">{evidenceLabels[example.kind] ?? example.kind}{example.column_id && preview.operation.id !== 'rename_column' ? ` · ${name(example.column_id)}` : ''}{example.position ? ` · Row ${example.position}` : ''}</th>
           <td>
             {example.before ? <StoredValue value={example.before} /> : '—'}
             {example.reason && <p className="review-evidence-note">{example.reason}</p>}

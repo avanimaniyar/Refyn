@@ -116,3 +116,9 @@ See the [transformation API](docs/API_SPEC.md) and [architecture](docs/ARCHITECT
 ### Verify cleaning
 
 Import Customer records and open Clean. Select Missing values, Fill missing values, annual_spend and Median. Generate a preview, inspect the two changed values, then discard and verify V01. Generate again and apply. V02 has the two spend gaps filled and retains the unrelated postal-code null. Use Browse stored categories to configure an explicit mapping. The Retail sales and Housing prices samples expose numerical outliers for inspection and explicit treatment. The full [operation parameters](docs/API_SPEC.md) and [cleaning conventions](docs/DATA_QUALITY.md) describe each option.
+
+## Transformation Workspace
+
+Transform can rename, drop, select and reorder columns, filter rows using multiple conditions, and sort rows by multiple keys. Choose a configuration, select **Generate preview**, and inspect the evidence before selecting **Apply operation**. Discard leaves the active version unchanged. Applying updates Overview, Data Explorer and Data Quality and adds one immutable version. Explorer's view controls leave the committed dataset unchanged.
+
+For a local acceptance check, import **Retail sales**, select **Transform → Rows → Filter rows**, choose **Keep matching rows**, and configure **quantity** greater than or equal to **2** and **region** containing **north**. Select **All conditions (AND)**. Check that the preview gives matching, removed and remaining counts. Discard it and confirm the version is still V01. Generate again, apply, and check that V02 appears with the reduced row count in Overview and Data Explorer. See the [API contract](docs/API_SPEC.md) and [workspace design](docs/DESIGN_SYSTEM.md).

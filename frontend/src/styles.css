@@ -604,3 +604,14 @@ button:not(:disabled) { cursor: pointer; }
 .review-precision code, .review-number { overflow-wrap: anywhere; }
 .review-number { font-variant-numeric: tabular-nums; }
 .transform-actions { align-items: center; }
+
+.structural-options { max-height: 19rem; overflow-y: auto; }
+.structural-order { display: grid; gap: var(--space-2); }
+.structural-order-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2); border: var(--line); }
+.structural-order-item span { min-width: 0; overflow-wrap: anywhere; }
+.structural-order-item small { display: block; color: var(--color-refyn-muted); }
+.structural-condition { border: var(--line); padding: var(--space-2); }
+.structural-condition legend { padding-inline: var(--space-1); font-weight: 600; }
+.structural-condition .button--quiet { justify-self: start; }
+.structural-grip { cursor: grab; color: var(--color-refyn-muted); }
+.structural-grip:active { cursor: grabbing; }

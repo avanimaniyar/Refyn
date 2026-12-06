@@ -9,7 +9,7 @@
 | Explorer | Paginated table, search/filter/sort, type indicators, column inspector, missing/issue highlights; view-only controls separate from committed operations |
 | Quality | Missingness, exact/subset duplicates, potential IQR/Z-score outliers, text/category and type findings, applicable validation rules; evidence and methods; review status not a data change |
 | Clean | Mean/median/mode/custom/forward/backward fill where compatible; drop affected rows/columns; exact/subset duplicate removal with keep first/last; inspect and explicitly remove selected outliers; trim/case/mapping/find-replace; convert types/date formatting with failure preview; retain/skip always available |
-| Transform | Rename/drop/select/reorder columns, filter/sort rows; single condition and single sort key initially; all changes previewed |
+| Transform | Rename/drop/select/reorder columns, filter/sort rows; flat AND/OR conditions and prioritized sort keys; all changes previewed |
 | Analytics | Count, missing, mean, median, mode, min/max, range, variance, SD, quartiles/IQR; categorical frequency and date range; histogram, box, bar, scatter, line, correlation heatmap; Pearson; rule-based insights; original/current comparison |
 | History | Immutable original, linear snapshots, undo/redo/restore, inspect versions, reset to original, operation details and structural/quality comparisons; operation-specific record previews |
 | Export | CSV/XLSX/JSON, version selection and preview, HTML quality report (printable), reproducible Python script download/copy |
@@ -25,3 +25,7 @@ V1: multi-dataset management and joins/appends; DuckDB SQL workspace; saved reci
 ## Milestone 07 scope
 
 Transform supports Rename column through a computed before-and-after preview and explicit application. The original version remains preserved, and Overview, Data Explorer and Data Quality use the newly active version after apply. The operation registry, preview lifecycle and version records provide the foundation for later Clean, Transform and History milestones.
+
+## Milestone 09 scope
+
+Transform supports rename, drop, select and reorder columns, permanent row filtering with a flat AND/OR list, and committed sorting with prioritized keys and per-key missing placement. Explorer controls remain temporary view settings. Applying a valid preview updates the active version and preserves the earlier snapshots while the workspace is retained. A filter can produce an empty dataset while retaining its schema.

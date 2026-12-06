@@ -156,3 +156,11 @@ Windows 11 and Python 3.15.2, separate local processes and deterministic synthet
 | Convert empty text to null | 40,000 × 40 | 1,290 | 1,854.661 ms | 29.731 ms | 15,298,208 | 41,178,910 |
 
 Both workspaces released their accounted bytes on termination. Preview materializes the base snapshot and indexes plus changed rows. Duplicate grouping, high-cardinality inspection and exact-rational imputation can require additional memory or compute. These runs measure local fixture behavior and exclude concurrent load.
+
+## Milestone 09 structural execution
+
+Column projection, column reordering, row filtering and sorting generate candidates through the shared transformation engine. Projection preserves row IDs and retained column IDs, values and metadata. Filtering retains complete rows in base order. Sorting performs stable passes from the lowest-priority key to the highest and preserves every row, column and stored value. Forward and backward fill use the resulting committed row order. Comparisons match by ID. A deletion increments the structural counter and leaves retained-cell changes at zero. Order comparisons measure relative position among shared IDs, so positions shifting solely due to deletion do not count as reordering.
+
+Structured filters share Explorer's typed predicates. Committed sorting shares Explorer's typed sorting and adds per-key missing placement. Explorer view requests remain read-only. The common engine validates candidate shape and identities, applies limits and records normalized parameters and summaries with the committed version. The frontend reloads version-bound reads after apply and clears unavailable inspector links.
+
+The default limits are 8 filter conditions and 5 sort keys. Configure them with REFYN_TRANSFORM_FILTER_CONDITIONS and REFYN_TRANSFORM_SORT_KEYS. The schema caps them at 32 and 16 respectively. The existing 64 KiB request ceiling and snapshot, storage, session and concurrency caps still apply. Filtering checks up to one predicate per condition per row with short-circuit evaluation. Sorting makes one stable in-memory pass per key. Preview comparison and snapshot serialization still process the candidate, so local timings depend on row count, width, value types and storage.

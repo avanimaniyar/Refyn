@@ -5,11 +5,12 @@ import type { Dataset, Version } from './imports'
 export type Target = { dataset_id: string; version_id: string }
 export type Parameters = Record<string, unknown>
 export type Operation = {
-  id: string; name: string; category: string; description: string; schema_version: number
+  id: string; name: string; category: string; group?: 'Columns' | 'Rows' | 'Ordering' | null; description: string; schema_version: number
   parameter_schema: Record<string, unknown>; input_requirements: string; preconditions: string[]
   effects: ('rows' | 'columns' | 'values' | 'ordering' | 'types')[]; warnings: string[]; destructive: boolean
 }
-export type Operations = Target & { operations: Operation[]; columns: ExplorerColumn[] }
+export type StructuralLimits = { filter_conditions: number; sort_keys: number }
+export type Operations = Target & { operations: Operation[]; columns: ExplorerColumn[]; limits?: StructuralLimits }
 export type Shape = { rows: number; columns: number }
 export type ChangeSummary = {
   before: Shape; after: Shape; added_rows: number; removed_rows: number; added_columns: number

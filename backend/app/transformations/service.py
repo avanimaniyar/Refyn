@@ -17,6 +17,7 @@ from .schemas import (
     Operations,
     PreviewAction,
     PreviewRequest,
+    StructuralLimits,
     TransformationPreview,
 )
 
@@ -84,6 +85,10 @@ class Transformations:
             version_id=version_id,
             operations=[operation.info for operation in OPERATIONS.values()],
             columns=columns,
+            limits=StructuralLimits(
+                filter_conditions=self.store.limits.transform_filter_conditions,
+                sort_keys=self.store.limits.transform_sort_keys,
+            ),
         )
 
     def current(

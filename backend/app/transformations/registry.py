@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from app.exploration.schemas import ExplorerColumn
-from app.ingestion.validation import ImportErrorResponse, names_for
+from app.ingestion.validation import ImportErrorResponse, Limits, names_for
 from app.storage.snapshots import Snapshot
 
 from .schemas import ChangeExample, OperationInfo, OperationTarget, RenameParameters
@@ -27,6 +27,7 @@ class Operation[Parameters: BaseModel]:
     parameters: type[Parameters]
     validate: Callable[[Parameters, list[ExplorerColumn]], None]
     execute: Callable[[Parameters, Snapshot, list[ExplorerColumn]], Execution]
+    validate_limits: Callable[[Parameters, Limits], None] | None = None
 
     def parse(self, raw: dict[str, JsonValue]) -> Parameters:
         try:
@@ -94,6 +95,7 @@ RENAME = Operation(
         id="rename_column",
         name="Rename column",
         category="transform",
+        group="Columns",
         description="Change the name of a column.",
         schema_version=1,
         parameter_schema=RenameParameters.model_json_schema(),

@@ -320,3 +320,13 @@ test('shows exact outlier bounds and groups matching advice with separate eviden
   expect(screen.getByRole('button', { name: 'Inspect Potential Z-score outliers · 2 flagged' })).toBeTruthy()
   expect(screen.getByText('Each method has its own evidence. Flagged rows may overlap.')).toBeTruthy()
 })
+
+test('clears an inspector link to a column missing from the active schema', async () => {
+  const dropped = 'c'.repeat(32)
+  const fetcher = setup(`data-explorer?column=${dropped}`)
+  const table = await screen.findByRole('table', { name: 'Dataset table' })
+  expect(screen.queryByRole('complementary', { name: 'Column inspector' })).toBeNull()
+  expect(fetcher.mock.calls.every(([url]) => !url.includes(`/profile/columns/${dropped}`))).toBe(true)
+  fireEvent.click(within(table).getByRole('button', { name: 'Inspect amount' }))
+  expect(await screen.findByRole('complementary', { name: 'Column inspector' })).toBeTruthy()
+})

@@ -50,7 +50,8 @@ def filter_predicate(
             not missing(value) and needle in text_value(value).casefold()
         )
     if (
-        operator in {"greater_than", "less_than"} and kind not in NUMERICAL | TEMPORAL
+        operator in {"greater_than", "greater_or_equal", "less_than", "less_or_equal"}
+        and kind not in NUMERICAL | TEMPORAL
     ) or operator == "contains":
         raise ImportErrorResponse(
             422,
@@ -74,15 +75,24 @@ def filter_predicate(
                 return parsed != target
             case "greater_than":
                 return parsed > target
+            case "greater_or_equal":
+                return parsed >= target
             case "less_than":
                 return parsed < target
+            case "less_or_equal":
+                return parsed <= target
         return False
 
     return matches
 
 
 def sort_rows(
-    rows: list[SnapshotRow], index: int, kind: str, descending: bool
+    rows: list[SnapshotRow],
+    index: int,
+    kind: str,
+    descending: bool,
+    *,
+    missing_first: bool = False,
 ) -> list[SnapshotRow]:
     valid, aware_dates, invalid, absent = [], [], [], []
     for row in rows:
@@ -103,7 +113,8 @@ def sort_rows(
             valid.append(((type(value).__name__, text.casefold(), text), row))
     valid.sort(key=lambda entry: entry[0], reverse=descending)
     aware_dates.sort(key=lambda entry: entry[0], reverse=descending)
-    return [row for _, row in chain(valid, aware_dates)] + invalid + absent
+    ordered = [row for _, row in chain(valid, aware_dates)] + invalid
+    return absent + ordered if missing_first else ordered + absent
 
 
 def paginate(

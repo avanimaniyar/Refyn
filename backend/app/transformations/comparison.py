@@ -150,7 +150,7 @@ def compare(
             continue
         for column, old_index, new_index in pairs:
             old, new = old_row.values[old_index], new_row.values[new_index]
-            if exact_key(old) != exact_key(new):
+            if old is not new and exact_key(old) != exact_key(new):
                 modified += 1
                 affected_rows.add(key)
                 affected_columns.add(column)

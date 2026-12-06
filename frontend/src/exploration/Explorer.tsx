@@ -43,7 +43,7 @@ function FullCell({ dataset, selected, close, refresh }: {
 
 export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () => void }) {
   const [params, setParams] = useSearchParams()
-  const inspect = params.get('column')
+  const requestedColumn = params.get('column')
   const issue = params.get('issue')
   const issueId = params.get('version') === dataset.active_version.id ? issue ?? undefined : undefined
   const [search, setSearch] = useState('')
@@ -60,7 +60,6 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   const searchInput = useRef<HTMLInputElement>(null)
   const filterToggle = useRef<HTMLButtonElement>(null)
   const inspectorToggle = useRef<HTMLButtonElement>(null)
-  const inspectorVisible = !!inspect && collapsedColumn !== inspect
   const opener = useRef<HTMLButtonElement | null>(null)
   const inspectorOpener = useRef<HTMLButtonElement | null>(null)
   const id = dataset.id
@@ -83,6 +82,18 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
     return result
   }), [id, version, query])
   const { data, error, loading, retry } = useResource(load, refresh)
+  const inspect = schema.current.some(column => column.id === requestedColumn) ? requestedColumn : null
+  const inspectorVisible = !!inspect && collapsedColumn !== inspect
+
+  useEffect(() => {
+    if (data && requestedColumn && !inspect) {
+      setParams(current => {
+        const next = new URLSearchParams(current)
+        next.delete('column')
+        return next
+      }, { replace: true })
+    }
+  }, [data, requestedColumn, inspect, setParams])
   const availableColumns = schema.current
   const shownPage = search.trim() === searchTerm ? data : undefined
   const total = shownPage?.matching_rows ?? 0

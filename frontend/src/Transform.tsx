@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CleanConfiguration } from './CleanConfiguration'
+import { StructureConfiguration, structuralDefaults, structuralError } from './StructureConfiguration'
 import type { Dataset } from './api/imports'
 import { ImportRequestError } from './api/imports'
 import { applyPreview, createPreview, discardPreview, getOperations, getPreview } from './api/transformations'
@@ -24,11 +25,16 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
   clean: boolean; suggested?: { operation: string; params: Parameters }
   onStale: (message: string, base: string) => void; onInteract: () => void; refresh: () => void
 }) {
+  const group = (item: Operations['operations'][number]) => clean ? item.category : item.group ?? 'Columns'
+  const categorized = clean || options.operations.some(item => item.group)
   const recover = initial && options.operations.some(item => item.id === initial.operation.id) ? initial : null
   const firstOperation = suggested?.operation ?? recover?.operation.id ?? (clean ? '' : options.operations[0]?.id ?? '')
   const [operation, setOperation] = useState(firstOperation)
-  const [category, setCategory] = useState(options.operations.find(item => item.id === firstOperation)?.category ?? options.operations[0]?.category ?? '')
-  const [params, setParams] = useState<Parameters>(suggested?.params ?? recover?.parameters ?? {})
+  const [category, setCategory] = useState(() => {
+    const initialOperation = options.operations.find(item => item.id === firstOperation) ?? options.operations[0]
+    return initialOperation ? group(initialOperation) : ''
+  })
+  const [params, setParams] = useState<Parameters>(suggested?.params ?? recover?.parameters ?? structuralDefaults(firstOperation, options.columns))
   const [reviewedKey, setReviewedKey] = useState(recover ? JSON.stringify(recover.parameters) : '')
   const [column, setColumn] = useState(String(initial?.parameters.column_id ?? ''))
   const [name, setName] = useState(String(initial?.parameters.new_name ?? ''))
@@ -52,8 +58,10 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
   }, [preview])
 
   const selected = options.operations.find(item => item.id === operation)
-  const matches = preview?.operation.id === operation && (clean ? reviewedKey === JSON.stringify(params)
-    : preview.parameters.column_id === column && preview.parameters.new_name === name)
+  const rename = operation === 'rename_column'
+  const matches = preview?.operation.id === operation && (rename
+    ? preview.parameters.column_id === column && preview.parameters.new_name === name
+    : reviewedKey === JSON.stringify(params))
   const expired = !!preview && expiredId === preview.preview_id
 
   function clearFeedback() {
@@ -87,13 +95,17 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
 
   function generate(event: FormEvent) {
     event.preventDefault()
-    if (!selected || (!clean && (!column || !name.trim() || Array.from(name).length > 128))) {
+    const validation = !selected ? 'Choose an operation.'
+      : rename && (!column || !name.trim() || Array.from(name).length > 128)
+        ? 'Select a column and enter a name of 1 to 128 printable characters.'
+        : clean || rename ? undefined : structuralError(operation, params, options.columns)
+    if (validation) {
       clearFeedback()
-      setError('Select a column and enter a name of 1 to 128 printable characters.')
+      setError(validation)
       return
     }
     void run('preview', async () => {
-      const result = await createPreview(target, operation, clean ? params : { column_id: column, new_name: name })
+      const result = await createPreview(target, operation, rename ? { column_id: column, new_name: name } : params)
       if (mounted.current) {
         setPreview(result)
         setReviewedKey(JSON.stringify(params))
@@ -106,14 +118,16 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
       <form noValidate onSubmit={generate} className="transform-form">
 
         <Select label="Operation" value={operation} disabled={!!busy}
-          onChange={event => { setOperation(event.target.value); setParams({}); clearFeedback() }}>
-          {clean && <option value="">Choose an operation</option>}
-          {options.operations.filter(item => !clean || item.category === category).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          onChange={event => { setOperation(event.target.value); setParams(structuralDefaults(event.target.value, options.columns)); clearFeedback() }}>
+          {categorized && <option value="">Choose an operation</option>}
+          {options.operations.filter(item => !categorized || group(item) === category).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select>
         {selected && <p>{selected.description}</p>}
         {clean && selected && <CleanConfiguration key={operation} operation={operation} columns={options.columns}
           params={params} change={next => { setParams(next); clearFeedback() }} dataset={target} refresh={refresh} disabled={!!busy} />}
-        {selected?.id === 'rename_column' && <>
+        {!clean && selected && !rename && <StructureConfiguration key={operation} operation={operation} columns={options.columns}
+          params={params} change={next => { setParams(next); clearFeedback() }} limits={options.limits} disabled={!!busy} />}
+        {rename && selected && <>
           <Select label="Target column" required value={column} disabled={!!busy}
             onChange={event => { setColumn(event.target.value); clearFeedback() }}>
             <option value="">Choose a column</option>
@@ -127,7 +141,7 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
       </form>
     </section>
   const layout = <div className="transform-layout">
-    {clean && category ? <TabPanel asChild value={category}>{configuration}</TabPanel> : configuration}
+    {categorized && category ? <TabPanel asChild value={category}>{configuration}</TabPanel> : configuration}
     <section className="transform-panel" aria-labelledby="transform-review">
       <h2 id="transform-review">Review changes</h2>
       {busy && <div role="status"><LoadingState>{busy === 'preview' ? 'Generating preview…' : busy === 'apply' ? 'Applying operation…' : 'Discarding preview…'}</LoadingState></div>}
@@ -150,14 +164,14 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
         })} /> : !busy && <p>Configure an operation and generate a preview. You’ll see what would change, examples, and any risks before applying.</p>}
     </section>
   </div>
-  return clean && category ? <Tabs value={category} onValueChange={value => {
+  return categorized && category ? <Tabs value={category} onValueChange={value => {
     setCategory(value)
     setOperation('')
     setParams({})
     clearFeedback()
   }}>
-    <TabList className="clean-tabs" aria-label="Cleaning categories">
-      {[...new Set(options.operations.map(item => item.category))].map(group =>
+    <TabList className="clean-tabs" aria-label={clean ? 'Cleaning categories' : 'Transformation categories'}>
+      {[...new Set(options.operations.map(group))].map(group =>
         <Tab key={group} value={group} disabled={!!busy}>{group}</Tab>)}
     </TabList>
     {layout}

@@ -32,6 +32,8 @@ def execute(
 ) -> Draft:
     operation = operation_for(request.operation)
     parameters = operation.parse(request.parameters)
+    if operation.validate_limits is not None:
+        operation.validate_limits(parameters, limits)
     operation.validate(parameters, columns)
     try:
         result = operation.execute(parameters, base, columns)
@@ -67,13 +69,13 @@ def execute(
             500, "EXECUTION_FAILED", "The operation returned duplicate identities."
         )
     changes, evidence = compare(base, snapshot, columns, result.columns)
-    described_removals = {
-        item.row_id for item in result.examples if item.kind == "row_removed"
+    described_rows = {
+        (item.kind, item.row_id)
+        for item in result.examples
+        if item.kind in {"row_removed", "row_order"}
     }
     evidence = [
-        item
-        for item in evidence
-        if item.kind != "row_removed" or item.row_id not in described_removals
+        item for item in evidence if (item.kind, item.row_id) not in described_rows
     ]
     return Draft(
         operation.info,
