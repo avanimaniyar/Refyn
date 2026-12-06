@@ -141,3 +141,18 @@ Measured on Windows 11 with Python 3.15.2 in separate local processes using seed
 | 40,000 × 40 | 10,574,030 | 15,295,634 | 25,873,612 / 41,169,246 / 41,176,164 | 5,024.455 ms | 67.826 ms |
 
 The applied byte increase over the pending state is version and manifest metadata. Both workspaces released all accounted bytes when ended. These single local runs establish observed timings for the fixtures, with no concurrent-load or deployment capacity claim.
+
+## Milestone 08 cleaning integration
+
+The cleaning registry adds typed schemas and pure operation functions to the Milestone 07 engine. Unchanged rows and cells keep their tagged values and identities. Candidate preparation uses the same analytical slot, byte quotas and atomic apply. Computation loads the active snapshot and retains candidate row references plus changed rows. Distinct-value inspection and duplicate grouping use in-memory indexes. Changed text is additionally bounded to 48 MiB per operation to limit expansion before disk serialization, and the configured snapshot and cell limits still apply. Inspection pages may rescan the version and therefore compete for the shared analytical slot.
+
+### Local cleaning measurements
+
+Windows 11 and Python 3.15.2, separate local processes and deterministic synthetic CSV fixtures. Timers started after import and exclude HTTP. Candidate byte counts use the tagged JSON Lines file. Preview time includes decoding, validation, comparison and writing. Apply time includes streaming candidate verification, the move and manifest publication.
+
+| Operation | Fixture | Changed cells | Preview | Apply | Candidate bytes | Accounted bytes after apply |
+|---|---:|---:|---:|---:|---:|---:|
+| Uppercase a text column | 10,000 × 20 | 10,000 | 366.768 ms | 19.652 ms | 2,110,419 | 5,557,283 |
+| Convert empty text to null | 40,000 × 40 | 1,290 | 1,854.661 ms | 29.731 ms | 15,298,208 | 41,178,910 |
+
+Both workspaces released their accounted bytes on termination. Preview materializes the base snapshot and indexes plus changed rows. Duplicate grouping, high-cardinality inspection and exact-rational imputation can require additional memory or compute. These runs measure local fixture behavior and exclude concurrent load.

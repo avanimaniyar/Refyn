@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel, Field, JsonValue
 
 from app.ingestion.schemas import Column, Dataset, DatasetSummary, Version
 from app.ingestion.validation import ImportErrorResponse
@@ -260,6 +260,7 @@ class OperationHistory(BaseModel):
     targets: list[dict[str, JsonValue]]
     changes: dict[str, JsonValue]
     warnings: list[str]
+    summary: dict[str, JsonValue] = Field(default_factory=dict)
     applied_at: datetime
 
 

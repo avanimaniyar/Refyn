@@ -64,15 +64,25 @@ ChangeKind = Literal[
     "type",
     "row_order",
     "column_order",
+    "duplicate_difference",
+    "conversion_failure",
 ]
+
+
+class EvidenceContext(BaseModel):
+    column_id: str
+    value: DisplayValue
 
 
 class ChangeExample(BaseModel):
     kind: ChangeKind
     row_id: str | None = None
+    position: int | None = None
     column_id: str | None = None
     before: DisplayValue | None = None
     after: DisplayValue | None = None
+    context: EvidenceContext | None = None
+    reason: str | None = None
 
 
 class Changes(BaseModel):
@@ -111,6 +121,25 @@ class TransformationPreview(BaseModel):
     created_at: datetime
     expires_at: datetime
     has_changes: bool
+    summary: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class InspectionValue(BaseModel):
+    row_id: str
+    position: int
+    value: DisplayValue
+    count: int
+
+
+class Inspection(BaseModel):
+    dataset_id: str
+    version_id: str
+    column_id: str
+    kind: str
+    total: int
+    page: int
+    values: list[InspectionValue]
+    note: str | None = None
 
 
 class Applied(BaseModel):

@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import BaseModel, JsonValue, ValidationError
@@ -8,7 +8,7 @@ from app.exploration.schemas import ExplorerColumn
 from app.ingestion.validation import ImportErrorResponse, names_for
 from app.storage.snapshots import Snapshot
 
-from .schemas import OperationInfo, OperationTarget, RenameParameters
+from .schemas import ChangeExample, OperationInfo, OperationTarget, RenameParameters
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,8 @@ class Execution:
     columns: list[ExplorerColumn]
     targets: list[OperationTarget]
     warnings: tuple[str, ...] = ()
+    summary: dict[str, JsonValue] = field(default_factory=dict)
+    examples: tuple[ChangeExample, ...] = ()
 
 
 @dataclass(frozen=True)

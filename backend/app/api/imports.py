@@ -143,12 +143,14 @@ def parse_options[T: BaseModel](model: type[T], data: bytes | str) -> T:
         ) from exc
 
 
-async def read_json[T: BaseModel](request: Request, model: type[T]) -> T:
+async def read_json[T: BaseModel](
+    request: Request, model: type[T], *, cap: int = FORM_LIMIT
+) -> T:
     mime, _ = parse_options_header(request.headers.get("content-type", ""))
     if mime != b"application/json":
         raise ImportErrorResponse(415, "CONTENT_TYPE", "Send import settings as JSON.")
     raw = bytearray()
-    async for chunk in bounded_stream(request, FORM_LIMIT):
+    async for chunk in bounded_stream(request, cap):
         raw.extend(chunk)
     return parse_options(model, bytes(raw))
 

@@ -6,7 +6,7 @@ from app.exploration.schemas import ExplorerColumn
 from app.ingestion.validation import ImportErrorResponse, Limits, check_cell, names_for
 from app.storage.snapshots import Snapshot
 
-from .comparison import compare
+from .comparison import EXAMPLES, compare
 from .registry import Execution, operation_for
 from .schemas import ChangeExample, Changes, OperationInfo, PreviewRequest
 
@@ -67,6 +67,18 @@ def execute(
             500, "EXECUTION_FAILED", "The operation returned duplicate identities."
         )
     changes, evidence = compare(base, snapshot, columns, result.columns)
+    described_removals = {
+        item.row_id for item in result.examples if item.kind == "row_removed"
+    }
+    evidence = [
+        item
+        for item in evidence
+        if item.kind != "row_removed" or item.row_id not in described_removals
+    ]
     return Draft(
-        operation.info, parameters.model_dump(mode="json"), result, changes, evidence
+        operation.info,
+        parameters.model_dump(mode="json"),
+        result,
+        changes,
+        [*result.examples, *evidence][:EXAMPLES],
     )

@@ -7,6 +7,7 @@ import { ValueLabel } from './exploration/Inspector'
 import { count, percent, scoreText } from './exploration/Overview'
 import { useResource } from './exploration/resources'
 import { Button, Dialog, Select } from './ui/controls'
+import { formatMagnitude } from './ui/numbers'
 import { ErrorState, LoadingState, Table } from './ui/presentation'
 
 type Target = { id: string; version: string; refresh: () => void }
@@ -20,6 +21,21 @@ function Feedback({ loading, error, retry, label }: {
   if (error) return <div className="profile-feedback"><ErrorState>{error.message}</ErrorState>
     <Button variant="outline" onClick={retry}>Retry {label}</Button></div>
   return null
+}
+
+const treatmentOperations: Record<string, string> = {
+  median_imputation: 'fill_missing', missing_values: 'fill_missing', deduplication: 'remove_duplicates',
+  trim: 'clean_text', text_standardization: 'clean_text', category_mapping: 'map_categories',
+  type_review: 'convert_type', date_format: 'parse_format_date', outlier_review: 'treat_outliers',
+}
+
+function TreatmentLink({ issue, advice, target }: { issue: Issue; advice: Recommendation; target: Target }) {
+  const operation = issue.subtype === 'missing_like' ? 'convert_placeholders' : treatmentOperations[advice.family]
+  if (!operation) return null
+  const params = new URLSearchParams({ operation, version: target.version })
+  if (advice.column_ids[0]) params.set('column', advice.column_ids[0])
+  if (issue.subtype === 'iqr' || issue.subtype === 'zscore') params.set('method', issue.subtype)
+  return <Link className="button button--outline" to={`/workspace/clean?${params}`}>Configure treatment</Link>
 }
 
 function RecommendationInfo({ item, scope, shared = false }: {
@@ -80,24 +96,18 @@ function IssueDialog({ target, issue, scope, close }: {
           <h3>Recommendation</h3>
           <h4>{item.action}</h4>
           <RecommendationInfo item={item} scope={scope} />
+          <TreatmentLink issue={detail.issue} advice={item} target={target} />
         </section>)}
       </>}
     </div>
   </Dialog>
 }
 
-const standardBound = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 })
-const scientificBound = new Intl.NumberFormat(undefined, { notation: 'scientific', maximumSignificantDigits: 4 })
 
-function readableBound(value: number | null) {
-  if (value === null) return 'Unavailable'
-  const magnitude = Math.abs(value)
-  return (magnitude >= 1e7 || (magnitude > 0 && magnitude < 0.01) ? scientificBound : standardBound).format(value)
-}
 
 function Bounds({ lower, upper }: { lower: number | null; upper: number | null }) {
   return <>
-    <span>{readableBound(lower)} to {readableBound(upper)}</span>
+    <span>{formatMagnitude(lower)} to {formatMagnitude(upper)}</span>
     <details>
       <summary>Exact bounds</summary>
       <dl><div><dt>Lower</dt><dd><code>{lower ?? 'Unavailable'}</code></dd></div>
@@ -150,7 +160,7 @@ function RecommendationsSection({ target, scope, issues, inspect }: {
   const { id, version, refresh } = target
   const load = useCallback((signal: AbortSignal) => getRecommendations(id, version, signal), [id, version])
   const result = useResource(load, refresh)
-  const titles = new Map(issues.map(issue => [issue.id, issue.title]))
+  const findings = new Map(issues.map(issue => [issue.id, issue]))
   return <section className="quality-section" aria-labelledby="recommendations-heading">
     <h2 id="recommendations-heading">Recommendations</h2>
     <p>These recommendations are advisory. Consider them in the context of your source and analysis goals.</p>
@@ -166,9 +176,11 @@ function RecommendationsSection({ target, scope, issues, inspect }: {
             {shared && <p>Each method has its own evidence. Flagged rows may overlap.</p>}
             <div className="quality-recommendation-links">{group.map(finding =>
               <Button key={finding.id} variant="outline" onClick={() => inspect(finding.issue_id)}>
-                Inspect {titles.get(finding.issue_id)}
+                Inspect {findings.get(finding.issue_id)?.title}
                 {shared && finding.estimated_affected !== null && ` · ${count.format(finding.estimated_affected)} flagged`}
-              </Button>)}</div>
+              </Button>)}
+              {!shared && findings.get(item.issue_id) && <TreatmentLink issue={findings.get(item.issue_id)!} advice={item} target={target} />}
+            </div>
           </div>
         </details>
       })}

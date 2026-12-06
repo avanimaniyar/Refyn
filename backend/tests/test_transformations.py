@@ -79,7 +79,7 @@ def test_registry_parameters_and_ownership(env):
     client, _, _ = env
     dataset = install(client, "labels.csv", b"account_id,amount\n001,2\n")
     catalog = options(client, dataset)
-    assert [item["id"] for item in catalog["operations"]] == ["rename_column"]
+    assert [item["id"] for item in catalog["operations"] if item["category"] == "transform"] == ["rename_column"]
     operation = catalog["operations"][0]
     assert operation["effects"] == ["columns"]
     assert operation["parameter_schema"]["additionalProperties"] is False

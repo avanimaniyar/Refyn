@@ -110,3 +110,26 @@ Rename uses operation rename_column and parameters column_id and new_name. Names
 A preview includes the operation, normalized parameters, base version, candidate dimensions, counts, warnings, evidence, lifetime and has_changes. Counts match rows and columns by stable ID. Added or removed rows and columns are separate counts. Modified cells compare type-aware stored values only where both row and column survive. Renames and logical type changes are column effects. A row or column order change requires a relative-order change among shared IDs. Affected counts are unions of the associated changes without double counting. Up to 12 examples provide structural, ordering or cell evidence using display-safe values. Row and column order evidence uses version positions.
 
 Errors include 422 UNKNOWN_OPERATION, INVALID_PARAMETERS, INVALID_TARGET, INVALID_COLUMN_NAME and DUPLICATE_COLUMN_NAME, 409 STALE_VERSION, PREVIEW_EXPIRED, PREVIEW_DISCARDED, PREVIEW_REPLACED, PREVIEW_CONSUMED, NO_CHANGES, TRANSFORM_BUSY and CANDIDATE_INVALID, and 404 PREVIEW_NOT_FOUND or DATASET_NOT_FOUND. Existing session, storage, analytical capacity and version limits still apply. Once a preview is consumed it cannot be applied again.
+
+## Milestone 08 cleaning operations
+
+Clean uses the same operation catalogue and preview, apply and discard requests as Transform. The catalogue returns each operation's JSON parameter schema. Cleaning previews include an operation-specific summary alongside shared change counts. Evidence includes version row positions where available, bounded at 12 items. Duplicate comparison examples can compare a removed row's value with the retained row's value. Incompatible conversion examples are labeled separately and may include a display-safe reason. Removed outlier rows include the targeted stored value and may include an identifier-column context value. Row IDs and positions refer to the reviewed base version. Applied version records retain the operation-specific summary. Transformation JSON requests are limited to 64 KiB.
+
+| Operation | Required parameters and options |
+|---|---|
+| fill_missing | column_id, method mean/median/mode/custom/forward/backward. Optional allow_rounding for calculated numerical values, mode_row_id for a tied mode, or replacement for custom. |
+| remove_missing_rows | column_ids, match any/all |
+| convert_placeholders | column_id, match empty/whitespace/literal. Literal requires value. Optional case_sensitive defaults to true. |
+| remove_duplicates | scope full/selected, keep first/last, column_ids for selected scope |
+| treat_outliers | column_id, method iqr/zscore, treatment remove/cap/replace, scope selected/all. Selected requires row_ids. Replace requires a numerical replacement. |
+| clean_text | column_id, method trim/normalize_whitespace/lower/upper/title |
+| find_replace | column_id, method exact/substring, source, replacement, optional case_sensitive |
+| map_categories | column_id, mappings with source_row_id and a text target |
+| convert_type | column_id, target integer/decimal/text/boolean/date/datetime, failures reject/preserve/null. Optional allow_identifier_loss and boolean_tokens true_false/extended. |
+| parse_format_date | column_id, method parse_date/parse_datetime/format_text, format iso/dmy/mdy, failures reject/preserve/null. Optional allow_time_loss. |
+
+Typed value inputs accept kind text/number/boolean/null and a string value. Integer tokens become stored integers and number tokens with a decimal point or exponent become Decimal. Boolean input accepts true/false. An explicit null takes an empty value. Exact matching uses stored type-aware equality. Absent fields remain distinct from explicit null.
+
+GET /api/v1/transformations/values accepts dataset_id, version_id, column_id, kind and page. Kinds categories, mode, iqr and zscore return stored text categories with frequencies, the most frequent present values with frequencies, or actual flagged observations respectively. Each deterministic source-ordered page includes up to 25 values and stable row IDs. All reads require session ownership and the active version. The server revalidates selections when generating a preview. An unavailable assessment supplies a reason.
+
+A default conversion rejection returns a non-applicable preview with offending examples and counts. Its candidate equals the base. Preserve keeps incompatible values. Null converts incompatible values to explicit null only under that chosen policy. Applying a blocked or unchanged preview returns NO_CHANGES.

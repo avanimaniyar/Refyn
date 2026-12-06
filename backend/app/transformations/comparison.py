@@ -44,7 +44,16 @@ def compare(
         if len(examples) < EXAMPLES:
             examples.append(
                 ChangeExample(
-                    kind=kind, row_id=row_id, column_id=column_id, before=old, after=new
+                    kind=kind,
+                    row_id=row_id,
+                    column_id=column_id,
+                    before=old,
+                    after=new,
+                    position=(
+                        old_rows.get(row_id, new_rows.get(row_id))[0] + 1
+                        if row_id
+                        else None
+                    ),
                 )
             )
 

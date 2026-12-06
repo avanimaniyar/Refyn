@@ -9,8 +9,9 @@ from app.storage.snapshots import new_id
 from app.storage.versions import OperationHistory, VersionRecord
 
 from .candidates import Candidate, write_candidate
+from .catalog import OPERATIONS
 from .engine import execute
-from .registry import OPERATIONS, operation_for
+from .registry import operation_for
 from .schemas import (
     Applied,
     Operations,
@@ -149,6 +150,7 @@ class Transformations:
                         now + self.ttl, now + self.store.idle, owner.absolute
                     ),
                     has_changes=draft.has_changes,
+                    summary=draft.execution.summary,
                 )
                 columns = [
                     Column.model_validate(column.model_dump())
@@ -220,6 +222,7 @@ class Transformations:
                         target.model_dump(mode="json") for target in candidate.targets
                     ],
                     changes=preview.changes.model_dump(mode="json"),
+                    summary=preview.summary,
                     warnings=preview.warnings,
                     applied_at=now,
                 ),

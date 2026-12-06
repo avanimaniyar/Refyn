@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 07 adds reviewed, version-bound column renames.** Workspaces also support temporary CSV, XLSX and JSON imports, profiling, read-only quality assessments and advisory recommendations.
+**Status: Milestone 08 adds reviewed, version-bound cleaning.** Workspaces also support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and column renames.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -112,3 +112,7 @@ Quality measures documented structural rules. CSV empty strings and tokens such 
 Import Retail sales and confirm V01. Open Transform, select Rename column, choose unit_price and enter price_per_unit. Generate a preview and verify that the comparison reports one renamed column and zero modified cells. Discard it and check that V01 remains active. Generate the preview again and select Apply operation. The sidebar should show V02. Check the updated label in Overview, Data Explorer and Data Quality. The original version and source remain preserved. Reusing or applying an expired preview requires a fresh review.
 
 See the [transformation API](docs/API_SPEC.md) and [architecture](docs/ARCHITECTURE.md) for the candidate lifetime, storage limits and operation history metadata. The same import, profile and quality workflows remain available for CSV, XLSX and JSON.
+
+### Verify cleaning
+
+Import Customer records and open Clean. Select Missing values, Fill missing values, annual_spend and Median. Generate a preview, inspect the two changed values, then discard and verify V01. Generate again and apply. V02 has the two spend gaps filled and retains the unrelated postal-code null. Use Browse stored categories to configure an explicit mapping. The Retail sales and Housing prices samples expose numerical outliers for inspection and explicit treatment. The full [operation parameters](docs/API_SPEC.md) and [cleaning conventions](docs/DATA_QUALITY.md) describe each option.

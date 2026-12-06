@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { useState } from 'react'
+import { CleanConfiguration } from './CleanConfiguration'
+import { TransformationReview } from './TransformationReview'
+import type { Parameters } from './api/transformations'
 import type { Dataset } from './api/imports'
 import type { Operation, Preview } from './api/transformations'
 
@@ -34,7 +38,7 @@ function reviewed(name = 'price_per_unit', hasChanges = true): Preview {
 }
 const failure = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status })
 
-function setup(override?: (path: string, init?: RequestInit) => Response | Promise<Response> | undefined) {
+function setup(override?: (path: string, init?: RequestInit) => Response | Promise<Response> | undefined, route = '/workspace/transform') {
   const fetcher = vi.fn((path: string, init?: RequestInit) => {
     const response = override?.(path, init)
     if (response) return Promise.resolve(response)
@@ -53,7 +57,7 @@ function setup(override?: (path: string, init?: RequestInit) => Response | Promi
     throw Error('Unexpected route ' + path)
   })
   vi.stubGlobal('fetch', fetcher)
-  render(<MemoryRouter initialEntries={['/workspace/transform']}><App /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>)
   return fetcher
 }
 
@@ -162,4 +166,125 @@ test('ignores a late preview when workspace polling finds an expired session', a
   expect(await screen.findByRole('heading', { name: 'Workspace expired' })).toBeTruthy()
   finish(Response.json(reviewed()))
   expect(screen.queryByRole('table', { name: 'Before and after' })).toBeNull()
+})
+
+const fill = { ...operation, id: 'fill_missing', name: 'Fill missing values', category: 'Missing values' }
+const duplicates = { ...operation, id: 'remove_duplicates', name: 'Remove duplicate rows', category: 'Duplicates' }
+
+test('configures a recommended family without selecting a treatment or generating a preview', async () => {
+  const calls = setup(path => path.includes('/operations?') ? Response.json({
+    dataset_id: dataset.id, version_id: original.id, operations: [operation, fill, duplicates], columns: [column],
+  }) : undefined, '/workspace/clean?operation=fill_missing&version=base&column=price')
+  expect(await screen.findByRole('combobox', { name: 'Operation' })).toHaveProperty('value', 'fill_missing')
+  expect(screen.getByRole('combobox', { name: 'Target column' })).toHaveProperty('value', 'price')
+  expect(screen.getByRole('combobox', { name: 'Method' })).toHaveProperty('value', '')
+  expect(screen.getByRole('option', { name: 'Median' })).toBeTruthy()
+  expect(calls.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+  const tabs = screen.getByRole('tablist', { name: 'Cleaning categories' })
+  expect(within(tabs).getByRole('tab', { name: 'Missing values' }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.mouseDown(within(tabs).getByRole('tab', { name: 'Duplicates' }), { button: 0, ctrlKey: false })
+  expect(within(tabs).getByRole('tab', { name: 'Duplicates' }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Operation' }), { target: { value: 'remove_duplicates' } })
+  expect(screen.getByRole('option', { name: 'Keep first' })).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'Keep last' })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: 'Retention' })).toHaveProperty('value', '')
+})
+
+test('reviews and applies a cleaning preview through the shared version workflow', async () => {
+  const calls = setup((path, init) => {
+    if (path.includes('/operations?')) return Response.json({
+      dataset_id: dataset.id, version_id: path.includes('version_id=next') ? active.id : original.id,
+      operations: [fill], columns: [column],
+    })
+    if (path.endsWith('/preview') && init?.method === 'POST') return Response.json({
+      ...reviewed(), operation: fill, parameters: { column_id: column.id, method: 'median' },
+      summary: { 'Values filled': 1, 'Missing remaining': 0 },
+      examples: [{ kind: 'cell', position: 2, column_id: column.id, before: { kind: 'null', text: null, truncated: false },
+        after: { kind: 'decimal', text: '10.5', truncated: false } }],
+    })
+  }, '/workspace/clean?operation=fill_missing&version=base&column=price')
+  const method = await screen.findByRole('combobox', { name: 'Method' })
+  fireEvent.change(method, { target: { value: 'median' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Generate preview' }))
+  expect(await screen.findByText('Values filled')).toBeTruthy()
+  expect(screen.getByRole('rowheader', { name: 'Stored value · unit_price · Row 2' })).toBeTruthy()
+  expect(calls.mock.calls.some(([path]) => path.endsWith('/apply'))).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Apply operation' }))
+  expect(await screen.findByText('Operation applied. V02 is active.')).toBeTruthy()
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Operation' }), { target: { value: 'fill_missing' } })
+  expect(screen.queryByText('Operation applied. V02 is active.')).toBeNull()
+})
+
+function ConfigFixture({ operation, initial }: { operation: string; initial: Parameters }) {
+  const [params, setParams] = useState(initial)
+  return <CleanConfiguration operation={operation} columns={[column]} params={params} change={setParams}
+    dataset={{ dataset_id: dataset.id, version_id: original.id }} refresh={() => {}} disabled={false} />
+}
+
+test('inspects exact flagged rows before selection and exposes the explicit all-flagged scope', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({ dataset_id: dataset.id, version_id: original.id,
+    column_id: column.id, kind: 'iqr', total: 1, page: 1, note: null,
+    values: [{ row_id: 'flag', position: 17, count: 1, value: { kind: 'integer', text: '800', truncated: false } }],
+  }))))
+  render(<ConfigFixture operation="treat_outliers" initial={{ column_id: column.id, method: 'iqr' }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect flagged observations' }))
+  expect(await screen.findByText('1 flagged rows')).toBeTruthy()
+  fireEvent.change(screen.getByRole('combobox', { name: 'Treatment scope' }), { target: { value: 'selected' } })
+  const row = screen.getByRole('checkbox', { name: 'Row 17 · 800' })
+  expect(row).toHaveProperty('checked', false)
+  fireEvent.click(row)
+  expect(screen.getByText('1 selected')).toBeTruthy()
+  fireEvent.change(screen.getByRole('combobox', { name: 'Treatment scope' }), { target: { value: 'all' } })
+  expect(screen.getByText(/Every row flagged by this method/)).toBeTruthy()
+})
+
+test('offers a category source and preserves the default non-destructive conversion policy', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({ dataset_id: dataset.id, version_id: original.id,
+    column_id: column.id, kind: 'categories', total: 1, page: 1, note: null,
+    values: [{ row_id: 'category', position: 3, count: 1, value: { kind: 'text', text: 'north', truncated: false } }],
+  }))))
+  const view = render(<ConfigFixture operation="map_categories" initial={{ column_id: column.id }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Browse stored categories' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Map this label' }))
+  const label = screen.getByRole('textbox', { name: 'Canonical label for north' })
+  fireEvent.change(label, { target: { value: 'North' } })
+  expect(label).toHaveProperty('value', 'North')
+  view.unmount()
+  render(<ConfigFixture operation="convert_type" initial={{ column_id: column.id }} />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Target type' }), { target: { value: 'integer' } })
+  expect(screen.getByRole('combobox', { name: 'Failure policy' })).toHaveProperty('value', 'reject')
+  expect(screen.getByRole('option', { name: 'Preserve failed values' })).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'Replace failed values with null' })).toBeTruthy()
+})
+
+test('formats numerical preview metrics while keeping exact values available', () => {
+  const preview: Preview = { ...reviewed(), operation: { ...operation, id: 'treat_outliers', category: 'Outliers' },
+    parameters: { column_id: column.id, method: 'zscore', scope: 'selected' },
+    summary: { Method: 'zscore', 'Lower bound': -7.499999999999999 },
+  }
+  render(<TransformationReview preview={preview} busy={false} matches expired={false} columns={[column]} apply={() => {}} discard={() => {}} />)
+  expect(screen.getByText('-7.5')).toBeTruthy()
+  expect(screen.getByText('Z-score', { exact: true })).toBeTruthy()
+  const details = screen.getByText('Exact value').closest('details')
+  expect(details?.open).toBe(false)
+  fireEvent.click(screen.getByText('Exact value'))
+  expect(details?.open).toBe(true)
+  expect(screen.getByText('-7.499999999999999')).toBeTruthy()
+})
+
+test('labels blocked conversion evidence as unchanged and shows a resolution', () => {
+  const preview: Preview = { ...reviewed(), operation: { ...operation, id: 'convert_type', category: 'Data types' },
+    parameters: { column_id: column.id, failures: 'reject' }, has_changes: false,
+    summary: { 'Failed conversions': 1 }, examples: [{
+      kind: 'conversion_failure', row_id: 'stable-id', position: 7, column_id: column.id,
+      before: { kind: 'text', text: '03/04/2024', truncated: false },
+      after: { kind: 'text', text: '03/04/2024', truncated: false },
+      reason: 'Use Parse or format dates to specify a different source format.',
+    }],
+  }
+  render(<TransformationReview preview={preview} busy={false} matches expired={false} columns={[column]} apply={() => {}} discard={() => {}} />)
+  expect(screen.getByRole('alert').textContent).toContain('The candidate is unchanged')
+  expect(screen.getByText(/specify a different source format/)).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'Unchanged' }).classList.contains('transform-candidate-value')).toBe(false)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Apply operation' }).disabled).toBe(true)
 })

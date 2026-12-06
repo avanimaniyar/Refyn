@@ -1,12 +1,16 @@
-from fastapi import APIRouter, Request, Response
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.api.imports import json_request, owner_token, read_json, require_mutation
 from app.exploration.schemas import Identity
 from app.ingestion.schemas import ErrorResponse
 from app.ingestion.validation import ImportErrorResponse
+from app.transformations.inspection import inspect_values
 from app.transformations.schemas import (
     Applied,
+    Inspection,
     Operations,
     PreviewAction,
     PreviewRequest,
@@ -33,13 +37,34 @@ async def mutation[T: PreviewRequest | PreviewAction](
 ) -> T:
     require_mutation(request)
     try:
-        return await read_json(request, model)
+        return await read_json(request, model, cap=64 * 1024)
     except ImportErrorResponse as exc:
         if exc.code == "INVALID_OPTIONS":
             raise ImportErrorResponse(
                 422, "INVALID_REQUEST", "Check the transformation request fields."
             ) from exc
         raise
+
+
+@router.get("/values", response_model=Inspection)
+def values(
+    dataset_id: Identity,
+    version_id: Identity,
+    column_id: Identity,
+    kind: Literal["categories", "mode", "iqr", "zscore"],
+    request: Request,
+    response: Response,
+    page: Annotated[int, Query(ge=1, le=10000)] = 1,
+):
+    return inspect_values(
+        service(request, response).reads,
+        owner_token(request),
+        dataset_id,
+        version_id,
+        column_id,
+        kind,
+        page,
+    )
 
 
 @router.get("/operations", response_model=Operations)

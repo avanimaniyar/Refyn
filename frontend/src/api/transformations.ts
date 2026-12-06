@@ -3,7 +3,7 @@ import { ImportRequestError, request } from './imports'
 import type { Dataset, Version } from './imports'
 
 export type Target = { dataset_id: string; version_id: string }
-type Parameters = Record<string, unknown>
+export type Parameters = Record<string, unknown>
 export type Operation = {
   id: string; name: string; category: string; description: string; schema_version: number
   parameter_schema: Record<string, unknown>; input_requirements: string; preconditions: string[]
@@ -19,7 +19,14 @@ export type ChangeSummary = {
 export type Preview = {
   dataset_id: string; preview_id: string; base_version: Version; operation: Operation; parameters: Parameters
   candidate: Shape; changes: ChangeSummary; warnings: string[]; created_at: string; expires_at: string; has_changes: boolean
-  examples: { kind: string; row_id: string | null; column_id: string | null; before: DisplayValue | null; after: DisplayValue | null }[]
+  summary?: Record<string, unknown>
+  examples: { kind: string; position?: number | null; row_id: string | null; column_id: string | null; before: DisplayValue | null; after: DisplayValue | null
+    context?: { column_id: string; value: DisplayValue } | null; reason?: string | null }[]
+}
+export type InspectionKind = 'categories' | 'mode' | 'iqr' | 'zscore'
+type Inspection = Target & {
+  column_id: string; kind: InspectionKind; total: number; page: number; note: string | null
+  values: { row_id: string; position: number; count: number; value: DisplayValue }[]
 }
 type Applied = { dataset: Dataset; preview_id: string }
 
@@ -54,6 +61,27 @@ export async function applyPreview(target: Target, preview_id: string) {
   check(result.preview_id === preview_id && result.dataset.id === target.dataset_id
     && result.dataset.active_version.parent_version_id === target.version_id)
   return result
+}
+
+export async function inspectValues(target: Target, column: string, kind: InspectionKind, page: number, signal: AbortSignal) {
+  const path = `transformations/values?${new URLSearchParams({ ...target, column_id: column, kind, page: String(page) })}`
+  const read = () => request<Inspection>(path, { signal })
+  const retry = async (): Promise<Inspection> => {
+    for (const delay of [100, 300, 700]) {
+      signal.throwIfAborted()
+      try {
+        return await read()
+      } catch (error) {
+        if (!(error instanceof ImportRequestError) || error.code !== 'READ_BUSY') throw error
+        await new Promise(resolve => window.setTimeout(resolve, delay))
+      }
+    }
+    signal.throwIfAborted()
+    return read()
+  }
+  const data = await retry()
+  check(data.dataset_id === target.dataset_id && data.version_id === target.version_id && data.column_id === column && data.kind === kind)
+  return data
 }
 
 export function discardPreview(target: Target, preview_id: string) {

@@ -179,7 +179,7 @@ const finding = {
   scores: true, counts: {},
 }
 const suggestion = {
-  id: 'review', issue_id: finding.id, action: 'Review missing values', column_ids: finding.column_ids,
+  id: 'review', issue_id: finding.id, action: 'Review missing values', column_ids: finding.column_ids, family: 'missing_values',
   estimated_affected: 4, rationale: finding.explanation, preconditions: 'Confirm the source.',
   risks: 'Filling can hide missingness.', alternatives: 'Keep the stored values.',
 }
@@ -237,6 +237,9 @@ test('shows quality applicability, methodology, priority filtering, recommendati
   expect(references?.open).toBe(true)
   expect(within(panel).getByText('row-1')).toBeTruthy()
   expect(within(panel).getByText('Filling can hide missingness.')).toBeTruthy()
+  expect(within(panel).getByRole('link', { name: 'Configure treatment' }).getAttribute('href')).toBe(
+    `/workspace/clean?operation=fill_missing&version=${version.id}&column=${columns[0].id}`,
+  )
   fireEvent.click(within(panel).getByRole('link', { name: 'View in Data Explorer' }))
   await screen.findByText('Issue-filtered view')
   await screen.findByRole('table', { name: 'Dataset table' })

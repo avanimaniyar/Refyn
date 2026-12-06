@@ -221,7 +221,9 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             This temporary workspace is unavailable after expiration or a server restart.
           </EmptyState>
         )
-          : state.dataset && page.slug === 'transform' ? (
+          : state.dataset && page.slug === 'clean' ? (
+            <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} />
+          ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} />
           ) : state.dataset && page.slug === 'data-quality' ? (
             <Quality dataset={state.dataset} refresh={refresh} />
