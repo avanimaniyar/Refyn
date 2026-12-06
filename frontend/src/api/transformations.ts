@@ -21,6 +21,7 @@ export type Preview = {
   dataset_id: string; preview_id: string; base_version: Version; operation: Operation; parameters: Parameters
   candidate: Shape; changes: ChangeSummary; warnings: string[]; created_at: string; expires_at: string; has_changes: boolean
   summary?: Record<string, unknown>
+  redo_versions?: number
   examples: { kind: string; position?: number | null; row_id: string | null; column_id: string | null; before: DisplayValue | null; after: DisplayValue | null
     context?: { column_id: string; value: DisplayValue } | null; reason?: string | null }[]
 }
@@ -57,8 +58,9 @@ export async function createPreview(target: Target, operation: string, parameter
   return preview
 }
 
-export async function applyPreview(target: Target, preview_id: string) {
-  const result = await request<Applied>('transformations/apply', post({ ...target, preview_id }))
+export async function applyPreview(target: Target, preview_id: string, approveRedoDiscard = false) {
+  const result = await request<Applied>('transformations/apply', post({ ...target, preview_id,
+    ...(approveRedoDiscard ? { approve_redo_discard: true } : {}) }))
   check(result.preview_id === preview_id && result.dataset.id === target.dataset_id
     && result.dataset.active_version.parent_version_id === target.version_id)
   return result

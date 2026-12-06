@@ -20,6 +20,7 @@ class PreviewRequest(TargetRequest):
 
 class PreviewAction(TargetRequest):
     preview_id: Identity
+    approve_redo_discard: bool = Field(default=False, strict=True)
 
 
 class RenameParameters(BaseModel):
@@ -128,6 +129,7 @@ class TransformationPreview(BaseModel):
     created_at: datetime
     expires_at: datetime
     has_changes: bool
+    redo_versions: int = 0
     summary: dict[str, JsonValue] = Field(default_factory=dict)
 
 

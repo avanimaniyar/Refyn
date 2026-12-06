@@ -154,3 +154,21 @@ A row matches AND when all conditions match, and OR when any condition matches. 
 Sort compares finite numerical values numerically and booleans as false then true in ascending order. Dates and datetimes use chronological comparisons. Offset-free values precede offset-aware values, with the requested direction applied within each group. Incompatible typed values, including non-finite numbers and ambiguous dates, follow valid typed values. For text-like and mixed columns the ordering key is the stored type name, case-folded rendered text, then the original rendered text. Missing placement groups explicit nulls and absent fields together independently of direction. The keys break ties in priority order, then tied rows keep their original relative order.
 
 Preview summaries include column layout with names, logical types and positions for projection and reorder, condition and match counts for filters, and key priorities and moved-row counts for sorts. Structural and ordering effects leave the modified_cells count at zero. Unchanged operations are reviewed as no-ops. Removed-row and row-order evidence is bounded to the existing 12-example limit.
+
+## Milestone 10 history
+
+History endpoints are scoped to the owning active dataset under /api/v1/datasets/{dataset_id}/history. Read responses use Cache-Control: no-store and do not extend the session. Version IDs are resolved against the manifest before opening snapshot or record files.
+
+| Request | Behavior |
+|---|---|
+| GET /history | Dataset metadata and retained versions ordered from original to newest. Dataset metadata includes history_revision, can_undo and can_redo. |
+| GET /history/versions/{version_id} | Saved operation record, including its original normalized parameters, targets, changes, warning messages and input/output version IDs. |
+| GET /history/versions/{version_id}/rows?page=1 | Up to 25 rows in the selected version's committed order, with the same typed display representation used by Explorer. |
+| GET /history/comparison | Optional before and after version IDs default to original and active. Returns per-version dataset and quality metrics, structural differences, up to 12 examples and a quality coverage flag. |
+| POST /history/undo or /history/redo | Requires the mutation header and a JSON body with dataset_id, expected version_id and history_revision. Returns the authoritative dataset. |
+
+If navigation encounters a pending transformation, it returns 409 PENDING_PREVIEW with details.preview_id. Repeat with discard_preview_id naming that exact candidate only after confirmation. A replaced, expired or discarded candidate requires reviewing the current state. Navigation publishes the pointer first, then clears the confirmed candidate. Navigation can also return HISTORY_BOUNDARY, STALE_VERSION, STALE_HISTORY, PREVIEW_CHANGED or TRANSFORM_BUSY. Unretained or unknown versions return VERSION_NOT_FOUND.
+
+Restore original uses the shared transformation preview endpoint with operation restore_original and empty parameters. The server resolves the original version and records its ID as source_version_id. Apply and Discard use the existing preview lifecycle. Previews now include redo_versions. If nonzero, apply requires approve_redo_discard:true on that candidate, otherwise it returns REDO_APPROVAL_REQUIRED. Approval is checked against the preview and manifest revision.
+
+Comparison counts use stable row and column IDs. Modified cells are restricted to retained row/column pairs with different type-aware stored values. Order changes measure relative positions among retained identities. Quality opportunities are the existing rule denominators. Confirmed issue counts count score-contributing finding groups. Score differences are after minus before in percentage points and are null if a score is unavailable.

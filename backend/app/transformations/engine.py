@@ -18,10 +18,15 @@ class Draft:
     execution: Execution
     changes: Changes
     examples: list[ChangeExample]
+    metadata_changed: bool = False
 
     @property
     def has_changes(self) -> bool:
-        return bool(self.changes.affected_rows or self.changes.affected_columns)
+        return bool(
+            self.changes.affected_rows
+            or self.changes.affected_columns
+            or self.metadata_changed
+        )
 
 
 def execute(

@@ -11,7 +11,7 @@
 | Clean | Mean/median/mode/custom/forward/backward fill where compatible; drop affected rows/columns; exact/subset duplicate removal with keep first/last; inspect and explicitly remove selected outliers; trim/case/mapping/find-replace; convert types/date formatting with failure preview; retain/skip always available |
 | Transform | Rename/drop/select/reorder columns, filter/sort rows; flat AND/OR conditions and prioritized sort keys; all changes previewed |
 | Analytics | Count, missing, mean, median, mode, min/max, range, variance, SD, quartiles/IQR; categorical frequency and date range; histogram, box, bar, scatter, line, correlation heatmap; Pearson; rule-based insights; original/current comparison |
-| History | Immutable original, linear snapshots, undo/redo/restore, inspect versions, reset to original, operation details and structural/quality comparisons; operation-specific record previews |
+| History | Immutable original, linear snapshots, undo/redo/restore, inspect versions, operation details and structural/quality comparisons; operation-specific record previews |
 | Export | CSV/XLSX/JSON, version selection and preview, HTML quality report (printable), reproducible Python script download/copy |
 
 Single dataset per workspace; users can freely navigate after import, not a mandatory wizard. Importing replacement dataset requires warning; keep old dataset until replacement succeeds. Original/current analysis and export do not alter active state. Export allowed with remaining findings. Report includes methodology, coverage, limitations, operations and outstanding findings. Home opens directly to import; no marketing landing page in MVP.
@@ -29,3 +29,7 @@ Transform supports Rename column through a computed before-and-after preview and
 ## Milestone 09 scope
 
 Transform supports rename, drop, select and reorder columns, permanent row filtering with a flat AND/OR list, and committed sorting with prioritized keys and per-key missing placement. Explorer controls remain temporary view settings. Applying a valid preview updates the active version and preserves the earlier snapshots while the workspace is retained. A filter can produce an empty dataset while retaining its schema.
+
+## Milestone 10 scope
+
+History lists retained immutable versions and supports inspecting historical operations and rows without activating them. Undo and redo move the current pointer. Restore original previews a new version with V01's contents and can itself be undone. A new operation after Undo can publish only with approval to discard the listed redoable versions. Compare versions defaults to original and active and supports comparing any two retained versions, including their quality scores and rule coverage.

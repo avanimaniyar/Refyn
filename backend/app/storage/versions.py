@@ -27,6 +27,18 @@ class Manifest(BaseModel):
     original_id: str
     active_id: str
     versions: list[Version]
+    revision: int = 0
+    last_number: int = 0
+
+    @property
+    def cursor(self) -> int:
+        return next(
+            i for i, version in enumerate(self.versions) if version.id == self.active_id
+        )
+
+    @property
+    def redo(self) -> list[Version]:
+        return self.versions[self.cursor + 1 :]
 
     def version(self, version_id: str) -> Version:
         for version in self.versions:
@@ -44,6 +56,9 @@ class Manifest(BaseModel):
             expires_at=expires_at,
             original_version=self.version(self.original_id),
             active_version=self.version(self.active_id),
+            history_revision=self.revision,
+            can_undo=self.cursor > 0,
+            can_redo=bool(self.redo),
         )
 
 
@@ -160,7 +175,7 @@ class DatasetVersions:
             raise ImportErrorResponse(
                 409, "STALE_VERSION", "The active dataset version changed."
             )
-        if len(manifest.versions) >= self.files.limits.versions:
+        if manifest.cursor + 1 >= self.files.limits.versions:
             raise ImportErrorResponse(
                 413,
                 "VERSION_LIMIT",
@@ -170,7 +185,7 @@ class DatasetVersions:
         self.files.limits.shape(rows, columns)
         return Version(
             id=new_id(),
-            number=f"V{len(manifest.versions) + 1:02}",
+            number=f"V{max(manifest.last_number, int(manifest.versions[-1].number[1:])) + 1:02}",
             parent_version_id=base_id,
             created_at=now,
             row_count=rows,
@@ -184,10 +199,14 @@ class DatasetVersions:
         updated = manifest.model_copy(
             update={
                 "active_id": version.id,
-                "versions": [*manifest.versions, version],
+                "versions": [*manifest.versions[: manifest.cursor + 1], version],
+                "last_number": int(version.number[1:]),
+                "revision": manifest.revision + 1,
             }
         )
         self.publish(owner_id, path, updated)
+        for abandoned in manifest.redo:
+            self.files.remove(path / "versions" / abandoned.id)
         return updated
 
     def commit_reviewed(
@@ -230,6 +249,12 @@ class DatasetVersions:
         parameters: dict[str, JsonValue],
         now: datetime,
     ) -> Version:
+        if manifest.redo:
+            raise ImportErrorResponse(
+                409,
+                "REDO_APPROVAL_REQUIRED",
+                "Review the redo branch before publishing.",
+            )
         version = self.next_version(
             manifest, base_id, len(snapshot.rows), len(snapshot.columns), now
         )

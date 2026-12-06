@@ -13,6 +13,7 @@ import { Button, Input, Select, Tab, TabList, TabPanel, Tabs } from './ui/contro
 import { ErrorState, LoadingState, StatusIndicator } from './ui/presentation'
 
 type Commit = (dataset: Dataset, base: string) => void
+export type MutationGate = { busy: boolean; begin: () => (() => void) | undefined }
 type Busy = 'preview' | 'apply' | 'discard'
 
 const lostPreview = new Set(['PREVIEW_EXPIRED', 'PREVIEW_DISCARDED', 'PREVIEW_CONSUMED',
@@ -20,8 +21,9 @@ const lostPreview = new Set(['PREVIEW_EXPIRED', 'PREVIEW_DISCARDED', 'PREVIEW_CO
 
 
 
-function Editor({ target, options, initial, onCommit, onStale, onInteract, refresh, clean, suggested }: {
+function Editor({ target, options, initial, onCommit, onStale, onInteract, refresh, clean, suggested, gate }: {
   target: Target; options: Operations; initial: Preview | null; onCommit: Commit
+  gate?: MutationGate
   clean: boolean; suggested?: { operation: string; params: Parameters }
   onStale: (message: string, base: string) => void; onInteract: () => void; refresh: () => void
 }) {
@@ -72,6 +74,8 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
 
   async function run(action: Busy, task: () => Promise<void>) {
     if (inFlight.current) return
+    const release = gate?.begin()
+    if (gate && !release) return
     inFlight.current = true
     setBusy(action)
     clearFeedback()
@@ -88,6 +92,7 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
         if (failure instanceof ImportRequestError && lostPreview.has(failure.code ?? '')) setPreview(null)
       }
     } finally {
+      release?.()
       inFlight.current = false
       if (mounted.current) setBusy(undefined)
     }
@@ -113,31 +118,32 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
     })
   }
 
+  const disabled = !!busy || !!gate?.busy
   const configuration = <section className="transform-panel" aria-labelledby="transform-config">
       <h2 id="transform-config">Configure operation</h2>
       <form noValidate onSubmit={generate} className="transform-form">
 
-        <Select label="Operation" value={operation} disabled={!!busy}
+        <Select label="Operation" value={operation} disabled={disabled}
           onChange={event => { setOperation(event.target.value); setParams(structuralDefaults(event.target.value, options.columns)); clearFeedback() }}>
           {categorized && <option value="">Choose an operation</option>}
           {options.operations.filter(item => !categorized || group(item) === category).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select>
         {selected && <p>{selected.description}</p>}
         {clean && selected && <CleanConfiguration key={operation} operation={operation} columns={options.columns}
-          params={params} change={next => { setParams(next); clearFeedback() }} dataset={target} refresh={refresh} disabled={!!busy} />}
+          params={params} change={next => { setParams(next); clearFeedback() }} dataset={target} refresh={refresh} disabled={disabled} />}
         {!clean && selected && !rename && <StructureConfiguration key={operation} operation={operation} columns={options.columns}
-          params={params} change={next => { setParams(next); clearFeedback() }} limits={options.limits} disabled={!!busy} />}
+          params={params} change={next => { setParams(next); clearFeedback() }} limits={options.limits} disabled={disabled} />}
         {rename && selected && <>
-          <Select label="Target column" required value={column} disabled={!!busy}
+          <Select label="Target column" required value={column} disabled={disabled}
             onChange={event => { setColumn(event.target.value); clearFeedback() }}>
             <option value="">Choose a column</option>
             {options.columns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </Select>
-          <Input label="New column name" required value={name} disabled={!!busy} aria-describedby="rename-note"
+          <Input label="New column name" required value={name} disabled={disabled} aria-describedby="rename-note"
             onChange={event => { setName(event.target.value); clearFeedback() }} />
           <p id="rename-note">{selected.preconditions.join(' ')}</p>
         </>}
-        <Button type="submit" disabled={!!busy || !selected}>Generate preview</Button>
+        <Button type="submit" disabled={disabled || !selected}>Generate preview</Button>
       </form>
     </section>
   const layout = <div className="transform-layout">
@@ -147,11 +153,11 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
       {busy && <div role="status"><LoadingState>{busy === 'preview' ? 'Generating preview…' : busy === 'apply' ? 'Applying operation…' : 'Discarding preview…'}</LoadingState></div>}
       {error && <ErrorState>{error}</ErrorState>}
       {notice && <p role="status">{notice}</p>}
-      {preview ? <TransformationReview preview={preview} busy={!!busy} matches={matches} expired={expired} columns={options.columns}
-        apply={() => {
+      {preview ? <TransformationReview preview={preview} busy={disabled} matches={matches} expired={expired} columns={options.columns}
+        apply={approveRedoDiscard => {
           if (!matches || expired || !preview.has_changes) return
           void run('apply', async () => {
-            const result = await applyPreview(target, preview.preview_id)
+            const result = await applyPreview(target, preview.preview_id, approveRedoDiscard)
             onCommit(result.dataset, target.version_id)
           })
         }}
@@ -172,18 +178,19 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
   }}>
     <TabList className="clean-tabs" aria-label={clean ? 'Cleaning categories' : 'Transformation categories'}>
       {[...new Set(options.operations.map(group))].map(group =>
-        <Tab key={group} value={group} disabled={!!busy}>{group}</Tab>)}
+        <Tab key={group} value={group} disabled={disabled}>{group}</Tab>)}
     </TabList>
     {layout}
   </Tabs> : layout
 }
 
-export function Transform({ dataset, refresh, onCommit, clean = false }: {
-  dataset: Dataset; refresh: () => void; onCommit: Commit; clean?: boolean
+export function Transform({ dataset, refresh, onCommit, clean = false, gate }: {
+  dataset: Dataset; refresh: () => void; onCommit: Commit; clean?: boolean; gate?: MutationGate
 }) {
   const [search] = useSearchParams()
   const datasetId = dataset.id
   const versionId = dataset.active_version.id
+  const historyRevision = dataset.history_revision
   const [applied, setApplied] = useState<string>()
   const [stale, setStale] = useState<{ message: string; base: string }>()
   const load = useCallback(async (signal: AbortSignal) => {
@@ -210,7 +217,7 @@ export function Transform({ dataset, refresh, onCommit, clean = false }: {
     {result.error && <div className="profile-feedback">
       <ErrorState>{result.error.message}</ErrorState><Button variant="outline" onClick={result.retry}>Retry operations</Button>
     </div>}
-    {result.data && options && <Editor key={`${versionId}/${suggested?.operation ?? ''}/${search.get('column') ?? ''}`} target={{ dataset_id: datasetId, version_id: versionId }}
+    {result.data && options && <Editor gate={gate} key={`${versionId}/${historyRevision}/${suggested?.operation ?? ''}/${search.get('column') ?? ''}`} target={{ dataset_id: datasetId, version_id: versionId }}
       options={options} initial={result.data.initial} refresh={refresh} clean={clean} suggested={suggested}
       onInteract={() => { setApplied(undefined); setStale(undefined) }}
       onStale={(message, base) => setStale({ message, base })} onCommit={(updated, base) => {

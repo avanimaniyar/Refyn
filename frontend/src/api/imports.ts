@@ -53,10 +53,13 @@ export type Dataset = DatasetSummary & {
   expires_at: string
   original_version: Version
   active_version: Version
+  history_revision?: number
+  can_undo?: boolean
+  can_redo?: boolean
 }
 
 export class ImportRequestError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
+  constructor(message: string, readonly status: number, readonly code?: string, readonly details?: unknown) { super(message) }
 }
 
 export type WorkspaceSession = {
@@ -91,7 +94,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
         if (details && typeof details === 'object' && 'record' in details && typeof details.record === 'number') {
           throw new Error(`${error.message} Check record ${details.record}.`)
         }
-        throw new ImportRequestError(error.message, response.status, 'code' in error && typeof error.code === 'string' ? error.code : undefined)
+        throw new ImportRequestError(error.message, response.status, 'code' in error && typeof error.code === 'string' ? error.code : undefined, details)
       }
     }
     throw new ImportRequestError('Refyn could not complete the import request. Try again.', response.status)

@@ -20,3 +20,9 @@ Planning only; no implementation or tests claimed. Build small vertical slices. 
 V1/V2 scope in PRODUCT.md. Earlier plan put ingestion before sessions; corrected here to ensure minimum session/storage safeguards before accepting files. Detailed implementation can adjust milestone order when justified and documented.
 
 Milestone 07 now implements the common registry, preview, comparison and atomic candidate publication path. Rename column is the reference operation. The broader Transform UI, cleaning, history navigation and export stay in their designated milestones.
+
+## Milestone 13 backlog from Milestone 09
+
+- Address awkward wrapping in mobile evidence tables.
+- Improve access to Apply and Discard during long reviews.
+- Disable Generate preview while required configuration is incomplete.

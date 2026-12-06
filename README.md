@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 08 adds reviewed, version-bound cleaning.** Workspaces also support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and column renames.
+**Status: Milestone 10 adds history and version comparisons.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -122,3 +122,9 @@ Import Customer records and open Clean. Select Missing values, Fill missing valu
 Transform can rename, drop, select and reorder columns, filter rows using multiple conditions, and sort rows by multiple keys. Choose a configuration, select **Generate preview**, and inspect the evidence before selecting **Apply operation**. Discard leaves the active version unchanged. Applying updates Overview, Data Explorer and Data Quality and adds one immutable version. Explorer's view controls leave the committed dataset unchanged.
 
 For a local acceptance check, import **Retail sales**, select **Transform → Rows → Filter rows**, choose **Keep matching rows**, and configure **quantity** greater than or equal to **2** and **region** containing **north**. Select **All conditions (AND)**. Check that the preview gives matching, removed and remaining counts. Discard it and confirm the version is still V01. Generate again, apply, and check that V02 appears with the reduced row count in Overview and Data Explorer. See the [API contract](docs/API_SPEC.md) and [workspace design](docs/DESIGN_SYSTEM.md).
+
+## History and comparison
+
+Use the topbar Undo and Redo buttons to move between saved snapshots. History opens with the newest version first. Select an entry to read its operation details or inspect its rows. Compare versions defaults to the original and active snapshots. The quality section reports the score in each version, the difference in percentage points and changes in applicable checks or coverage.
+
+For a local check, import **Retail sales**, rename a column, then undo. Generate and discard another preview and confirm Redo is still available. Generate a fresh preview and approve removal of the redoable version before applying. Open **History → Preview restoration**, inspect the changes and apply. The restored version should have a new number and the original columns. Undo to return to your previous transformation.

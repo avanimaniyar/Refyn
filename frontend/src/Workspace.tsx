@@ -1,11 +1,14 @@
 import {
   ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
-  PanelLeftClose, PanelLeftOpen, Redo2, ShieldCheck, SlidersHorizontal, Sparkles, Undo2,
+  PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
+import { HistoryNavigation } from './HistoryNavigation'
+import { HistoryWorkspace } from './HistoryWorkspace'
 import { Transform } from './Transform'
+import type { MutationGate } from './Transform'
 import { currentDataset, endWorkspace } from './api/imports'
 import type { Dataset, WorkspaceSession } from './api/imports'
 import { Explorer } from './exploration/Explorer'
@@ -82,7 +85,9 @@ function useWorkspaceSession() {
     pending.current?.abort()
     pending.current = null
     setState(previous => !previous.loading && !previous.failed && previous.dataset?.id === dataset.id
-      && previous.dataset.active_version.id === base ? { ...previous, dataset } : previous)
+      && previous.dataset.active_version.id === base
+      && (dataset.history_revision === undefined || previous.dataset.history_revision === dataset.history_revision - 1)
+      ? { ...previous, dataset } : previous)
   }, [])
 
   return { state, refresh, terminate, adoptVersion }
@@ -136,6 +141,15 @@ const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? fa
 export function Workspace() {
   const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
+  const mutating = useRef(false)
+  const [mutationBusy, setMutationBusy] = useState(false)
+  const beginMutation = useCallback(() => {
+    if (mutating.current) return undefined
+    mutating.current = true
+    setMutationBusy(true)
+    return () => { mutating.current = false; setMutationBusy(false) }
+  }, [])
+  const gate = { busy: mutationBusy, begin: beginMutation }
   const dataset = datasetState.loading ? null : datasetState.dataset
   const hasSession = !datasetState.loading && !datasetState.failed && datasetState.status === 'active'
   const narrow = useSyncExternalStore(subscribeToViewport, isNarrowViewport)
@@ -154,8 +168,7 @@ export function Workspace() {
           <strong>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
-          <Button variant="quiet" disabled aria-label="Undo"><Undo2 size={17} aria-hidden="true" /></Button>
-          <Button variant="quiet" disabled aria-label="Redo"><Redo2 size={17} aria-hidden="true" /></Button>
+          <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />
           <Button variant="outline" disabled><ArrowDownToLine size={16} aria-hidden="true" />Export</Button>
         </div>
       </Header>
@@ -184,12 +197,16 @@ export function Workspace() {
             <div><dt>Original dataset</dt><dd>{dataset?.original_version ? 'Preserved' : 'None imported'}</dd></div>
           </dl>
           {hasSession && <EndWorkspace onEnd={async () => {
-            await terminate()
-            requestAnimationFrame(() => main.current?.focus())
+            const release = beginMutation()
+            if (!release) throw new Error('Wait for the current operation to finish.')
+            try {
+              await terminate()
+              requestAnimationFrame(() => main.current?.focus())
+            } finally { release() }
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
-          <Outlet context={{ state: datasetState, refresh, adoptVersion }} />
+          <Outlet context={{ state: datasetState, refresh, adoptVersion, gate }} />
         </main>
       </div>
     </div>
@@ -198,8 +215,8 @@ export function Workspace() {
 
 export function WorkspacePage({ page }: { page: typeof workspacePages[number] }) {
   const { Icon, description, name, style } = page
-  const { state, refresh, adoptVersion } = useOutletContext<{
-    state: DatasetState; refresh: () => void; adoptVersion: (dataset: Dataset, base: string) => void
+  const { state, refresh, adoptVersion, gate } = useOutletContext<{
+    state: DatasetState; refresh: () => void; adoptVersion: (dataset: Dataset, base: string) => void; gate: MutationGate
   }>()
   const focusTarget = useRef<HTMLDivElement>(null)
 
@@ -222,9 +239,11 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
           </EmptyState>
         )
           : state.dataset && page.slug === 'clean' ? (
-            <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} />
+            <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
-            <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} />
+            <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
+          ) : state.dataset && page.slug === 'history' ? (
+            <HistoryWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'data-quality' ? (
             <Quality dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'overview' ? (

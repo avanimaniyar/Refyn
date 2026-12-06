@@ -81,6 +81,9 @@ class Dataset(DatasetSummary):
     expires_at: datetime
     original_version: Version
     active_version: Version
+    history_revision: int = 0
+    can_undo: bool = False
+    can_redo: bool = False
 
 
 class SessionInfo(BaseModel):

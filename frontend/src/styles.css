@@ -615,3 +615,25 @@ button:not(:disabled) { cursor: pointer; }
 .structural-condition .button--quiet { justify-self: start; }
 .structural-grip { cursor: grab; color: var(--color-refyn-muted); }
 .structural-grip:active { cursor: grabbing; }
+
+.history-panel { display: grid; gap: 16px; margin-block-start: 16px; }
+.history-panel[hidden] { display: none; }
+.history-layout { display: grid; grid-template-columns: minmax(170px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.history-versions { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.history-versions .button { display: grid; justify-items: start; justify-content: start; gap: 2px; width: 100%; text-align: start; }
+.history-versions [aria-pressed="true"] { outline: 1px solid currentColor; outline-offset: -2px; }
+.history-versions time { font-size: .8rem; }
+.history-values, .history-changes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.history-values div { min-width: 0; overflow-wrap: anywhere; }
+.history-values dt { font-weight: 600; }
+.history-values dd { margin: 0; }
+.history-actions, .history-selectors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.history-actions { margin-block-start: 8px; }
+.history-dimension { text-transform: capitalize; }
+.history-restore { max-width: 860px; }
+.history-panel pre { overflow: auto; max-width: 100%; }
+.history-navigation-feedback:not(:empty) { position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-end: 12px; background: var(--color-refyn-white); padding: var(--space-2); max-width: min(90vw, 380px); border: var(--line); border-radius: var(--radius); }
+@media (max-width: 700px) {
+  .history-layout { grid-template-columns: minmax(0, 1fr); }
+  .history-versions { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); }
+}

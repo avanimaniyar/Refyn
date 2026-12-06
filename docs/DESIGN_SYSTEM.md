@@ -12,3 +12,7 @@ Clean shares the Transform configuration and review panels. Keyboard-accessible 
 ## Milestone 09 Transform controls
 
 Columns, Rows and Ordering use the category tabs shared with Clean. The column chooser displays names and types, supports search, and applies its bulk select action to the visible search results. Column reordering supports drag-and-drop and focusable Up and Down buttons. Filter conditions and sort keys use compact labeled field groups. The review panel presents the operation's metrics, column layout or configured rules, bounded evidence and warnings. Narrow screens stack configuration above the review. Dropping or excluding data warns about the resulting active version and explains that earlier versions keep their data during workspace retention.
+
+## Milestone 10 History controls
+
+History uses the shared PageHeading and tabs for Version history and Compare versions. The newest-first timeline uses selectable buttons and text labels for active, original and redoable states. The details and timeline stack on narrow screens. Comparison uses compact tables and shared stored-value rendering, with technical references behind expandable details. The restore action uses a secondary button and the shared candidate review. Topbar Undo and Redo use accessible names, tooltips and mutation feedback. Navigation with an unapplied preview opens a confirmation dialog, while branch replacement requires a candidate-specific checkbox in the review.

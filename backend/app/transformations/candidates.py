@@ -17,6 +17,7 @@ class Candidate:
     digest: str | None
     columns: list[Column]
     targets: list[OperationTarget]
+    history_revision: int
 
     @property
     def snapshot(self) -> Path | None:

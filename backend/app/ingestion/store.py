@@ -54,7 +54,7 @@ def isolated_store(root: Path, clock: Clock = utc_now) -> Iterator[ImportStore]:
 class Stage:
     path: Path
     preview: Preview
-    base: tuple[str, str] | None
+    base: tuple[str, str, int] | None
     version: Version | None
 
 
@@ -237,11 +237,11 @@ class ImportStore:
             if token and token in self.owners:
                 self.invalidate(token)
 
-    def active_stamp(self, owner: Owner) -> tuple[str, str] | None:
+    def active_stamp(self, owner: Owner) -> tuple[str, str, int] | None:
         if owner.active is None:
             return None
         manifest = self.versions.manifest(owner.active.path)
-        return manifest.id, manifest.active_id
+        return manifest.id, manifest.active_id, manifest.revision
 
     def pending_capacity(self, owner: Owner, *, transformation: bool = False) -> None:
         existing = owner.transformation if transformation else owner.stage
@@ -460,6 +460,16 @@ class ImportStore:
                 )
             return manifest.public(self.expires(owner))
 
+    def retained_metadata(
+        self, token: str | None, dataset_id: str, version_id: str
+    ) -> Dataset:
+        with self.lock:
+            owner, _, manifest = self.owned_dataset(token, dataset_id)
+            version = manifest.version(version_id)
+            return manifest.public(self.expires(owner)).model_copy(
+                update={"active_version": version}
+            )
+
     def read_active(
         self,
         token: str | None,
@@ -468,10 +478,11 @@ class ImportStore:
         *,
         start: int = 0,
         limit: int | None = None,
+        historical: bool = False,
     ) -> tuple[Dataset, Snapshot, int]:
         with self.lock:
             owner, active, manifest = self.owned_dataset(token, dataset_id)
-            if manifest.active_id != version_id:
+            if not historical and manifest.active_id != version_id:
                 raise ImportErrorResponse(
                     409,
                     "STALE_VERSION",
@@ -482,7 +493,9 @@ class ImportStore:
                 active.path, version, start=start, limit=limit
             )
             return (
-                manifest.public(self.expires(owner)),
+                manifest.public(self.expires(owner)).model_copy(
+                    update={"active_version": version}
+                ),
                 snapshot,
                 self.versions.size(active.path, version),
             )

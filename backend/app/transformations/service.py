@@ -12,6 +12,7 @@ from .candidates import Candidate, write_candidate
 from .catalog import OPERATIONS
 from .engine import execute
 from .registry import operation_for
+from .restore import RESTORE, restore
 from .schemas import (
     Applied,
     Operations,
@@ -22,6 +23,7 @@ from .schemas import (
 )
 
 TERMINAL_ERRORS = {
+    "STALE_VERSION": "The active version changed. Generate a fresh preview.",
     "PREVIEW_EXPIRED": "The preview expired. Generate a fresh preview.",
     "PREVIEW_DISCARDED": "The preview was discarded. Generate a fresh preview.",
     "PREVIEW_CONSUMED": "This preview has already been applied.",
@@ -106,7 +108,8 @@ class Transformations:
             owner, _, manifest = self.store.owned_dataset(token, request.dataset_id)
             check_version(manifest.active_id, request.version_id)
             check_idle(owner)
-            operation_for(request.operation)
+            if request.operation != RESTORE.id:
+                operation_for(request.operation)
             self.store.pending_capacity(owner, transformation=True)
             owner.transformation_busy = True
             owner.writers += 1
@@ -118,7 +121,25 @@ class Transformations:
                 dataset, base, _ = self.store.read_active(
                     token, request.dataset_id, request.version_id
                 )
-                draft = execute(request, base, schema(dataset, base), self.store.limits)
+                columns = schema(dataset, base)
+                if request.operation == RESTORE.id:
+                    original, snapshot, _ = self.store.read_active(
+                        token,
+                        request.dataset_id,
+                        dataset.initial_version_id,
+                        historical=True,
+                    )
+                    draft = restore(
+                        request.parameters,
+                        base,
+                        columns,
+                        snapshot,
+                        schema(original, snapshot),
+                        dataset.initial_version_id,
+                    )
+                    self.store.limits.shape(len(snapshot.rows), len(snapshot.columns))
+                else:
+                    draft = execute(request, base, columns, self.store.limits)
                 digest = None
                 if draft.has_changes:
                     directory = owner.path / f"candidate-{preview_id}"
@@ -140,6 +161,14 @@ class Transformations:
                 check_version(manifest.active_id, request.version_id)
                 self.store.pending_capacity(owner, transformation=True)
                 now = self.store.clock()
+                redo_count = len(manifest.redo)
+                branch_warning = (
+                    [
+                        f"Applying this operation removes {redo_count} redoable version(s)."
+                    ]
+                    if redo_count
+                    else []
+                )
                 preview = TransformationPreview(
                     preview_id=preview_id,
                     dataset_id=request.dataset_id,
@@ -149,7 +178,12 @@ class Transformations:
                     candidate=draft.changes.after,
                     changes=draft.changes,
                     examples=draft.examples,
-                    warnings=[*draft.operation.warnings, *draft.execution.warnings],
+                    warnings=[
+                        *draft.operation.warnings,
+                        *draft.execution.warnings,
+                        *branch_warning,
+                    ],
+                    redo_versions=redo_count,
                     created_at=now,
                     expires_at=min(
                         now + self.ttl, now + self.store.idle, owner.absolute
@@ -163,7 +197,12 @@ class Transformations:
                 ]
                 self.store.clear_transformation(owner, "PREVIEW_REPLACED")
                 owner.transformation = Candidate(
-                    preview, directory, digest, columns, draft.execution.targets
+                    preview,
+                    directory,
+                    digest,
+                    columns,
+                    draft.execution.targets,
+                    manifest.revision,
                 )
                 owner.last_activity = now
                 saved = True
@@ -192,6 +231,17 @@ class Transformations:
             if not preview.has_changes:
                 raise ImportErrorResponse(
                     409, "NO_CHANGES", "This preview contains no changes."
+                )
+            if candidate.history_revision != manifest.revision:
+                raise ImportErrorResponse(
+                    409, "STALE_HISTORY", "History changed. Review a fresh preview."
+                )
+            if preview.redo_versions and not request.approve_redo_discard:
+                raise ImportErrorResponse(
+                    409,
+                    "REDO_APPROVAL_REQUIRED",
+                    "Confirm removal of the redo branch before applying.",
+                    redo_versions=preview.redo_versions,
                 )
             reviewed = candidate.verified_snapshot(self.store.files, owner.id)
             if reviewed is None:

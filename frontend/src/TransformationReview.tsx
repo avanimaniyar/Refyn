@@ -1,11 +1,12 @@
+import { useState } from 'react'
 import type { Preview, Operations } from './api/transformations'
 import type { DisplayValue } from './api/exploration'
 import { ValueLabel } from './exploration/Inspector'
-import { Button } from './ui/controls'
+import { Button, Checkbox } from './ui/controls'
 import { formatMagnitude } from './ui/numbers'
 import { Table } from './ui/presentation'
 
-const evidenceLabels: Record<string, string> = {
+export const evidenceLabels: Record<string, string> = {
   cell: 'Stored value', row_added: 'Row added', row_removed: 'Row removed',
   column_added: 'Column added', column_removed: 'Column removed',
   column_renamed: 'Column name', type: 'Logical type',
@@ -26,19 +27,29 @@ function PrecisionValue({ exact }: { exact: string }) {
   </>
 }
 
-function StoredValue({ value }: { value: DisplayValue }) {
+export function StoredValue({ value }: { value: DisplayValue }) {
   return (value.kind === 'integer' || value.kind === 'decimal') && value.text && !value.truncated
     ? <PrecisionValue exact={value.text} /> : <ValueLabel value={value} />
 }
 
 function Summary({ preview }: { preview: Preview }) {
   const { changes, parameters } = preview
-  const entries = [
-    ...(preview.operation.id === 'rename_column' ? [['Renamed columns', changes.renamed_columns], ['Modified cells', changes.modified_cells]]
-      : Object.entries(preview.summary ?? {}).filter(([, value]) => !Array.isArray(value))),
-    ...(changes.before.rows !== changes.after.rows ? [['Rows', `${changes.before.rows} → ${changes.after.rows}`]] : []),
-    ...(changes.changed_types ? [['Logical type changes', changes.changed_types]] : []),
+  const restoreChanges: [string, unknown][] = [
+    ['Rows added', changes.added_rows], ['Rows removed', changes.removed_rows],
+    ['Columns added', changes.added_columns], ['Columns removed', changes.removed_columns],
+    ['Columns renamed', changes.renamed_columns], ['Storage metadata changes', preview.summary?.['Storage metadata changes']],
   ]
+  const rows = `${changes.before.rows} → ${changes.after.rows}`
+  const entries: [string, unknown][] = preview.operation.id === 'rename_column'
+    ? [['Renamed columns', changes.renamed_columns], ['Modified cells', changes.modified_cells]]
+    : preview.operation.id === 'restore_original' ? [
+      ['Rows', rows],
+      ['Columns', `${changes.before.columns} → ${changes.after.columns}`],
+      ['Stored cells changed', changes.modified_cells],
+      ...restoreChanges.filter(([, value]) => typeof value === 'number' && value > 0),
+    ] : Object.entries(preview.summary ?? {}).filter(([, value]) => !Array.isArray(value))
+  if (preview.operation.id !== 'restore_original' && changes.before.rows !== changes.after.rows) entries.push(['Rows', rows])
+  if (changes.changed_types) entries.push(['Logical type changes', changes.changed_types])
   return <dl className="transform-summary">
     {entries.map(([label, value]) => {
       const exact = String(value)
@@ -68,6 +79,7 @@ function PreviewNotices({ preview, blocked }: { preview: Preview; blocked: boole
   const operation = preview.operation.id
   const isConversion = operation === 'convert_type' || operation === 'parse_format_date'
   const notes = preview.warnings.filter(note => !blocked &&
+    !note.startsWith('Applying this operation removes ') &&
     !(operation === 'remove_duplicates' && parameters.scope === 'full' && note.startsWith('Rows matching')))
   return <>
     {blocked && <ReviewNotice tone="error">Conversion rejected. The candidate is unchanged. Review the reasons below or choose a different format or failure policy.</ReviewNotice>}
@@ -130,8 +142,11 @@ function StructuralTables({ preview }: { preview: Preview }) {
 
 export function TransformationReview({ preview, busy, matches, expired, columns, apply, discard }: {
   preview: Preview; busy: boolean; matches: boolean; expired: boolean; columns: Operations['columns']
-  apply: () => void; discard: () => void
+  apply: (approveRedoDiscard: boolean) => void; discard: () => void
 }) {
+  const [approvedPreview, setApprovedPreview] = useState<string>()
+  const redoCount = preview.redo_versions ?? 0
+  const approved = approvedPreview === preview.preview_id
   const blocked = !preview.has_changes && preview.parameters.failures === 'reject' &&
     Number(preview.summary?.['Failed conversions'] ?? 0) > 0
   const name = (id: string) => columns.find(column => column.id === id)?.name ?? 'Column'
@@ -141,6 +156,9 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     <Scope preview={preview} columns={columns} />
     <p>Expires {new Date(preview.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>
     <PreviewNotices preview={preview} blocked={blocked} />
+    {redoCount > 0 && preview.has_changes && <ReviewNotice tone="warning">
+      {`Applying discards ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'}. Approval is required below.`}
+    </ReviewNotice>}
     <Summary preview={preview} />
     <StructuralTables preview={preview} />
     {Array.isArray(preview.summary?.Mappings) && <Table caption="Category mappings">
@@ -170,8 +188,12 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     {!blocked && !preview.has_changes && <p role="status">No changes to apply. Update the configuration to review a different candidate.</p>}
     {!matches && <ReviewNotice tone="warning">The configuration changed. Generate a new preview before applying.</ReviewNotice>}
     {expired && <ReviewNotice tone="error">This preview expired. Generate a fresh preview.</ReviewNotice>}
+    {redoCount > 0 && preview.has_changes && <Checkbox
+      label={`Discard ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'} when applying`}
+      checked={approved} disabled={busy || !matches || expired}
+      onChange={event => setApprovedPreview(event.target.checked ? preview.preview_id : undefined)} />}
     <div className="transform-actions">
-      <Button disabled={busy || !matches || expired || !preview.has_changes} onClick={apply}>Apply operation</Button>
+      <Button disabled={busy || !matches || expired || !preview.has_changes || (redoCount > 0 && !approved)} onClick={() => apply(redoCount > 0 && approved)}>Apply operation</Button>
       <Button variant="outline" disabled={busy || expired} onClick={discard}>Discard preview</Button>
     </div>
   </>

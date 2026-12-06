@@ -136,10 +136,20 @@ class DatasetReads:
         if len(self.cache) > 8:
             self.cache.popitem(last=False)
 
-    def quality(self, token: str | None, dataset_id: str, version_id: str) -> Quality:
+    def quality(
+        self,
+        token: str | None,
+        dataset_id: str,
+        version_id: str,
+        *,
+        historical: bool = False,
+    ) -> Quality:
+        metadata = (
+            self.store.retained_metadata if historical else self.store.active_metadata
+        )
         key = (dataset_id, version_id)
         with self.store.lock:
-            self.store.active_metadata(token, dataset_id, version_id)
+            metadata(token, dataset_id, version_id)
             if cached := self.quality_cache.get(key):
                 self.quality_cache.move_to_end(key)
                 return cached
@@ -156,10 +166,12 @@ class DatasetReads:
                     "READ_BUSY",
                     "The quality assessment is still running. Try again shortly.",
                 ) from exc
-            self.store.active_metadata(token, dataset_id, version_id)
+            metadata(token, dataset_id, version_id)
             return result
         try:
-            result = self.calculate_quality(token, dataset_id, version_id)
+            result = self.calculate_quality(
+                token, dataset_id, version_id, historical=historical
+            )
             future.set_result(result)
             return result
         except BaseException as exc:
@@ -170,14 +182,22 @@ class DatasetReads:
                 del self.quality_inflight[key]
 
     def calculate_quality(
-        self, token: str | None, dataset_id: str, version_id: str
+        self,
+        token: str | None,
+        dataset_id: str,
+        version_id: str,
+        *,
+        historical: bool = False,
     ) -> Quality:
+        metadata = (
+            self.store.retained_metadata if historical else self.store.active_metadata
+        )
         key = (dataset_id, version_id)
         with self.expensive(profile=True):
             with self.store.lock:
                 profile = self.cache.get(key)
             dataset, snapshot, size = self.store.read_active(
-                token, dataset_id, version_id
+                token, dataset_id, version_id, historical=historical
             )
             if profile is None:
                 columns = schema(dataset, snapshot)
@@ -189,7 +209,7 @@ class DatasetReads:
                 ]
             result = assess(profile.summary, snapshot, columns)
             with self.store.lock:
-                self.store.active_metadata(token, dataset_id, version_id)
+                metadata(token, dataset_id, version_id)
                 self.cache_profile(key, profile)
                 self.quality_cache[key] = result
                 if len(self.quality_cache) > 2:
@@ -208,8 +228,18 @@ class DatasetReads:
             )
         return profile.columns[column_id]
 
-    def rows(self, token: str | None, dataset_id: str, query: RowsQuery) -> RowsPage:
-        active = self.store.active_metadata(token, dataset_id, query.version_id)
+    def rows(
+        self,
+        token: str | None,
+        dataset_id: str,
+        query: RowsQuery,
+        *,
+        historical: bool = False,
+    ) -> RowsPage:
+        metadata = (
+            self.store.retained_metadata if historical else self.store.active_metadata
+        )
+        active = metadata(token, dataset_id, query.version_id)
         with self.store.lock:
             cached = self.cache.get((dataset_id, query.version_id))
         mask = None
@@ -241,6 +271,7 @@ class DatasetReads:
                 query.version_id,
                 start=start,
                 limit=query.page_size if plain_page else None,
+                historical=historical,
             )
             columns = (
                 [
@@ -262,7 +293,7 @@ class DatasetReads:
                 if plain_page
                 else None,
             )
-            self.store.active_metadata(token, dataset_id, query.version_id)
+            metadata(token, dataset_id, query.version_id)
             return result
 
     def cell(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowDownUp, ArrowUp, ChevronLeft, ChevronRight, ListFilter, PanelRightOpen, X } from 'lucide-react'
 import { getCell, getRows } from '../api/exploration'
@@ -85,15 +85,13 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   const inspect = schema.current.some(column => column.id === requestedColumn) ? requestedColumn : null
   const inspectorVisible = !!inspect && collapsedColumn !== inspect
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (data && requestedColumn && !inspect) {
-      setParams(current => {
-        const next = new URLSearchParams(current)
-        next.delete('column')
-        return next
-      }, { replace: true })
+      const next = new URLSearchParams(params)
+      next.delete('column')
+      setParams(next, { replace: true })
     }
-  }, [data, requestedColumn, inspect, setParams])
+  }, [data, requestedColumn, inspect, params, setParams])
   const availableColumns = schema.current
   const shownPage = search.trim() === searchTerm ? data : undefined
   const total = shownPage?.matching_rows ?? 0
