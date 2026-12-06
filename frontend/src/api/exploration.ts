@@ -40,7 +40,7 @@ export type DatasetProfile = {
 }
 export type Operator = 'equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than' | 'is_missing' | 'is_not_missing'
 export type ViewQuery = {
-  page: number; page_size: 25 | 50 | 100; search: string; columns?: string[]
+  page: number; page_size: 25 | 50 | 100; search: string; columns?: string[]; issue_id?: string
   sort_column?: string; direction?: 'asc' | 'desc'
   filter_column?: string; operator?: Operator; value?: string
 }

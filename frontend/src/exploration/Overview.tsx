@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { getProfile } from '../api/exploration'
+import { getQuality } from '../api/quality'
+import type { Assessment } from '../api/quality'
 import type { Dataset } from '../api/imports'
 import { formatFileSize } from '../ImportWorkflow'
 import { ErrorState, LoadingState, Table } from '../ui/presentation'
@@ -12,13 +14,28 @@ export const count = new Intl.NumberFormat()
 const decimal = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 7 })
 export const amount = (value: number | null) => value === null ? 'Unavailable' : decimal.format(value)
 const percentage = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
+export const scoreText = (value: number | null) => value === null ? 'Unavailable' : percentage.format(value)
 export const percent = (value: number | null) => value === null ? 'Unavailable' : `${percentage.format(value)}%`
+
+function OverviewQuality({ load, refresh }: { load: (signal: AbortSignal) => Promise<Assessment>; refresh: () => void }) {
+  const { data, error, loading, retry } = useResource(load, refresh)
+  return <section className="quality-overview" aria-label="Quality summary">
+    <div><h2>Data quality</h2>
+      {loading && <p role="status">Loading quality assessment…</p>}
+      {error && <div><p>{error.message}</p><Button variant="outline" onClick={retry}>Retry quality</Button></div>}
+      {data && <p><strong>{scoreText(data.score)}{data.score !== null && ' / 100'}</strong> · {count.format(data.issues.length)} issue groups</p>}
+    </div>
+    <Link className="button button--outline" to="/workspace/data-quality">View Data Quality</Link>
+  </section>
+}
 
 export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () => void }) {
   const id = dataset.id
   const version = dataset.active_version.id
   const load = useCallback((signal: AbortSignal) => getProfile({ id, active_version: { id: version } }, signal), [id, version])
   const { data, error, loading, retry } = useResource(load, refresh)
+
+  const loadQuality = useCallback((signal: AbortSignal) => getQuality(id, version, signal), [id, version])
 
   const missingLike = data?.column_summaries.reduce((total, column) => total + column.missing_like_text, 0) ?? 0
 
@@ -31,6 +48,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
     {error && <div className="profile-feedback"><ErrorState>{error.message}</ErrorState>
       <Button variant="outline" onClick={retry}>Retry profile</Button></div>}
     {data && <>
+      <OverviewQuality load={loadQuality} refresh={refresh} />
       <dl className="profile-metrics">
         <div><dt>Rows</dt><dd>{count.format(data.rows)}</dd></div>
         <div><dt>Columns</dt><dd>{count.format(data.columns)}</dd></div>

@@ -99,6 +99,7 @@ class Sample(BaseModel):
     id: str
     name: str
     filename: str
+    format: Literal["csv", "json"]
     synthetic: Literal[True] = True
 
 

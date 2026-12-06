@@ -324,7 +324,7 @@ def download_sample(sample_id: str) -> Response:
     sample = require_sample(sample_id)
     return Response(
         sample_bytes(sample.id),
-        media_type="text/csv",
+        media_type={"csv": "text/csv", "json": "application/json"}[sample.format],
         headers={"Content-Disposition": f'attachment; filename="{sample.filename}"'},
     )
 

@@ -113,6 +113,7 @@ def paginate(
     query: RowsQuery,
     *,
     presliced_total: int | None = None,
+    issue_rows: tuple[SnapshotRow, ...] | None = None,
 ) -> RowsPage:
     index = {column.id: offset for offset, column in enumerate(columns)}
     projected = (
@@ -132,7 +133,7 @@ def paginate(
     needle = query.search.strip().casefold()
     rows = [
         row
-        for row in snapshot.rows
+        for row in (snapshot.rows if issue_rows is None else issue_rows)
         if (predicate is None or predicate(row.values[filter_index]))
         and (
             not needle

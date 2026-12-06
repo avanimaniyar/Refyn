@@ -2,13 +2,14 @@ import {
   ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
   PanelLeftClose, PanelLeftOpen, Redo2, ShieldCheck, SlidersHorizontal, Sparkles, Undo2,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
 import { currentDataset, endWorkspace } from './api/imports'
 import type { WorkspaceSession } from './api/imports'
 import { Explorer } from './exploration/Explorer'
 import { Overview } from './exploration/Overview'
+import { Quality } from './Quality'
 import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
@@ -113,12 +114,26 @@ function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
   )
 }
 
+const narrowViewport = '(max-width: 640px)'
+
+function subscribeToViewport(onChange: () => void) {
+  const query = window.matchMedia?.(narrowViewport)
+  query?.addEventListener('change', onChange)
+  return () => query?.removeEventListener('change', onChange)
+}
+
+const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
+
 export function Workspace() {
   const { state: datasetState, refresh, terminate } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const dataset = datasetState.loading ? null : datasetState.dataset
   const hasSession = !datasetState.loading && !datasetState.failed && datasetState.status === 'active'
-  const [collapsed, setCollapsed] = useState(false)
+  const narrow = useSyncExternalStore(subscribeToViewport, isNarrowViewport)
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false)
+  const [mobileCollapsed, setMobileCollapsed] = useState(true)
+  const collapsed = narrow ? mobileCollapsed : desktopCollapsed
+  const setCollapsed = narrow ? setMobileCollapsed : setDesktopCollapsed
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
 
@@ -195,7 +210,9 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             This temporary workspace is unavailable after expiration or a server restart.
           </EmptyState>
         )
-          : state.dataset && page.slug === 'overview' ? (
+          : state.dataset && page.slug === 'data-quality' ? (
+            <Quality dataset={state.dataset} refresh={refresh} />
+          ) : state.dataset && page.slug === 'overview' ? (
             <Overview dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'data-explorer' ? (
             <Explorer key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} />

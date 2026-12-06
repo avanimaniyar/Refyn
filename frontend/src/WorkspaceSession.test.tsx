@@ -73,3 +73,16 @@ test('can recover when the backend connection initially fails', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry workspace' }))
   expect(await screen.findByRole('heading', { name: 'temporary.csv' })).toBeTruthy()
 })
+
+test('starts with collapsed navigation on narrow viewports and keeps workspace controls accessible', async () => {
+  vi.stubGlobal('matchMedia', vi.fn(() => ({
+    matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  })))
+  setup(() => Response.json(session))
+  const toggle = screen.getByRole('button', { name: 'Expand sidebar' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(await screen.findByRole('button', { name: 'End workspace' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Data Quality' })).toBeTruthy()
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Collapse sidebar' }).getAttribute('aria-expanded')).toBe('true')
+})

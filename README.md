@@ -3,7 +3,7 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a planned no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: Milestone 05 adds read-only dataset profiles and Data Explorer to temporary CSV, XLSX, JSON and sample workspaces.** Quality scoring and dataset mutations remain planned.
+**Status: Milestone 06 adds read-only quality scoring, issue evidence and advisory recommendations to temporary CSV, XLSX, JSON and sample workspaces.** Dataset mutations remain planned.
 
 ## Planned stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy, SciPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -100,3 +100,9 @@ The npm lockfile and backend/requirements-dev.txt pin direct and transitive depe
 ## License
 
 Refyn is available under the [MIT License](LICENSE).
+
+### Milestone 06 · Data Quality
+
+Import a built-in synthetic sample and use the score summary on Overview to open Data Quality. Customer records is reproducible JSON with distinct null and absent fields, mixed representations and eligible native numerical values. Retail sales and Housing prices are CSV with empty fields preserved as text. Inspect dimension weights and rule details, filter findings by priority, open evidence, and use View in Data Explorer to see the exact affected rows. Clear the issue filter to return to the full view. Switch between IQR and Z-score under Potential outliers and expand recommendations to see trade-offs. These actions are version-bound reads. Compare the version shown in the sidebar before and after reviewing a finding.
+
+Quality measures documented structural rules. CSV empty strings and tokens such as NA remain stored text and are reported separately from missing cells. Outliers and heuristic review findings carry no score penalty. See [scoring rules and worked examples](docs/DATA_QUALITY.md), [API contracts](docs/API_SPEC.md), and [cache design](docs/ARCHITECTURE.md). Use the PowerShell verification commands above for the backend and frontend suites.

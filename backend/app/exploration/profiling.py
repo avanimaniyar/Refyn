@@ -24,13 +24,14 @@ from .values import (
     NUMERICAL,
     TEMPORAL,
     aware,
+    binary64,
     date_value,
     display,
     exact_key,
+    exact_row,
     missing,
     missing_like,
     nonfinite,
-    number_value,
     text_value,
 )
 
@@ -52,14 +53,7 @@ def finite(value: float) -> float | None:
 
 
 def numeric_profile(values: list[object]) -> NumericStats:
-    converted = []
-    for value in values:
-        decimal = number_value(value)
-        if decimal is None:
-            continue
-        number = float(decimal)
-        if isfinite(number) and (number != 0 or decimal == 0):
-            converted.append(number)
+    converted = [number for value in values if (number := binary64(value)) is not None]
     size = len(converted)
     invalid = len(values) - size
     if not size:
@@ -268,9 +262,7 @@ def build_profile(
     columns: list[ExplorerColumn],
     snapshot_bytes: int,
 ) -> Profile:
-    counts = Counter(
-        tuple(exact_key(value) for value in row.values) for row in snapshot.rows
-    )
+    counts = Counter(exact_row(row.values) for row in snapshot.rows)
     duplicate_excess = len(snapshot.rows) - len(counts)
     group_rows = sum(count for count in counts.values() if count > 1)
     group_count = sum(count > 1 for count in counts.values())

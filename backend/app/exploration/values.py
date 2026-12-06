@@ -98,6 +98,18 @@ def number_value(value: object) -> Decimal | None:
     return number if number.is_finite() else None
 
 
+def binary64(value: object) -> float | None:
+    decimal = number_value(value)
+    if decimal is None:
+        return None
+    number = float(decimal)
+    return number if math.isfinite(number) and (number != 0 or decimal == 0) else None
+
+
+def exact_row(values: tuple[object, ...]) -> tuple:
+    return tuple(exact_key(value) for value in values)
+
+
 def boolean_value(value: object) -> bool | None:
     if isinstance(value, bool):
         return value

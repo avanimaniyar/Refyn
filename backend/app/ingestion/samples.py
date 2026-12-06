@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import random
 
 from .schemas import Sample
@@ -7,21 +8,55 @@ from .schemas import Sample
 SAMPLES = {
     sample.id: sample
     for sample in (
-        Sample(id="retail-sales", name="Retail sales", filename="retail-sales.csv"),
+        Sample(
+            id="retail-sales",
+            name="Retail sales",
+            filename="retail-sales.csv",
+            format="csv",
+        ),
         Sample(
             id="customer-records",
             name="Customer records",
-            filename="customer-records.csv",
+            filename="customer-records.json",
+            format="json",
         ),
         Sample(
-            id="housing-prices", name="Housing prices", filename="housing-prices.csv"
+            id="housing-prices",
+            name="Housing prices",
+            filename="housing-prices.csv",
+            format="csv",
         ),
     )
 }
 
 
+def customer_records(rng: random.Random) -> bytes:
+    records: list[dict[str, str | float | bool | None]] = [
+        {
+            "customer_id": f"{i:05}",
+            "segment": rng.choice(["Consumer", "Business", "Education"]),
+            "postal_code": f"{rng.randint(100, 9999):05}",
+            "joined_date": f"2024-{1 + i % 12:02}-{1 + i % 27:02}",
+            "contact_opt_in": rng.choice([True, False]),
+            "annual_spend": round(rng.uniform(35, 4000), 2),
+        }
+        for i in range(1, 181)
+    ]
+    records[4]["segment"] = " consumer "
+    records[15]["joined_date"] = "03/04/2024"
+    records[50]["contact_opt_in"] = "yes"
+    records[60]["annual_spend"] = None
+    del records[64]["annual_spend"]
+    records[74]["postal_code"] = None
+    records[82]["joined_date"] = "NA"
+    records.append(records[0].copy())
+    return json.dumps(records, indent=2, allow_nan=False).encode("utf-8")
+
+
 def sample_bytes(sample_id: str) -> bytes:
     rng = random.Random(304)
+    if sample_id == "customer-records":
+        return customer_records(rng)
     if sample_id == "retail-sales":
         header = [
             "order_id",
@@ -45,30 +80,6 @@ def sample_bytes(sample_id: str) -> bytes:
         rows[3][2] = "north"
         rows[14][5] = ""
         rows[81][4] = 550
-    elif sample_id == "customer-records":
-        header = [
-            "customer_id",
-            "segment",
-            "postal_code",
-            "joined_date",
-            "contact_opt_in",
-            "annual_spend",
-        ]
-        rows = [
-            [
-                f"{i:05}",
-                rng.choice(["Consumer", "Business", "Education"]),
-                f"{rng.randint(100, 9999):05}",
-                f"2024-{1 + i % 12:02}-{1 + i % 27:02}",
-                rng.choice(["true", "false"]),
-                f"{rng.uniform(35, 4000):.2f}",
-            ]
-            for i in range(1, 181)
-        ]
-        rows[4][1] = " consumer "
-        rows[15][3] = "03/04/2024"
-        rows[50][4] = "yes"
-        rows[60][5] = ""
     elif sample_id == "housing-prices":
         header = [
             "property_id",

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api.exploration import router as exploration_router
 from app.api.health import router as health_router
 from app.api.imports import router as import_router
+from app.api.quality import router as quality_router
 from app.exploration.service import DatasetReads
 from app.ingestion.schemas import ErrorDetail, ErrorResponse
 from app.ingestion.store import Clock, isolated_store, utc_now
@@ -82,6 +83,7 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(import_router, prefix="/api/v1")
     application.include_router(exploration_router, prefix="/api/v1")
+    application.include_router(quality_router, prefix="/api/v1")
     return application
 
 

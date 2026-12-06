@@ -484,3 +484,64 @@ button:not(:disabled) { cursor: pointer; }
   .explorer-toolbar .button, .explorer-columns summary { white-space: normal; padding-inline: var(--space-2); }
   .explorer-table caption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
+
+.quality-workspace, .quality-section, .quality-dialog { display: grid; gap: 0.75rem; min-width: 0; }
+.quality-section, .quality-overview { border: var(--line); padding: 0.875rem; background: white; }
+.quality-overview, .quality-heading, .quality-issue-filter { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.quality-overview { margin-bottom: 0.75rem; }
+.quality-heading label { display: flex; gap: 0.5rem; align-items: center; }
+.quality-workspace h2, .quality-overview h2 { font-size: 1.125rem; font-weight: 600; }
+.quality-score { font-size: 1.625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quality-score small, .quality-heading small { font-size: 0.82rem; font-weight: 500; }
+.quality-section meter { width: min(100%, 17rem); accent-color: var(--color-refyn-plum); }
+.quality-section meter::-webkit-meter-optimum-value { background: var(--color-refyn-plum); }
+.quality-dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.5rem; }
+.quality-dimensions article { padding: 0.75rem; border: var(--line); background: var(--color-refyn-stone); }
+.quality-dimensions h3, .quality-severity { text-transform: capitalize; }
+.quality-dimensions h3, .quality-dialog h3, .quality-notes dt { font-weight: 600; }
+.quality-section summary { cursor: pointer; padding-block: 0.25rem; }
+.quality-dimensions p, .quality-list p, .quality-notes, .quality-dialog p { font-size: 0.875rem; }
+.quality-issues { max-height: 24rem; overflow: auto; }
+.quality-list details { border-bottom: var(--line); padding: 0.35rem 0; }
+.quality-list details > div { display: grid; gap: 0.35rem; padding: 0.35rem 0.5rem; justify-items: start; }
+.quality-notes { display: grid; gap: 0.5rem; }
+.quality-notes div { border-inline-start: var(--line); padding-inline-start: 0.65rem; }
+.quality-severity[data-severity="high"] { color: var(--color-refyn-error); font-weight: 600; }
+.quality-severity[data-severity="medium"] { color: var(--color-refyn-warning); font-weight: 600; }
+.quality-dialog { overflow-wrap: anywhere; }
+.dialog--wide { width: min(47rem, calc(100% - 2rem)); }
+.quality-dialog { margin-top: var(--space-4); }
+.quality-dialog > section { display: grid; gap: var(--space-2); border-top: var(--line); padding-top: var(--space-3); }
+.quality-dialog h4 { font-size: .925rem; font-weight: 600; }
+.quality-dialog p { margin-top: 0; }
+.quality-dialog summary, .quality-dialog .quality-heading { margin-block: var(--space-1); }
+.quality-evidence-summary { display: grid; gap: var(--space-1); }
+.quality-row-references { display: grid; gap: var(--space-2); }
+.quality-row-references > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.quality-row-references code { overflow-wrap: anywhere; }
+
+.quality-score-panel, .quality-breakdown { display: grid; align-content: start; gap: .6rem; min-width: 0; }
+.quality-score-panel p { font-size: .875rem; }
+.quality-score-ring { display: grid; place-items: center; width: 7.5rem; aspect-ratio: 1; color: var(--color-refyn-plum); }
+.quality-score-ring > * { grid-area: 1 / 1; }
+.quality-score-ring svg { width: 100%; fill: none; stroke-width: 6; }
+.quality-ring-track { stroke: var(--color-refyn-selected); }
+.quality-ring-value { stroke: currentColor; }
+.quality-score-ring .quality-score { font-size: 1.25rem; line-height: 1.1; text-align: center; }
+.quality-score-ring small { display: block; margin-top: .2rem; }
+.quality-dimensions article { display: grid; align-content: start; gap: .2rem; }
+.quality-dimensions meter { width: 100%; height: .65rem; }
+.quality-recommendation-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+@media (min-width: 1050px) {
+  .quality-assessment { grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); gap: 1rem; }
+  .quality-score-panel { border-inline-end: var(--line); padding-inline-end: 1rem; }
+  .quality-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .workspace .sidebar-status { margin-top: var(--space-3); }
+  .quality-dimensions { grid-template-columns: minmax(0, 1fr); }
+  .dialog--wide { padding: var(--space-4); }
+}
+.quality-issue-filter { border: var(--line); padding: 0.35rem 0.5rem; margin-bottom: 0.5rem; }

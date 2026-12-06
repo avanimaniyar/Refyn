@@ -44,6 +44,8 @@ function FullCell({ dataset, selected, close, refresh }: {
 export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () => void }) {
   const [params, setParams] = useSearchParams()
   const inspect = params.get('column')
+  const issue = params.get('issue')
+  const issueId = params.get('version') === dataset.active_version.id ? issue ?? undefined : undefined
   const [search, setSearch] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [pageSize, setPageSize] = useState<ViewQuery['page_size']>(25)
@@ -71,11 +73,11 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
 
   const schema = useRef<ExplorerColumn[]>([])
   const query = useMemo<ViewQuery>(() => ({
-    page, page_size: pageSize, search: searchTerm,
+    page, page_size: pageSize, search: searchTerm, issue_id: issueId,
     columns: hidden.length ? schema.current.filter(column => !hidden.includes(column.id)).map(column => column.id) : undefined,
     sort_column: sort?.id, direction: sort?.direction,
     filter_column: filter?.column, operator: filter?.operator, value: filter && needsValue(filter.operator) ? filter.value : undefined,
-  }), [page, pageSize, searchTerm, hidden, sort, filter])
+  }), [page, pageSize, searchTerm, hidden, sort, filter, issueId])
   const load = useCallback((signal: AbortSignal) => getRows({ id, active_version: { id: version } }, query, signal).then(result => {
     if (!signal.aborted) schema.current = result.schema_columns
     return result
@@ -85,7 +87,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   const shownPage = search.trim() === searchTerm ? data : undefined
   const total = shownPage?.matching_rows ?? 0
   const maxPage = Math.max(1, Math.ceil(total / pageSize))
-  const filtered = !!filter || !!searchTerm
+  const filtered = !!filter || !!searchTerm || !!issueId
   const filterColumn = availableColumns.find(column => column.id === draft.column)
   const filterKind = filterColumn?.logical_type
   const ordered = filterKind && (numeric(filterKind) || filterKind === 'date' || filterKind === 'datetime')
@@ -96,6 +98,16 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   })
   const hint = filterKind === 'date' ? 'YYYY-MM-DD' : filterKind === 'datetime' ? 'ISO timestamp'
     : filterKind === 'boolean' ? 'true or false' : undefined
+
+  function clearIssue() {
+    setPage(1)
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      next.delete('issue')
+      next.delete('version')
+      return next
+    })
+  }
 
   function cycleSort(column: ExplorerColumn) {
     setPage(1)
@@ -122,6 +134,8 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
 
   return <section aria-label="Dataset rows" className="explorer">
     <p className="explorer-context">{dataset.filename} · {count.format(dataset.active_version.row_count)} rows · {count.format(dataset.active_version.column_count)} columns · {dataset.active_version.number}</p>
+    {issue && <div className="quality-issue-filter"><span>{issueId ? 'Issue-filtered view' : 'Issue belongs to a different version. Showing the full dataset.'}</span>
+      <Button variant="outline" onClick={clearIssue}>Clear issue filter</Button></div>}
     <div className={`explorer-layout${inspectorVisible ? ' explorer-layout--inspection' : ''}`}>
       <div className="explorer-primary">
         <div className="explorer-toolbar">
@@ -212,7 +226,11 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
                 <button className="explorer-inspect" onClick={event => {
                   inspectorOpener.current = event.currentTarget
                   setCollapsedColumn(undefined)
-                  setParams({ column: column.id })
+                  setParams(current => {
+                    const next = new URLSearchParams(current)
+                    next.set('column', column.id)
+                    return next
+                  })
                 }} aria-label={`Inspect ${column.name}`}>{column.logical_type} · Inspect</button>
               </th>
             ))}
@@ -256,7 +274,11 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
         setCollapsedColumn(inspect)
         requestAnimationFrame(() => inspectorToggle.current?.focus())
       }} close={() => {
-        setParams({})
+        setParams(current => {
+          const next = new URLSearchParams(current)
+          next.delete('column')
+          return next
+        })
         requestAnimationFrame(() => inspectorOpener.current?.focus())
       }} />}
     </div>

@@ -8,10 +8,10 @@ import { Header } from './Header'
 import { Button, Dialog } from './ui/controls'
 
 const samples = [
-  { id: 'retail-sales', name: 'Retail sales', description: 'Orders, products and sales transactions.', Icon: ShoppingBag },
-  { id: 'customer-records', name: 'Customer records', description: 'Customer fields with common data quality issues.', Icon: Users },
-  { id: 'housing-prices', name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
-]
+  { format: 'csv', id: 'retail-sales', name: 'Retail sales', description: 'Orders, products and sales transactions.', Icon: ShoppingBag },
+  { format: 'json', id: 'customer-records', name: 'Customer records', description: 'Customer fields with common data quality issues.', Icon: Users },
+  { format: 'csv', id: 'housing-prices', name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
+] as const
 
 function FileDropZone({ disabled, onSelect, browseRef }: {
   disabled: boolean
@@ -122,7 +122,7 @@ export function Home() {
               <p>Synthetic data</p>
             </div>
             <ul className="sample-grid">
-              {samples.map(({ id, name, description, Icon }) => (
+              {samples.map(({ id, name, description, format, Icon }) => (
                 <li key={name}>
                   <Icon size={19} aria-hidden="true" />
                   <h3>{name}</h3>
@@ -130,8 +130,8 @@ export function Home() {
                   <div className="sample-actions">
                     <Button variant="outline" aria-label={`Preview ${name}`}
                       ref={element => { sampleButtons.current[id] = element }}
-                      onClick={() => setSource({ kind: 'sample', id, name, format: 'csv' })}>Use sample</Button>
-                    <a href={`/api/v1/datasets/samples/${id}/download`} aria-label={`Download ${name}`}>Download CSV</a>
+                      onClick={() => setSource({ kind: 'sample', id, name, format })}>Use sample</Button>
+                    <a href={`/api/v1/datasets/samples/${id}/download`} aria-label={`Download ${name}`}>Download {format.toUpperCase()}</a>
                   </div>
                 </li>
               ))}

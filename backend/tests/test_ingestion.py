@@ -319,19 +319,32 @@ def test_expiration_and_mutation_protection(client):
 )
 def test_sample_preview_and_download_use_same_bytes(client, sample_id):
     descriptors = client.get(f"{API}/datasets/samples").json()
-    assert any(
-        sample["id"] == sample_id and sample["synthetic"] for sample in descriptors
-    )
+    sample = next(sample for sample in descriptors if sample["id"] == sample_id)
+    assert sample["synthetic"]
+    expected_format = "json" if sample_id == "customer-records" else "csv"
+    assert sample["format"] == expected_format
+    assert sample["filename"] == f"{sample_id}.{expected_format}"
     download = client.get(f"{API}/datasets/samples/{sample_id}/download")
-    assert "attachment" in download.headers["content-disposition"]
+    assert (
+        download.headers["content-disposition"]
+        == f'attachment; filename="{sample["filename"]}"'
+    )
+    assert download.headers["content-type"].startswith(
+        {"json": "application/json", "csv": "text/csv"}[expected_format]
+    )
+    assert (
+        download.content
+        == client.get(f"{API}/datasets/samples/{sample_id}/download").content
+    )
     response = client.post(f"{API}/datasets/samples/{sample_id}", headers=MUTATION)
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["dataset"]["row_count"] >= 180
     assert result["dataset"]["size_bytes"] == len(download.content)
+    assert result["format"] == expected_format
     assert (
         result["rows"]
-        == upload(client, f"{sample_id}.csv", download.content).json()["rows"]
+        == upload(client, sample["filename"], download.content).json()["rows"]
     )
 
 

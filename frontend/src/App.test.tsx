@@ -27,6 +27,8 @@ test('renders the editorial Home and sample descriptions without workspace navig
     expect(screen.getByRole('heading', { name })).toBeTruthy()
   }
   expect(screen.getByText('Synthetic data')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Download Customer records' }).textContent).toBe('Download JSON')
+  expect(screen.getByRole('link', { name: 'Download Retail sales' }).textContent).toBe('Download CSV')
   expect(screen.queryByRole('navigation', { name: 'Workspace navigation' })).toBeNull()
   expect(await screen.findByText('Workspace connected')).toBeTruthy()
 })

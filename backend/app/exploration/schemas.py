@@ -150,6 +150,7 @@ class PagingQuery(BaseModel):
 
 
 class RowsQuery(PagingQuery):
+    issue_id: Identity | None = None
     search: str = Field(default="", max_length=128)
     filter_column: Identity | None = None
     operator: Operator | None = None

@@ -10,6 +10,7 @@ from app.ingestion.inference import infer
 from app.ingestion.schemas import Dataset
 from app.ingestion.store import ImportStore
 from app.ingestion.validation import ImportErrorResponse
+from app.quality.assessment import Quality, assess, matching_rows
 from app.storage.snapshots import Snapshot
 
 from .profiling import Profile, build_profile
@@ -44,7 +45,9 @@ class DatasetReads:
     def __init__(self, store: ImportStore):
         self.store = store
         self.cache: OrderedDict[tuple[str, str], Profile] = OrderedDict()
+        self.quality_cache: OrderedDict[tuple[str, str], Quality] = OrderedDict()
         self.inflight: dict[tuple[str, str], Future[Profile]] = {}
+        self.quality_inflight: dict[tuple[str, str], Future[Quality]] = {}
         self.slots = BoundedSemaphore(2)
         self.profiling = BoundedSemaphore(1)
         self.store.on_dataset_removed = self.evict
@@ -55,6 +58,9 @@ class DatasetReads:
             for key in tuple(self.cache):
                 if key[0] == dataset_id:
                     del self.cache[key]
+            for key in tuple(self.quality_cache):
+                if key[0] == dataset_id:
+                    del self.quality_cache[key]
 
     @contextmanager
     def expensive(self, *, profile: bool = False) -> Iterator[None]:
@@ -111,9 +117,7 @@ class DatasetReads:
                 )
                 with self.store.lock:
                     self.store.active_metadata(token, dataset_id, version_id)
-                    self.cache[key] = result
-                    if len(self.cache) > 8:
-                        self.cache.popitem(last=False)
+                    self.cache_profile(key, result)
                     future.set_result(result)
                 return result
         except BaseException as exc:
@@ -122,6 +126,72 @@ class DatasetReads:
         finally:
             with self.store.lock:
                 del self.inflight[key]
+
+    def cache_profile(self, key: tuple[str, str], profile: Profile) -> None:
+        self.cache[key] = profile
+        self.cache.move_to_end(key)
+        if len(self.cache) > 8:
+            self.cache.popitem(last=False)
+
+    def quality(self, token: str | None, dataset_id: str, version_id: str) -> Quality:
+        key = (dataset_id, version_id)
+        with self.store.lock:
+            self.store.active_metadata(token, dataset_id, version_id)
+            if cached := self.quality_cache.get(key):
+                self.quality_cache.move_to_end(key)
+                return cached
+            ongoing = self.quality_inflight.get(key)
+            if ongoing is None:
+                future: Future[Quality] = Future()
+                self.quality_inflight[key] = future
+        if ongoing is not None:
+            try:
+                result = ongoing.result(timeout=30)
+            except TimeoutError as exc:
+                raise ImportErrorResponse(
+                    429,
+                    "READ_BUSY",
+                    "The quality assessment is still running. Try again shortly.",
+                ) from exc
+            self.store.active_metadata(token, dataset_id, version_id)
+            return result
+        try:
+            result = self.calculate_quality(token, dataset_id, version_id)
+            future.set_result(result)
+            return result
+        except BaseException as exc:
+            future.set_exception(exc)
+            raise
+        finally:
+            with self.store.lock:
+                del self.quality_inflight[key]
+
+    def calculate_quality(
+        self, token: str | None, dataset_id: str, version_id: str
+    ) -> Quality:
+        key = (dataset_id, version_id)
+        with self.expensive(profile=True):
+            with self.store.lock:
+                profile = self.cache.get(key)
+            dataset, snapshot, size = self.store.read_active(
+                token, dataset_id, version_id
+            )
+            if profile is None:
+                columns = schema(dataset, snapshot)
+                profile = build_profile(dataset, snapshot, columns, size)
+            else:
+                columns = [
+                    ExplorerColumn.model_validate(column.model_dump())
+                    for column in profile.summary.column_summaries
+                ]
+            result = assess(profile.summary, snapshot, columns)
+            with self.store.lock:
+                self.store.active_metadata(token, dataset_id, version_id)
+                self.cache_profile(key, profile)
+                self.quality_cache[key] = result
+                if len(self.quality_cache) > 2:
+                    self.quality_cache.popitem(last=False)
+            return result
 
     def column(
         self, token: str | None, dataset_id: str, version_id: str, column_id: str
@@ -139,8 +209,19 @@ class DatasetReads:
         active = self.store.active_metadata(token, dataset_id, query.version_id)
         with self.store.lock:
             cached = self.cache.get((dataset_id, query.version_id))
+        mask = None
+        if query.issue_id:
+            quality = self.quality(token, dataset_id, query.version_id)
+            mask = quality.matches.get(query.issue_id)
+            if mask is None:
+                raise ImportErrorResponse(
+                    404,
+                    "ISSUE_NOT_FOUND",
+                    "This issue is unavailable in the active version.",
+                )
         plain_page = (
-            not query.search.strip()
+            mask is None
+            and not query.search.strip()
             and query.filter_column is None
             and query.sort_column is None
             and (cached is not None or active.initial_version_id == query.version_id)
@@ -167,6 +248,9 @@ class DatasetReads:
                 snapshot,
                 columns,
                 query,
+                issue_rows=matching_rows(snapshot.rows, mask)
+                if mask is not None
+                else None,
                 presliced_total=dataset.active_version.row_count
                 if plain_page
                 else None,

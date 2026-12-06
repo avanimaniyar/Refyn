@@ -71,7 +71,7 @@ export type WorkspaceSession = {
 }
 export type ImportSource =
   | { kind: 'file'; file: File; format: FileFormat }
-  | { kind: 'sample'; id: string; name: string; format: 'csv' }
+  | { kind: 'sample'; id: string; name: string; format: 'csv' | 'json' }
 
 const mutations = { 'X-Refyn-Import': '1' }
 

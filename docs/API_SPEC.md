@@ -11,8 +11,8 @@ Prefix /api/v1. JSON except multipart import and file downloads. Pydantic schema
 | DELETE | /datasets/import/preview/{staged_id} | discard the staged import |
 | POST | /datasets/import/confirm | confirm the reviewed staged revision and return dataset/initial version metadata |
 | GET | /datasets/samples | available sample descriptors |
-| POST | /datasets/samples/{sample_id} | stage a synthetic sample through the CSV pipeline |
-| GET | /datasets/samples/{sample_id}/download | download the synthetic CSV used for staging |
+| POST | /datasets/samples/{sample_id} | stage a synthetic sample through the parser for its declared format |
+| GET | /datasets/samples/{sample_id}/download | download the synthetic CSV or JSON used for staging |
 | GET | /datasets/{id} | Milestone 04 owner-only metadata for the current dataset |
 | DELETE | /datasets/{id} | future dataset-only deletion; use session termination for workspace cleanup |
 | GET | /datasets/{id}/rows | Milestone 05 paging, projection, optional sort, and row IDs |
@@ -75,3 +75,20 @@ All paths use the `/api/v1` prefix and require the owning session cookie. Reads 
 - **Rows responses** include dataset/version IDs, pagination, total and matching rows, the full column schema, projected columns, and rows as stable row IDs with ordered cell arrays. A display value has a `kind`, nullable `text`, and `truncated` flag. Kinds distinguish absent fields, null, empty text, whitespace-only text, non-finite values, and ordinary stored types. The table shows at most 160 characters per cell. **`GET /datasets/{id}/rows/{row_id}/cells/{column_id}`** retrieves one complete stored value for the same version, bounded by the ingestion cell limit.
 
 Search is case-insensitive substring matching over stored display text in all columns, including hidden ones. Filters and sorting use logical types where available. Numerical comparisons use finite Decimal values, while date and datetime filters require ISO inputs and compare only compatible timezone-awareness groups. Boolean filters use true/false. Text equality is exact and case-sensitive; Contains is case-insensitive over stored display text for text-like or mixed columns. Equality on mixed columns compares string cells. Incompatible and missing values do not match value comparisons, including Not equals. Sorts are stable; valid values come first, then invalid representations and actual missing values in source order. Offset-free dates/times sort before offset-aware timestamps, with separate chronology inside each group. Other types sort by storage kind and case-folded text, with original text breaking case ties.
+
+Sample descriptors include `id`, `name`, `filename`, `format` and `synthetic`. The download returns the correct file extension and media type for each descriptor.
+
+## Milestone 06 quality endpoints
+
+All requests below are owner-only reads under /api/v1. Supply the active version_id in the query string. Session, stale-version, request-validation, concurrency and cache-control behavior follows the Milestone 05 reads.
+
+| GET path | Response |
+|---|---|
+| /datasets/{id}/quality | Dataset and version IDs, methodology version, unrounded score or null, dimensions with numerator, denominator, original and effective weights, rules, exclusions and unavailable reasons, column schema, missing and duplicate summaries, and aggregated issues |
+| /datasets/{id}/quality/issues/{issue_id} | Issue summary, up to 10 examples ordered by position in that version, with one-based positions, stable row IDs and display values, and related advisory recommendations |
+| /datasets/{id}/quality/outliers?method=iqr or zscore | Method, threshold, column ID, finite and excluded counts, flagged count and percentage, bounds, unavailable reason, and evidence issue ID when flags exist |
+| /datasets/{id}/recommendations | Recommendations with issue ID, scope, estimated affected count, action family, rationale, preconditions, risks and alternatives |
+
+Issues expose stable version-specific IDs, category, subtype, scope, affected and applicable counts, nullable percentage, severity, rule, explanation, score participation and recommendation IDs. Examples use the Explorer display representation and include at most eight columns for dataset-wide findings. Duplicate issue prevalence counts excess rows, while evidence and Explorer include all members of exact duplicate groups.
+
+The existing POST /datasets/{id}/rows/query accepts an optional issue_id in its JSON body alongside version_id. It intersects exact issue membership with current search and column filters, then sorts and paginates. total_rows remains the full version size. Unknown issue IDs on either route return 404 ISSUE_NOT_FOUND. Evidence never contains a full unbounded dataset. Review-status updates remain a future API item.
