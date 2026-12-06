@@ -1,11 +1,14 @@
 """Coordinate ingestion with the process-local anonymous workspace and disk storage."""
 
+from __future__ import annotations
+
 import secrets
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import JsonValue
 
@@ -26,6 +29,9 @@ from .schemas import (
     Version,
 )
 from .validation import ImportErrorResponse, Limits, source_identity
+
+if TYPE_CHECKING:
+    from app.transformations.candidates import Candidate
 
 Clock = Callable[[], datetime]
 
@@ -68,6 +74,9 @@ class Owner:
     absolute: datetime
     stage: Stage | None = None
     active: Confirmed | None = None
+    transformation: Candidate | None = None
+    last_transformation: tuple[str, str] | None = None
+    transformation_busy: bool = False
     writers: int = 0
     ended: bool = False
 
@@ -105,6 +114,20 @@ class ImportStore:
         if not owner.writers:
             self.files.remove(owner.path)
 
+    def clear_transformation(self, owner: Owner, reason: str) -> None:
+        candidate = owner.transformation
+        if candidate is not None:
+            owner.transformation = None
+            owner.last_transformation = (candidate.preview.preview_id, reason)
+            if candidate.path is not None:
+                self.files.remove(candidate.path)
+
+    def version_published(self, owner: Owner, dataset_id: str) -> None:
+        owner.last_activity = self.clock()
+        self.clear_transformation(owner, "STALE_VERSION")
+        if self.on_dataset_removed:
+            self.on_dataset_removed(dataset_id)
+
     def sweep(self) -> None:
         with self.lock:
             now = self.clock()
@@ -112,7 +135,13 @@ class ImportStore:
             for token, owner in list(self.owners.items()):
                 if self.expires(owner) <= now:
                     self.invalidate(token)
-                elif owner.stage and owner.stage.preview.expires_at <= now:
+                    continue
+                if (
+                    owner.transformation
+                    and owner.transformation.preview.expires_at <= now
+                ):
+                    self.clear_transformation(owner, "PREVIEW_EXPIRED")
+                if owner.stage and owner.stage.preview.expires_at <= now:
                     expired = owner.stage
                     owner.stage = None
                     self.files.remove(expired.path)
@@ -214,10 +243,15 @@ class ImportStore:
         manifest = self.versions.manifest(owner.active.path)
         return manifest.id, manifest.active_id
 
-    def pending_capacity(self, owner: Owner) -> None:
+    def pending_capacity(self, owner: Owner, *, transformation: bool = False) -> None:
+        existing = owner.transformation if transformation else owner.stage
         if (
-            owner.stage is None
-            and sum(candidate.stage is not None for candidate in self.owners.values())
+            existing is None
+            and sum(
+                int(candidate.stage is not None)
+                + int(candidate.transformation is not None)
+                for candidate in self.owners.values()
+            )
             >= self.limits.pending
         ):
             raise ImportErrorResponse(
@@ -390,6 +424,8 @@ class ImportStore:
             owner.stage = None
             owner.last_activity = self.clock()
             if prior:
+                self.clear_transformation(owner, "PREVIEW_REPLACED")
+                owner.last_transformation = None
                 if self.on_dataset_removed:
                     self.on_dataset_removed(prior.id)
                 self.files.remove(prior.path)
@@ -515,7 +551,5 @@ class ImportStore:
                 parameters,
                 self.clock(),
             )
-            owner.last_activity = self.clock()
-            if self.on_dataset_removed:
-                self.on_dataset_removed(dataset_id)
+            self.version_published(owner, dataset_id)
             return version

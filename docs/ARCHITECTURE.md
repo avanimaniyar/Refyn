@@ -118,3 +118,26 @@ Measured in separate Windows processes with Python 3.15.2. Each run generated a 
 | 40,000 × 40 | 17.74 s | 0.366 ms | 7.31 ms | 260.6 MiB | 160,000 B |
 
 Peak working set includes import and analysis. Packed membership size excludes the assessment, example, recommendation and profile objects. The larger fixture illustrates the cost of cold full-snapshot analysis. These observations do not establish a public deployment limit.
+
+## Milestone 07 transformation infrastructure
+
+The explicit registry in app/transformations/registry.py defines each operation's stable ID, schema version, typed parameter validator, input requirements, effects, warnings and pure snapshot function. An operation receives the base snapshot and its column metadata. It returns an isolated candidate, updated metadata, target names and warnings. The common engine validates shape, names, IDs and alignment. Operations that create or alter rows also pass the cell limits and the snapshot codec. Rename reuses immutable row records and copies just the column definitions. It carries the original logical and storage types forward even when the new name would have influenced inference.
+
+Candidate preparation shares the single analytical slot with profiling and quality and the two read slots with Explorer. It loads the full active snapshot, compares by stable identity and streams a bounded tagged JSON Lines candidate into the existing owner directory. The same byte accounting covers candidates and committed data. Only one transformation preview is pending per workspace. Import and transformation previews share the existing application-wide pending limit. A successful new preview replaces the previous one. A failed generation retains the previous candidate. During generation, another transformation mutation in that workspace receives TRANSFORM_BUSY. The existing writer lease protects a workspace directory during cleanup. Replacement or termination makes unfinished work ineligible for publication and removes its files when the writer exits.
+
+Preview lifetime defaults to 900 seconds through REFYN_TRANSFORM_PREVIEW_TTL_SECONDS and is clipped by the workspace deadlines. Expiry, discard, replacement and successful publication invalidate the candidate. A no-op returns a comparison and no candidate file, and cannot create a version. A recent terminal preview ID can produce a specific consumed, expired, discarded, replaced or invalid response. Older unavailable IDs receive the generic preview error.
+
+Application holds the existing process-wide storage lock. It rechecks ownership, base version, preview lifetime, candidate byte accounting and SHA-256, shape, retained version limits, and space for version metadata and the temporary manifest. It moves the reviewed snapshot within the same runtime, charges no second snapshot copy, and atomically replaces the manifest after writing the version record. On failed publication the original active pointer remains and the reviewed file is moved back when possible. If rollback itself cannot recover the candidate, its next use is rejected. Repeated or concurrent apply requests cannot publish it twice. The process uses its existing cache eviction hook for the affected dataset. The new version persists its column metadata and ordinary Explorer paging reads only the requested rows.
+
+The version record stores the operation identifier and its normalized JSON parameters alongside the input and output version IDs, schema version, operation name and category, target IDs and names at execution time, change counts, warnings and timestamp. Evidence values and executable text are excluded. This is a single-process, local-filesystem design with bounded disk retention. Preview requires space for a full candidate while the original stays on disk. Peak memory includes a decoded base snapshot, comparison indexes, and operation-specific working data. Apply streams integrity checks but holds the storage lock through publication. It does not reread or recompute the candidate values.
+
+### Local transformation measurements
+
+Measured on Windows 11 with Python 3.15.2 in separate local processes using seeded-by-index CSV fixtures with identifier strings, repeating categories, decimal text and empty fields. The fixture was already imported when each timer started. Preview timing includes decoding, validation, comparison and the candidate file write. Apply timing includes streaming verification, metadata, the move and manifest publication. Times exclude HTTP and JSON response serialization.
+
+| CSV fixture | Source bytes | Candidate bytes | Accounted bytes before / pending / applied | Preview | Apply |
+|---|---:|---:|---:|---:|---:|
+| 10,000 × 20 | 1,329,601 | 2,110,425 | 3,442,565 / 5,552,990 / 5,557,092 | 422.509 ms | 36.110 ms |
+| 40,000 × 40 | 10,574,030 | 15,295,634 | 25,873,612 / 41,169,246 / 41,176,164 | 5,024.455 ms | 67.826 ms |
+
+The applied byte increase over the pending state is version and manifest metadata. Both workspaces released all accounted bytes when ended. These single local runs establish observed timings for the fixtures, with no concurrent-load or deployment capacity claim.

@@ -545,3 +545,31 @@ button:not(:disabled) { cursor: pointer; }
   .dialog--wide { padding: var(--space-4); }
 }
 .quality-issue-filter { border: var(--line); padding: 0.35rem 0.5rem; margin-bottom: 0.5rem; }
+
+.transform-workspace, .transform-layout, .transform-panel, .transform-form {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+.transform-panel { border: var(--line); padding: var(--space-4); background: var(--color-refyn-white); }
+.transform-panel h2 { font-size: 1.125rem; font-weight: 600; }
+.transform-panel h3 { font-size: .95rem; font-weight: 600; }
+.transform-panel p { font-size: var(--text-interface); }
+.transform-form > .button { justify-self: start; }
+.transform-form :is(input, select) { min-width: 0; max-width: 100%; }
+.transform-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.transform-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+  font-size: .875rem;
+}
+.transform-summary > div { background: var(--color-refyn-stone); padding: var(--space-2); }
+.transform-summary dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.transform-candidate-value { background: var(--color-refyn-selected); }
+.transform-panel td { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (min-width: 1050px) {
+  .transform-layout { grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr); align-items: start; }
+}

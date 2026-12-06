@@ -21,3 +21,7 @@ Synthetic retail sales, synthetic messy customer records, public or synthetic ho
 
 ## Later releases
 V1: multi-dataset management and joins/appends; DuckDB SQL workspace; saved recipes/checkpoints; custom rules/weights; advanced parsing, imputation, transformations (derived columns, grouping, pivot/unpivot, split/combine, date extraction, binning), compound filters/multi-sort, fuzzy duplicates, direct editing, missingness matrix, skew/kurtosis/Spearman/covariance, chart image/PDF/history/recipe exports and landing page. V2+: relational workspace, lineage, visual pipelines, ML readiness/feature engineering/benchmarking, drift, optional AI assistant/persistent workspaces. No nonfunctional future buttons in MVP.
+
+## Milestone 07 scope
+
+Transform supports Rename column through a computed before-and-after preview and explicit application. The original version remains preserved, and Overview, Data Explorer and Data Quality use the newly active version after apply. The operation registry, preview lifecycle and version records provide the foundation for later Clean, Transform and History milestones.

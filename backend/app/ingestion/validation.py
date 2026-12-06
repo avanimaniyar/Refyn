@@ -61,6 +61,9 @@ class Limits:
     preview_seconds: int = field(
         default_factory=lambda: limit_from_env("PREVIEW_TTL_SECONDS", 900)
     )
+    transform_preview_seconds: int = field(
+        default_factory=lambda: limit_from_env("TRANSFORM_PREVIEW_TTL_SECONDS", 900)
+    )
     cleanup_seconds: int = field(
         default_factory=lambda: limit_from_env("CLEANUP_INTERVAL_SECONDS", 300)
     )

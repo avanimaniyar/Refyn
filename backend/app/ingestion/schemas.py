@@ -72,6 +72,7 @@ class Version(BaseModel):
     created_at: datetime
     row_count: int
     column_count: int
+    column_schema: list[Column] | None = None
 
 
 class Dataset(DatasetSummary):

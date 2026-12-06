@@ -24,7 +24,7 @@ Prefix /api/v1. JSON except multipart import and file downloads. Pydantic schema
 | GET | /datasets/{id}/recommendations | compatible suggestions |
 | PATCH | /datasets/{id}/quality/reviews | version-scoped issue review/accept status, not a data mutation |
 | POST | /transformations/preview | dataset_id, version_id, operation, parameters; preview_id, impact, warnings, changed rows |
-| POST | /transformations/apply | dataset_id, preview_id, expected_version_id, explicit branch-discard confirmation if needed; return new version |
+| POST | /transformations/apply | Milestone 07 publishes a reviewed preview using dataset_id, version_id and preview_id |
 | POST | /transformations/discard | dataset_id, preview_id; invalidate candidate |
 | GET | /datasets/{id}/history | active version, available versions, operation records |
 | POST | /datasets/{id}/undo | expected_version_id; restored metadata |
@@ -92,3 +92,21 @@ All requests below are owner-only reads under /api/v1. Supply the active version
 Issues expose stable version-specific IDs, category, subtype, scope, affected and applicable counts, nullable percentage, severity, rule, explanation, score participation and recommendation IDs. Examples use the Explorer display representation and include at most eight columns for dataset-wide findings. Duplicate issue prevalence counts excess rows, while evidence and Explorer include all members of exact duplicate groups.
 
 The existing POST /datasets/{id}/rows/query accepts an optional issue_id in its JSON body alongside version_id. It intersects exact issue membership with current search and column filters, then sorts and paginates. total_rows remains the full version size. Unknown issue IDs on either route return 404 ISSUE_NOT_FOUND. Evidence never contains a full unbounded dataset. Review-status updates remain a future API item.
+
+## Milestone 07 transformation endpoints
+
+All paths below are under /api/v1/transformations. GET requests take dataset_id and version_id query parameters. POST requests accept bounded JSON, the owner cookie and X-Refyn-Import: 1. The supplied version must be active. Responses use Cache-Control: no-store.
+
+| Method and path | Behavior |
+|---|---|
+| GET /operations | Registry entries, operation parameter schemas and the active column IDs and types |
+| GET /preview | The current version-bound preview, or JSON null |
+| POST /preview | Body contains dataset_id, version_id, operation and parameters. Returns a computed preview, replacing any previous preview on success. |
+| POST /apply | Body contains dataset_id, version_id and preview_id. Publishes the reviewed candidate and returns preview_id and the refreshed dataset. |
+| POST /discard | Same body as apply. Returns 204. Repeating the most recent discard for the same active version returns 204. |
+
+Rename uses operation rename_column and parameters column_id and new_name. Names follow existing import rules of 1–128 printable characters with at least one non-whitespace character. Uniqueness uses trimmed case-folded comparison. The submitted spelling and outer printable spaces are preserved. Rename to the exact current name is a no-op. Apply accepts only the stored preview ID and its dataset and base version, with no operation parameters. Transformed version metadata includes column_schema. Dataset-level import summary fields continue to describe the original.
+
+A preview includes the operation, normalized parameters, base version, candidate dimensions, counts, warnings, evidence, lifetime and has_changes. Counts match rows and columns by stable ID. Added or removed rows and columns are separate counts. Modified cells compare type-aware stored values only where both row and column survive. Renames and logical type changes are column effects. A row or column order change requires a relative-order change among shared IDs. Affected counts are unions of the associated changes without double counting. Up to 12 examples provide structural, ordering or cell evidence using display-safe values. Row and column order evidence uses version positions.
+
+Errors include 422 UNKNOWN_OPERATION, INVALID_PARAMETERS, INVALID_TARGET, INVALID_COLUMN_NAME and DUPLICATE_COLUMN_NAME, 409 STALE_VERSION, PREVIEW_EXPIRED, PREVIEW_DISCARDED, PREVIEW_REPLACED, PREVIEW_CONSUMED, NO_CHANGES, TRANSFORM_BUSY and CANDIDATE_INVALID, and 404 PREVIEW_NOT_FOUND or DATASET_NOT_FOUND. Existing session, storage, analytical capacity and version limits still apply. Once a preview is consumed it cannot be applied again.

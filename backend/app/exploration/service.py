@@ -20,10 +20,13 @@ from .values import display
 
 
 def schema(dataset: Dataset, snapshot: Snapshot) -> list[ExplorerColumn]:
-    if dataset.active_version.id == dataset.initial_version_id:
+    stored = dataset.active_version.column_schema
+    if stored is None and dataset.active_version.id == dataset.initial_version_id:
+        stored = dataset.columns
+    if stored is not None:
         return [
             ExplorerColumn(id=identity.id, **column.model_dump())
-            for identity, column in zip(snapshot.columns, dataset.columns, strict=True)
+            for identity, column in zip(snapshot.columns, stored, strict=True)
         ]
     return [
         ExplorerColumn(
@@ -224,7 +227,11 @@ class DatasetReads:
             and not query.search.strip()
             and query.filter_column is None
             and query.sort_column is None
-            and (cached is not None or active.initial_version_id == query.version_id)
+            and (
+                cached is not None
+                or active.initial_version_id == query.version_id
+                or active.active_version.column_schema is not None
+            )
         )
         start = (query.page - 1) * query.page_size if plain_page else 0
         with self.expensive():

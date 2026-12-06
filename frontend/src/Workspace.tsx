@@ -5,8 +5,9 @@ import {
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { Header } from './Header'
+import { Transform } from './Transform'
 import { currentDataset, endWorkspace } from './api/imports'
-import type { WorkspaceSession } from './api/imports'
+import type { Dataset, WorkspaceSession } from './api/imports'
 import { Explorer } from './exploration/Explorer'
 import { Overview } from './exploration/Overview'
 import { Quality } from './Quality'
@@ -76,7 +77,15 @@ function useWorkspaceSession() {
     }
   }
 
-  return { state, refresh, terminate }
+  const adoptVersion = useCallback((dataset: Dataset, base: string) => {
+    if (ending.current) return
+    pending.current?.abort()
+    pending.current = null
+    setState(previous => !previous.loading && !previous.failed && previous.dataset?.id === dataset.id
+      && previous.dataset.active_version.id === base ? { ...previous, dataset } : previous)
+  }, [])
+
+  return { state, refresh, terminate, adoptVersion }
 }
 
 function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
@@ -125,7 +134,7 @@ function subscribeToViewport(onChange: () => void) {
 const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
 
 export function Workspace() {
-  const { state: datasetState, refresh, terminate } = useWorkspaceSession()
+  const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const dataset = datasetState.loading ? null : datasetState.dataset
   const hasSession = !datasetState.loading && !datasetState.failed && datasetState.status === 'active'
@@ -180,7 +189,7 @@ export function Workspace() {
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
-          <Outlet context={{ state: datasetState, refresh }} />
+          <Outlet context={{ state: datasetState, refresh, adoptVersion }} />
         </main>
       </div>
     </div>
@@ -189,7 +198,9 @@ export function Workspace() {
 
 export function WorkspacePage({ page }: { page: typeof workspacePages[number] }) {
   const { Icon, description, name, style } = page
-  const { state, refresh } = useOutletContext<{ state: DatasetState; refresh: () => void }>()
+  const { state, refresh, adoptVersion } = useOutletContext<{
+    state: DatasetState; refresh: () => void; adoptVersion: (dataset: Dataset, base: string) => void
+  }>()
   const focusTarget = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -210,7 +221,9 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             This temporary workspace is unavailable after expiration or a server restart.
           </EmptyState>
         )
-          : state.dataset && page.slug === 'data-quality' ? (
+          : state.dataset && page.slug === 'transform' ? (
+            <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} />
+          ) : state.dataset && page.slug === 'data-quality' ? (
             <Quality dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'overview' ? (
             <Overview dataset={state.dataset} refresh={refresh} />

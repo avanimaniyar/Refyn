@@ -132,6 +132,18 @@ class StorageFiles:
                 self.remove(path)
             raise
 
+    def move(self, source: Path, destination: Path) -> None:
+        """Move an accounted file inside the runtime without charging for a copy."""
+        with self.lock:
+            if (
+                destination in self.files
+                or destination.exists()
+                or source not in self.files
+            ):
+                raise OSError("Storage file cannot be moved")
+            source.rename(destination)
+            self.files[destination] = self.files.pop(source)
+
     def publish(self, owner_id: str, path: Path, data: bytes) -> None:
         """A manifest becomes visible only when its complete staged replacement succeeds."""
         temp = path.with_name(f".write-{new_id()}")

@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel, JsonValue
 
-from app.ingestion.schemas import Dataset, DatasetSummary, Version
+from app.ingestion.schemas import Column, Dataset, DatasetSummary, Version
 from app.ingestion.validation import ImportErrorResponse
 
 from .files import StorageFiles
@@ -145,16 +147,14 @@ class DatasetVersions:
             path / "versions" / version.id / "snapshot.jsonl", row_id, column_id
         )
 
-    def create(
+    def next_version(
         self,
-        owner_id: str,
-        path: Path,
         manifest: Manifest,
         base_id: str,
-        snapshot: Snapshot,
-        operation: str,
-        parameters: dict[str, JsonValue],
+        rows: int,
+        columns: int,
         now: datetime,
+        column_schema: list[Column] | None = None,
     ) -> Version:
         if base_id != manifest.active_id:
             raise ImportErrorResponse(
@@ -167,14 +167,71 @@ class DatasetVersions:
                 "The dataset has reached its retained version limit.",
                 max_versions=self.files.limits.versions,
             )
-        self.files.limits.shape(len(snapshot.rows), len(snapshot.columns))
-        version = Version(
+        self.files.limits.shape(rows, columns)
+        return Version(
             id=new_id(),
             number=f"V{len(manifest.versions) + 1:02}",
             parent_version_id=base_id,
             created_at=now,
-            row_count=len(snapshot.rows),
-            column_count=len(snapshot.columns),
+            row_count=rows,
+            column_count=columns,
+            column_schema=column_schema,
+        )
+
+    def advance(
+        self, owner_id: str, path: Path, manifest: Manifest, version: Version
+    ) -> Manifest:
+        updated = manifest.model_copy(
+            update={
+                "active_id": version.id,
+                "versions": [*manifest.versions, version],
+            }
+        )
+        self.publish(owner_id, path, updated)
+        return updated
+
+    def commit_reviewed(
+        self,
+        owner_id: str,
+        path: Path,
+        manifest: Manifest,
+        reviewed: Path,
+        record: VersionRecord,
+    ) -> Manifest:
+        directory = path / "versions" / record.version.id
+        directory.mkdir()
+        snapshot = directory / "snapshot.jsonl"
+        moved = False
+        try:
+            self.files.write(
+                owner_id,
+                directory / "version.json",
+                (record.model_dump_json().encode(),),
+            )
+            self.files.move(reviewed, snapshot)
+            moved = True
+            return self.advance(owner_id, path, manifest, record.version)
+        except BaseException:
+            try:
+                if moved:
+                    self.files.move(snapshot, reviewed)
+            finally:
+                self.files.remove(directory)
+            raise
+
+    def create(
+        self,
+        owner_id: str,
+        path: Path,
+        manifest: Manifest,
+        base_id: str,
+        snapshot: Snapshot,
+        operation: str,
+        parameters: dict[str, JsonValue],
+        now: datetime,
+    ) -> Version:
+        version = self.next_version(
+            manifest, base_id, len(snapshot.rows), len(snapshot.columns), now
         )
         candidate = self.write_candidate(
             owner_id,
@@ -186,23 +243,28 @@ class DatasetVersions:
             parameters,
         )
         try:
-            self.publish(
-                owner_id,
-                path,
-                manifest.model_copy(
-                    update={
-                        "active_id": version.id,
-                        "versions": [*manifest.versions, version],
-                    }
-                ),
-            )
+            self.advance(owner_id, path, manifest, version)
         except BaseException:
             self.files.remove(candidate)
             raise
         return version
 
 
+class OperationHistory(BaseModel):
+    name: str
+    category: str
+    schema_version: int
+    dataset_id: str
+    input_version_id: str
+    output_version_id: str
+    targets: list[dict[str, JsonValue]]
+    changes: dict[str, JsonValue]
+    warnings: list[str]
+    applied_at: datetime
+
+
 class VersionRecord(BaseModel):
     version: Version
     operation: str
     parameters: dict[str, JsonValue]
+    transformation: OperationHistory | None = None

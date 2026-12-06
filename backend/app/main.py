@@ -10,10 +10,12 @@ from app.api.exploration import router as exploration_router
 from app.api.health import router as health_router
 from app.api.imports import router as import_router
 from app.api.quality import router as quality_router
+from app.api.transformations import router as transformation_router
 from app.exploration.service import DatasetReads
 from app.ingestion.schemas import ErrorDetail, ErrorResponse
 from app.ingestion.store import Clock, isolated_store, utc_now
 from app.ingestion.validation import ImportErrorResponse
+from app.transformations.service import Transformations
 
 
 def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
@@ -28,6 +30,9 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
         with isolated_store(storage, clock) as store:
             application.state.import_store = store
             application.state.dataset_reads = DatasetReads(store)
+            application.state.transformations = Transformations(
+                store, application.state.dataset_reads
+            )
 
             stopping = asyncio.Event()
 
@@ -84,6 +89,7 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
     application.include_router(import_router, prefix="/api/v1")
     application.include_router(exploration_router, prefix="/api/v1")
     application.include_router(quality_router, prefix="/api/v1")
+    application.include_router(transformation_router, prefix="/api/v1")
     return application
 
 

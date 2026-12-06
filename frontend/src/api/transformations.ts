@@ -1,0 +1,61 @@
+import type { DisplayValue, ExplorerColumn } from './exploration'
+import { ImportRequestError, request } from './imports'
+import type { Dataset, Version } from './imports'
+
+export type Target = { dataset_id: string; version_id: string }
+type Parameters = Record<string, unknown>
+export type Operation = {
+  id: string; name: string; category: string; description: string; schema_version: number
+  parameter_schema: Record<string, unknown>; input_requirements: string; preconditions: string[]
+  effects: ('rows' | 'columns' | 'values' | 'ordering' | 'types')[]; warnings: string[]; destructive: boolean
+}
+export type Operations = Target & { operations: Operation[]; columns: ExplorerColumn[] }
+export type Shape = { rows: number; columns: number }
+export type ChangeSummary = {
+  before: Shape; after: Shape; added_rows: number; removed_rows: number; added_columns: number
+  removed_columns: number; renamed_columns: number; modified_cells: number; changed_types: number
+  affected_rows: number; affected_columns: number; row_order_changed: boolean; column_order_changed: boolean
+}
+export type Preview = {
+  dataset_id: string; preview_id: string; base_version: Version; operation: Operation; parameters: Parameters
+  candidate: Shape; changes: ChangeSummary; warnings: string[]; created_at: string; expires_at: string; has_changes: boolean
+  examples: { kind: string; row_id: string | null; column_id: string | null; before: DisplayValue | null; after: DisplayValue | null }[]
+}
+type Applied = { dataset: Dataset; preview_id: string }
+
+const query = (target: Target) => new URLSearchParams(target).toString()
+const post = (body: object): RequestInit => ({
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Refyn-Import': '1' }, body: JSON.stringify(body),
+})
+function check(agrees: boolean) {
+  if (!agrees) throw new ImportRequestError('The active version changed. Reload the workspace.', 409, 'STALE_VERSION')
+}
+
+export async function getOperations(target: Target, signal: AbortSignal) {
+  const data = await request<Operations>(`transformations/operations?${query(target)}`, { signal })
+  check(data.dataset_id === target.dataset_id && data.version_id === target.version_id)
+  return data
+}
+
+export async function getPreview(target: Target, signal: AbortSignal) {
+  const preview = await request<Preview | null>(`transformations/preview?${query(target)}`, { signal })
+  if (preview) check(preview.dataset_id === target.dataset_id && preview.base_version.id === target.version_id)
+  return preview
+}
+
+export async function createPreview(target: Target, operation: string, parameters: Parameters) {
+  const preview = await request<Preview>('transformations/preview', post({ ...target, operation, parameters }))
+  check(preview.dataset_id === target.dataset_id && preview.base_version.id === target.version_id)
+  return preview
+}
+
+export async function applyPreview(target: Target, preview_id: string) {
+  const result = await request<Applied>('transformations/apply', post({ ...target, preview_id }))
+  check(result.preview_id === preview_id && result.dataset.id === target.dataset_id
+    && result.dataset.active_version.parent_version_id === target.version_id)
+  return result
+}
+
+export function discardPreview(target: Target, preview_id: string) {
+  return request<void>('transformations/discard', post({ ...target, preview_id }))
+}
