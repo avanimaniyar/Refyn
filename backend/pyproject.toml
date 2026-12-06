@@ -3,4 +3,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
-target-version = "py315"
+target-version = "py313"

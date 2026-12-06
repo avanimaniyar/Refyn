@@ -127,7 +127,7 @@ def csv_text(raw: bytes, selection: str | None) -> tuple[str, str, list[str]]:
     if stripped.startswith(("[", "{")) and stripped.endswith(("]", "}")):
         try:
             json.loads(stripped)
-        except ValueError, RecursionError:
+        except (ValueError, RecursionError):
             pass
         else:
             raise ImportErrorResponse(

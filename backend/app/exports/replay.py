@@ -3,7 +3,9 @@
 import argparse
 import json
 from hashlib import file_digest, sha256
+from os import fsync, link
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from app.exploration.schemas import ExplorerColumn
 from app.ingestion.parsers import parse
@@ -115,6 +117,25 @@ def replay(source: Path, workflow: dict) -> tuple[Snapshot, list[ExplorerColumn]
     return snapshot, columns
 
 
+def publish_snapshot(snapshot: Snapshot, output: Path) -> None:
+    """Publish a complete file without replacing a competing destination."""
+    temporary = None
+    try:
+        with NamedTemporaryFile(
+            dir=output.parent, prefix=".refyn-replay-", delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            for block in encode_snapshot(snapshot.columns, snapshot.rows):
+                stream.write(block)
+            stream.flush()
+            fsync(stream.fileno())
+        # A same-directory hard link publishes atomically and fails if output exists.
+        link(temporary, output)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Replay the selected Refyn version into lossless tagged JSON Lines."
@@ -127,9 +148,7 @@ def main() -> None:
     )
     try:
         snapshot, _ = replay(args.input, workflow)
-        with args.output.open("xb") as stream:
-            for block in encode_snapshot(snapshot.columns, snapshot.rows):
-                stream.write(block)
+        publish_snapshot(snapshot, args.output)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
     print(

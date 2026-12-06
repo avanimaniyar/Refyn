@@ -1,0 +1,103 @@
+# Refyn testing and local performance
+
+Milestone 13C verifies the application locally with small deterministic fixtures, the existing synthetic samples and bounded two-workspace benchmarks.
+
+## Run the checks
+
+From the repository root in PowerShell, use the existing Python environment or the isolated Windows x64 Python 3.13 environment described below. The application test suites use pytest and FastAPI TestClient for server behavior, and Vitest with Testing Library for the React UI.
+
+```powershell
+$env:TEMP = 'D:\Refyn\runtime\tmp'
+$env:TMP = $env:TEMP
+$env:PIP_CACHE_DIR = 'D:\Refyn\runtime\pip-cache'
+$env:npm_config_cache = 'D:\Refyn\runtime\npm-cache'
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q
+.\backend\.venv\Scripts\python.exe -m ruff check backend scripts/benchmark.py
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+The full backend suite passed 170 tests on each of CPython 3.13.11 and 3.15.2. The frontend suite passed 63 tests across 10 files. Lint and the production build passed. The build emitted the existing lazy Plotly chunk-size warning.
+
+### Acceptance layers
+
+- `backend/tests/test_acceptance.py` runs the full API lifecycle for semicolon-delimited CSV, a selected Excel sheet and JSON containing explicit null. It covers import options and preview, profiling, quality and recommendations, discarded and applied cleaning, rename and sort, Undo and Redo, branch-drop approval, historical inspection and comparison, stale and current Analytics, CSV/XLSX/JSON exports and standalone HTML, branch and restore replay, Undo after restore, and workspace teardown. Replay outputs are compared byte-for-byte against the selected stored versions.
+- The browser script uses Chrome DevTools Protocol, Node's built-in WebSocket and an isolated Chrome profile. It covers keyboard focus, privacy dialog entry and Escape with focus return, sample import and quality, a recommendation link into Clean, disabled incomplete configuration, discard and apply, version refresh in Analytics after Undo and Redo, a real HTML report response, and cancel/confirm of workspace termination. The verified viewports were 1366×768 with Retail sales and 390×844 with Customer records. API acceptance handles the complete Excel and replay scenarios.
+- Existing domain tests cover detailed statistics, scoring, storage codecs and operation schemas. Existing UI tests cover state and retry behavior, including late responses and loading states. Browser acceptance checks rendered controls and state transitions on live servers.
+
+Use an isolated backend and frontend for browser acceptance. In separate terminals from the repository root:
+
+```powershell
+# Backend
+$env:PYTHONPATH = 'D:\Refyn\backend'
+.\backend\.venv\Scripts\python.exe -c "from pathlib import Path; import uvicorn; from app.main import create_app; uvicorn.run(create_app(Path('runtime/milestone-13c/browser-store')), host='127.0.0.1', port=8015)"
+# Frontend
+$env:REFYN_BACKEND_URL = 'http://127.0.0.1:8015'
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5185 --strictPort
+# Verification
+node scripts/browser-acceptance.mjs
+```
+
+The final command prints a success message and writes screenshots and `browser-results.json` in `runtime/milestone-13c`. Set `REFYN_CHROME` to override the Chrome executable, `REFYN_ACCEPTANCE_URL` to select another isolated localhost origin, and `REFYN_ACCEPTANCE_OUTPUT` or `REFYN_CHROME_DEBUG_PORT` when running with a different profile or port.
+
+## Concurrency, failure and limits
+
+- Two independent cookie jars imported concurrently against one real application lifespan. Cross-workspace analytics returned 404. An analytics request and a CSV export held the two shared read slots, and another read returned `429 READ_BUSY`. Ending the analytics owner's workspace while its request was in flight caused that request to return 401 at the final owner check. The other workspace's export returned the original rows and could still profile afterward.
+- Existing regression tests verify duplicate confirmation and apply, conflicting and stale history requests, preview replacement and expiry, operation and manifest publication failure, preservation of original bytes, abandoned branch deletion and delayed deletion during a live writer. Temporary and retired paths remain accounted for until cleanup succeeds.
+- Ingest tests lower limits and verify 413 with `UPLOAD_LIMIT`, `WORKBOOK_LIMIT`, `DATASET_LIMIT` or `SNAPSHOT_LIMIT`. Quota tests cover `SESSION_STORAGE_LIMIT`, `APP_STORAGE_LIMIT`, `VERSION_LIMIT`, `SESSION_LIMIT` and `PREVIEW_LIMIT`, with accounting and retained-state assertions. Export tests cover bounded buffers and workbook size; these avoid allocating a production-size oversized artifact.
+- Replay verifies the source, reconstructed V01, selected result and logical schema before writing output. It flushes and syncs a temporary file beside the destination, then atomically creates the destination via a hard link. The destination cannot replace an existing file. Regression tests cover a failure after writing partial bytes, link failure, temporary-file cleanup, existing destination preservation and retry. The filesystem must support hard links, such as NTFS or a typical Linux filesystem. The implementation does not guarantee cleanup after a forced process kill or full crash durability.
+
+## Python compatibility
+
+CPython 3.13.11 x64 was provisioned from the official `python` NuGet package at version 3.13.11 under `runtime/milestone-13c/python313`. The original 3.15 environment was kept. A fresh venv installed the existing development pins using wheels only, and `pip check` passed. One parser exception clause needed parentheses for 3.13 syntax. Ruff now targets 3.13 to guard the source baseline. The live 3.13 server passed the health check and browser verification. The complete backend suite exercised ingestion, statistics, exports and generated replay subprocesses on both runtimes. A 3.15-generated CSV branch bundle also ran under 3.13 and produced the same SHA-256 and bytes as the 3.15 output.
+
+```powershell
+$root = 'D:\Refyn\runtime\milestone-13c'
+New-Item -ItemType Directory -Force $root | Out-Null
+$uri = 'https://api.nuget.org/v3-flatcontainer/python/3.13.11/python.3.13.11.nupkg'
+Invoke-WebRequest $uri -OutFile "$root\python-3.13.11.zip"
+Expand-Archive "$root\python-3.13.11.zip" -DestinationPath "$root\python313"
+& "$root\python313\tools\python.exe" -m venv "$root\venv313"
+& "$root\venv313\Scripts\python.exe" -m pip install --only-binary=:all: -r backend/requirements-dev.txt
+& "$root\venv313\Scripts\python.exe" -m pip check
+& "$root\venv313\Scripts\python.exe" -m pytest backend/tests -q
+```
+
+The Windows x64 result supports Python 3.13 as the preferred candidate for a production runtime. Linux host execution, 3.14 execution and clean install against a production lock remain open. Use the current patched 3.13 release when validating the intended host.
+
+## Performance and storage lock
+
+`scripts/benchmark.py` uses the actual ASGI app in one Python process, with local filesystem storage and distinct workspaces. It generates deterministic CSV with a categorical region and seven integer columns. Each run creates a new store and imports the same fixture into both workspaces. Cold and cached profile/quality requests are timed separately. The benchmark then times cleaning preview/apply, filter and sort previews, correlation, bounded scatter, dataset exports and the HTML report. The mixed batch starts correlation, a CSV export and a reviewed rename apply together. Timings include ASGI routing and serialization, while local TestClient omits HTTP sockets and transport backpressure. The test-only lock wrapper measures outer acquisitions, excluding counted reentrant acquisitions. Peak process memory is Windows peak working set, sampled after the run and cumulative within a benchmark process. Accounted storage excludes the OS, interpreter, npm assets and unrelated local files.
+
+```powershell
+$env:PYTHONPATH = 'D:\Refyn\backend'
+$py = '.\runtime\milestone-13c\venv313\Scripts\python.exe'
+& $py scripts/benchmark.py --rows 10000 --runs 3 --output runtime/milestone-13c/benchmark-10000.json
+& $py scripts/benchmark.py --rows 40000 --runs 1 --output runtime/milestone-13c/benchmark-40000.json
+```
+
+Windows 11, Intel Core i3-1125G4 with 8 logical CPUs, CPython 3.13.11. The time columns show the median of three runs at 10,000 rows and the single recorded run at 40,000 rows. Times are in milliseconds.
+
+| Operation | 10,000 × 8, 3 runs | 40,000 × 8, 1 run |
+| --- | ---: | ---: |
+| Import preview / confirm, first workspace | 893 / 8.5 | 1,636 / 6.3 |
+| Profile, cold / cached | 553 / 3.8 | 1,501 / 3.4 |
+| Quality, cold / cached | 441 / 3.6 | 1,494 / 3.4 |
+| Cleaning preview / apply | 356 / 23 | 1,194 / 25 |
+| Filter / sort preview | 320 / 363 | 887 / 1,148 |
+| Pearson correlation, 7 columns | 370 | 899 |
+| Scatter, 1,000 displayed points | 200 | 533 |
+| CSV / JSON export | 190 / 664 | 561 / 1,413 |
+| XLSX / HTML report | 2,655 / 2,223 | 413 EXPORT_LIMIT / 5,558 |
+| Mixed batch correlation / export / apply | 484 / 468 / 441 | 1,346 / 1,322 / 1,324 |
+
+Peak process working sets were 135.8 MiB and 172.7 MiB. The synthetic CSV inputs were 321,447 bytes and 1,285,690 bytes per workspace. With two workspaces and their committed versions, managed storage was approximately 3.95 MiB and 15.76 MiB before termination, respectively. It returned to zero accounted bytes each time. The only recorded error was expected: `413 EXPORT_LIMIT` for the 40,000-row XLSX export, which exceeds the workbook cell cap. The mixed batch had three successful responses in all four runs.
+
+The three 10,000-row mixed batches had maximum outer lock waits of 134–487 ms and maximum holds of 102–350 ms. The 40,000-row batch had a 1,075 ms maximum wait and a 763 ms maximum hold. In isolation on the larger fixture, correlation and scatter held the lock for a maximum of 362 ms and 332 ms, respectively. This demonstrates a delay for otherwise independent workspace work. Snapshot reads and retired-file cleanup currently rely on the same lock, and a version-level reader lifetime mechanism would need its own design and tests. No locking change was made in this phase.
+
+## Public demonstration prerequisites
+
+Use one worker and one process with private writable ephemeral storage. For a small starting trial, budget 1 GiB RAM, at least one vCPU and 1 GiB of free temporary disk. Start with two concurrent workspaces and roughly 10,000 rows and 100,000 cells per dataset until the intended host is measured. Start with the current two read slots and one profiling slot, reduce public admission and input limits to a measured fixture envelope, and keep rate, connection and upload time limits at the ingress. Budget separate space for managed storage, transient files and the application. Serve the frontend and API on one HTTPS origin, require Secure cookies, and configure logs and health checks for the selected host. Measure real requests, cold starts, simultaneous users, slow downloads and disk headroom on that host before selecting a tier or publishing. The benchmark is a local observation, not a capacity guarantee.
+
+Regression logs, benchmark JSON, browser screenshots and results are in `runtime/milestone-13c`. Synthetic inputs, the local interpreter and all outputs stay outside Git.

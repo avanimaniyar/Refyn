@@ -50,7 +50,8 @@ Extract the entire archive. In its directory, using Python 3.15, run:
     python replay.py INPUT_FILE OUTPUT.jsonl
 
 Use the exact original source file. The script verifies SHA-256 fingerprints
-for the input and both reconstructed snapshots. It refuses to overwrite a file.
+for the input and both reconstructed snapshots. Output must be on a filesystem
+that supports hard links (for example NTFS). It refuses to overwrite a file.
 The output is Refyn tagged JSON Lines with exact values, row and column IDs,
 and committed ordering. The selected logical metadata is in workflow.json.
 Keep this bundle private when operation parameters contain sensitive values.

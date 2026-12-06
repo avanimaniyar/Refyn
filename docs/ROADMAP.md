@@ -30,3 +30,5 @@ Milestone 07 now implements the common registry, preview, comparison and atomic 
 Milestone 11 implements the active-version Analytics workspace, including descriptive summaries, distribution and relationship charts, time aggregation and deterministic insights. Retained-version comparisons are available in History. Export remains Milestone 12.
 
 Milestone 12 delivers retained-version exports, printable HTML reports, lineage JSON and local verified Python replay. Integration, security and performance work beyond this export scope remains in Milestone 13.
+
+Milestone 13C adds automated API and keyboard browser acceptance, verifies Python 3.13 on Windows x64, resolves partial replay publication and measures shared storage-lock contention. See [testing and performance](TESTING.md). Public-host validation and deployment remain pending.

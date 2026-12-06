@@ -82,3 +82,9 @@ From the repository root in PowerShell:
 | Binary-only pip dry runs with `--ignore-installed --only-binary=:all: --python-version` and explicit target platforms | Windows and glibc Linux x86-64 resolved the checked Python 3.13 and 3.14 pins without installing packages |
 
 Changes in this phase are limited to this audit document. No penetration test, fresh browser run, cross-platform execution or deployment load test was performed. Prioritize same-origin demo packaging and ingress limits first, actual clean-host Python/Node/replay verification second, and deployment font delivery and load measurements before making the service public. Keep the accepted product behavior and scoring rules through those checks.
+
+## Milestone 13C follow-up
+
+The replay publication finding is resolved. The replay CLI uses a same-directory temporary file and atomically creates the final name without replacing an existing destination. Write and publication failures and cleanup are covered by regression tests. A hard-link-capable destination filesystem is required.
+
+Windows x64 CPython 3.13.11 now passes the complete backend suite with the existing pins after a parser syntax fix. Benchmarking confirmed measurable waits under the global storage lock. The lock continues to protect file lifetime and cleanup, and the public-host requirements remain open. See [testing and performance](TESTING.md) for the measured results and reproduction commands.
