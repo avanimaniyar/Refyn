@@ -9,7 +9,9 @@ if (new URL(home).hostname !== '127.0.0.1') throw new Error('Use an isolated loc
 const output = resolve(process.env.REFYN_ACCEPTANCE_OUTPUT ?? 'runtime/milestone-13c')
 const port = Number(process.env.REFYN_CHROME_DEBUG_PORT ?? 9356)
 await mkdir(output, { recursive: true })
+const tlsPin = process.env.REFYN_ACCEPTANCE_TLS_PIN
 const chrome = spawn(process.env.REFYN_CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+  ...(tlsPin ? ['--ignore-certificate-errors-spki-list=' + tlsPin] : []),
   '--headless', '--no-first-run', '--disable-gpu', `--remote-debugging-port=${port}`,
   `--user-data-dir=${join(output, 'chrome-profile')}`, 'about:blank',
 ], { stdio: 'ignore', windowsHide: true })
@@ -94,8 +96,30 @@ try {
     await writeFile(join(output, name + '.png'), Buffer.from(data, 'base64'))
   }
 
+  const routesOnly = process.argv.includes('--hosted-routes')
+  if (routesOnly) {
+    const routes = {
+      overview: 'Overview', 'data-explorer': 'Data Explorer', 'data-quality': 'Data Quality',
+      clean: 'Clean', transform: 'Transform', analytics: 'Analytics', history: 'History', export: 'Export',
+    }
+    for (const [slug, title] of Object.entries(routes)) {
+      const url = new URL(`/workspace/${slug}`, home)
+      const rendered = `location.pathname === ${JSON.stringify(url.pathname)}
+        && !!document.querySelector('meta[name="refyn-hosted"]')
+        && document.querySelector('main h1')?.textContent === ${JSON.stringify(title)}
+        && document.body.innerText.includes('No dataset loaded')`
+      await call('Page.navigate', {url: url.href})
+      await waitFor(rendered)
+      await evaluate('window.refynBeforeReload = true')
+      await call('Page.reload', {ignoreCache: true})
+      await waitFor(`!window.refynBeforeReload && (${rendered})`)
+    }
+    console.log('Hosted browser navigation and refresh passed for all eight workspace routes.')
+  }
+
   const results = []
-  for (const [sample, width, height] of [['Retail sales', 1366, 768], ['Customer records', 390, 844]]) {
+  const scenarios = routesOnly ? [] : [['Retail sales', 1366, 768], ['Customer records', 390, 844]]
+  for (const [sample, width, height] of scenarios) {
     await call('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false})
     await call('Network.clearBrowserCookies')
     await call('Page.navigate', {url: home})
@@ -168,8 +192,8 @@ try {
     results.push({sample, viewport: [width, height], active: dataset.active_version.number, report: report.status,
       keyboard: {focusVisible: true, dialogEscape: true, focusRestored: true, termination: confirmation}})
   }
-  await writeFile(join(output, 'browser-results.json'), JSON.stringify(results, null, 2) + '\n')
-  console.log('Browser acceptance passed on desktop and narrow viewports')
+  if (!routesOnly) await writeFile(join(output, 'browser-results.json'), JSON.stringify(results, null, 2) + '\n')
+  if (!routesOnly) console.log('Browser acceptance passed on desktop and narrow viewports')
 } finally {
   socket?.close()
   chrome.kill()

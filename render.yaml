@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: refyn
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: REFYN_PROFILE
+        value: hosted
+      - key: REFYN_STORAGE_ROOT
+        value: /tmp/refyn/workspaces

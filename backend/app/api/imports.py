@@ -24,6 +24,7 @@ from app.ingestion.schemas import (
 )
 from app.ingestion.store import ImportStore
 from app.ingestion.validation import ImportErrorResponse
+from app.profile import hosted
 
 router = APIRouter(
     responses={
@@ -165,7 +166,11 @@ def json_request(model: type[BaseModel]) -> dict:
 
 
 def secure_cookie(request: Request) -> bool:
-    return request.url.scheme == "https" or os.environ.get("REFYN_SECURE_COOKIE") == "1"
+    return (
+        hosted()
+        or request.url.scheme == "https"
+        or os.environ.get("REFYN_SECURE_COOKIE") == "1"
+    )
 
 
 @router.post("/sessions", response_model=ActiveDataset)

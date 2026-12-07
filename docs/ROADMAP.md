@@ -34,3 +34,5 @@ Milestone 12 delivers retained-version exports, printable HTML reports, lineage 
 Milestone 13C adds automated API and keyboard browser acceptance, verifies Python 3.13 on Windows x64, resolves partial replay publication and measures shared storage-lock contention. See [testing and performance](TESTING.md). Public-host validation and deployment remain pending.
 
 Milestone 13D pins runtime and test installations, adds Linux GitHub Actions checks and verifies clean local Windows setup. The [release checklist](RELEASE_CHECKLIST.md) includes the proposed v1.0.0 summary. The first hosted Linux run and provider-specific deployment validation remain pending.
+
+Milestone 14B prepares a single Render Free Web Service, same-origin Vite and FastAPI routing, and an opt-in hosted profile with bounded admission and temporary storage. Container memory validation and Render Dashboard and edge checks are release gates. [Deployment guide](DEPLOYMENT.md)

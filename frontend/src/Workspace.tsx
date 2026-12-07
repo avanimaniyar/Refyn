@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
+import { HostedNotice, hostedLimits } from './HostedNotice'
 import { Header } from './Header'
 import { ExportWorkspace } from './ExportWorkspace'
 import { HistoryNavigation } from './HistoryNavigation'
@@ -61,7 +62,7 @@ function useWorkspaceSession() {
 
   useEffect(() => {
     refresh()
-    const timer = window.setInterval(refresh, 30_000)
+    const timer = hostedLimits() ? undefined : window.setInterval(refresh, 30_000)
     window.addEventListener('focus', refresh)
     return () => {
       window.clearInterval(timer)
@@ -142,6 +143,7 @@ function subscribeToViewport(onChange: () => void) {
 const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
 
 export function Workspace() {
+  const limits = hostedLimits()
   const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const mutating = useRef(false)
@@ -210,6 +212,7 @@ export function Workspace() {
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
+          {limits && <HostedNotice limits={limits} />}
           <Outlet context={{ state: datasetState, refresh, adoptVersion, gate }} />
         </main>
       </div>

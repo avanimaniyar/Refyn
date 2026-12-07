@@ -138,3 +138,20 @@ test.each([
   renderApp()
   expect(await screen.findByText(/Connection unavailable/)).toBeTruthy()
 })
+
+test('shows configured hosted caps and rejects a file above the upload limit', async () => {
+  const config = document.createElement('meta')
+  config.name = 'refyn-hosted'
+  config.content = JSON.stringify({ upload: 4, rows: 25000, columns: 50, cells: 500000 })
+  document.head.append(config)
+  try {
+    renderApp()
+    expect(screen.getByText(/Hosted demo. Upload up to 4 B/).textContent).toContain('Export your results')
+    const input = screen.getByLabelText('Choose a dataset file')
+    fireEvent.change(input, { target: { files: [new File(['abcde'], 'large.csv')] } })
+    expect(screen.getByText('Choose a file up to 4 B.')).toBeTruthy()
+    await screen.findByText('Workspace connected')
+  } finally {
+    config.remove()
+  }
+})

@@ -17,6 +17,7 @@ from .serializers import BoundedBuffer
 
 APP = Path(__file__).resolve().parents[1]
 MODULES = (
+    "profile.py",
     "ingestion/parsers.py",
     "ingestion/schemas.py",
     "ingestion/inference.py",

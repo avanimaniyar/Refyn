@@ -12,13 +12,13 @@ from app.exploration.schemas import Identity
 from app.exports.bundle import history_records, make_bundle, unsupported, workflow
 from app.exports.report import report
 from app.exports.serializers import (
-    MAX_BYTES,
-    MAX_XLSX_CELLS,
     BoundedBuffer,
     DataFormat,
     Delimiter,
     csv_artifact,
     json_records,
+    max_export_bytes,
+    max_xlsx_cells,
     xlsx_artifact,
 )
 from app.ingestion.schemas import Dataset, Version
@@ -63,8 +63,8 @@ class Capabilities(BaseModel):
     warnings: dict[str, list[str]]
     replay_unsupported: list[str]
     xlsx_available: bool
-    max_artifact_bytes: int = MAX_BYTES
-    max_xlsx_cells: int = MAX_XLSX_CELLS
+    max_artifact_bytes: int
+    max_xlsx_cells: int
 
 
 def download(
@@ -77,12 +77,12 @@ def download(
         or "dataset"
     )
     filename = f"refyn-{stem}-{dataset.active_version.number}{label}.{extension}"
-    if len(payload) > MAX_BYTES:
+    if len(payload) > max_export_bytes():
         raise ImportErrorResponse(
             413,
             "EXPORT_LIMIT",
             "The artifact exceeds the download size limit.",
-            max_bytes=MAX_BYTES,
+            max_bytes=max_export_bytes(),
         )
     return Response(
         payload,
@@ -129,8 +129,10 @@ def capabilities(
         quality_score=score,
         warnings=WARNINGS,
         replay_unsupported=unsupported_operations,
+        max_artifact_bytes=max_export_bytes(),
+        max_xlsx_cells=max_xlsx_cells(),
         xlsx_available=(selected.row_count + 1) * selected.column_count
-        <= MAX_XLSX_CELLS,
+        <= max_xlsx_cells(),
     )
 
 
@@ -159,13 +161,13 @@ def data(
         )
     if (
         format == "xlsx"
-        and (selected.row_count + 1) * selected.column_count > MAX_XLSX_CELLS
+        and (selected.row_count + 1) * selected.column_count > max_xlsx_cells()
     ):
         raise ImportErrorResponse(
             413,
             "EXPORT_LIMIT",
             "This workbook exceeds the cell limit. Choose CSV or JSON.",
-            max_cells=MAX_XLSX_CELLS,
+            max_cells=max_xlsx_cells(),
         )
     with service.expensive():
         snapshot = service.store.read_version(token, dataset_id, selected.id)

@@ -17,24 +17,32 @@ from openpyxl.worksheet._writer import WorksheetWriter
 from openpyxl.writer.excel import ExcelWriter
 
 from app.ingestion.parsers import MISSING_FIELD
-from app.ingestion.validation import ImportErrorResponse
+from app.ingestion.validation import ImportErrorResponse, limit_from_env
 from app.storage.snapshots import Snapshot
 
 DataFormat = Literal["csv", "xlsx", "json"]
 Delimiter = Literal[",", ";", "\t"]
-MAX_BYTES = 32 * 1024**2
-MAX_XLSX_CELLS = 200_000
+
+
+def max_export_bytes() -> int:
+    return limit_from_env("MAX_EXPORT_BYTES", 32 * 1024**2)
+
+
+def max_xlsx_cells() -> int:
+    return limit_from_env("MAX_EXPORT_XLSX_CELLS", 200_000)
+
+
 XLSX_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
 class BoundedBuffer(BytesIO):
     def write(self, data: bytes) -> int:
-        if self.tell() + len(data) > MAX_BYTES:
+        if self.tell() + len(data) > max_export_bytes():
             raise ImportErrorResponse(
                 413,
                 "EXPORT_LIMIT",
                 "The artifact exceeds the download size limit.",
-                max_bytes=MAX_BYTES,
+                max_bytes=max_export_bytes(),
             )
         return super().write(data)
 
@@ -180,12 +188,12 @@ class MemoryWorkbookWriter(ExcelWriter):
 
 
 def xlsx_artifact(snapshot: Snapshot, title: str, version: str) -> bytes:
-    if (len(snapshot.rows) + 1) * len(snapshot.columns) > MAX_XLSX_CELLS:
+    if (len(snapshot.rows) + 1) * len(snapshot.columns) > max_xlsx_cells():
         raise ImportErrorResponse(
             413,
             "EXPORT_LIMIT",
             "This workbook exceeds the cell limit. Choose CSV or JSON.",
-            max_cells=MAX_XLSX_CELLS,
+            max_cells=max_xlsx_cells(),
         )
     workbook = Workbook()
     try:

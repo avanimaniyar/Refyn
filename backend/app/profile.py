@@ -1,0 +1,24 @@
+import os
+
+HOSTED_DEFAULTS = {
+    "MAX_UPLOAD_BYTES": 5 * 1024**2,
+    "MAX_ROWS": 25_000,
+    "MAX_COLUMNS": 50,
+    "MAX_CELLS": 500_000,
+    "MAX_XLSX_BYTES": 8 * 1024**2,
+    "MAX_SNAPSHOT_BYTES": 12 * 1024**2,
+    "MAX_IMPORT_CLIENTS": 2,
+    "MAX_SESSION_BYTES": 64 * 1024**2,
+    "MAX_RUNTIME_BYTES": 128 * 1024**2,
+    "MAX_VERSIONS": 10,
+    "MAX_PENDING_PREVIEWS": 2,
+    "SESSION_IDLE_SECONDS": 900,
+    "SESSION_ABSOLUTE_SECONDS": 7200,
+    "CLEANUP_INTERVAL_SECONDS": 60,
+    "MAX_EXPORT_BYTES": 16 * 1024**2,
+    "MAX_EXPORT_XLSX_CELLS": 100_000,
+}
+
+
+def hosted() -> bool:
+    return os.environ.get("REFYN_PROFILE") == "hosted"

@@ -190,3 +190,9 @@ Replay packages only a fixed set of Refyn helper modules and serialized workflow
 ## Milestone 13D release configuration
 
 The runtime install uses `backend/requirements.txt`, and the development lock includes it. Replay exports a pinned subset with parser and transformation dependencies. The optional `REFYN_STORAGE_ROOT` selects a private runtime directory, `REFYN_TRUSTED_HOSTS` enforces a host allowlist, and `REFYN_HIDE_API_DOCS=1` disables the schema and interactive docs routes. The release configuration relies on one worker and host-level HTTPS, same-origin routing and ingress controls. [Release checklist](RELEASE_CHECKLIST.md)
+
+## Milestone 14B Render Free preparation
+
+The multi-stage image builds the Vite frontend with Node.js 26.14.0 and runs only Python 3.13, the pinned runtime dependencies and built assets under a non-root UID. One Uvicorn worker listens on Render's port. FastAPI serves the SPA entry for known workspace routes and serves only the build's asset and font directories as static files. API errors retain their normal status and format.
+
+The hosted profile narrows existing quotas and adds bounded API admission, one slot for dataset and transformation work, streaming upload limits and process-wide attempt budgets. Render handles public HTTPS. The worker ignores forwarding headers, validates the public Host and issues Secure session cookies. The runtime directory and lock remain separate from web assets. [Deployment guide](DEPLOYMENT.md)

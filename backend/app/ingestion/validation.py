@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import cast
 
+from app.profile import HOSTED_DEFAULTS, hosted
+
 from .schemas import FileFormat
 
 
@@ -15,6 +17,8 @@ class ImportErrorResponse(Exception):
 
 
 def limit_from_env(name: str, default: int) -> int:
+    if hosted():
+        default = HOSTED_DEFAULTS.get(name, default)
     value = int(os.environ.get(f"REFYN_{name}", default))
     if value < 1:
         raise ValueError(f"REFYN_{name} must be positive")

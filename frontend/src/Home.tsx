@@ -2,8 +2,9 @@ import { Building2, FileUp, LockKeyhole, ShoppingBag, Users } from 'lucide-react
 import { useId, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import type { FileFormat, ImportSource } from './api/imports'
-import { ImportWorkflow } from './ImportWorkflow'
+import { formatFileSize, ImportWorkflow } from './ImportWorkflow'
 import { ConnectionStatus } from './ConnectionStatus'
+import { HostedNotice, hostedLimits } from './HostedNotice'
 import { Header } from './Header'
 import { Button, Dialog } from './ui/controls'
 
@@ -38,6 +39,11 @@ function FileDropZone({ disabled, onSelect, browseRef }: {
     }
     if (!file.size) {
       setMessage('This file is empty.')
+      return
+    }
+    const limits = hostedLimits()
+    if (limits && file.size > limits.upload) {
+      setMessage(`Choose a file up to ${formatFileSize(limits.upload)}.`)
       return
     }
     setMessage('')
@@ -85,6 +91,7 @@ function FileDropZone({ disabled, onSelect, browseRef }: {
 }
 
 export function Home() {
+  const limits = hostedLimits()
   const [source, setSource] = useState<ImportSource>()
   const browse = useRef<HTMLButtonElement>(null)
   const sampleButtons = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -106,11 +113,14 @@ export function Home() {
           <h1 id="home-heading">Clarity begins with data.</h1>
           <p>Import, understand and prepare your datasets with confidence.</p>
         </section>
+        {limits && <HostedNotice limits={limits} />}
         <FileDropZone disabled={!!source} browseRef={browse} onSelect={setSource} />
         {source && <ImportWorkflow source={source} onClose={closeImport} />}
         <div className="privacy">
           <LockKeyhole size={15} aria-hidden="true" />
-          <Dialog title="Temporary workspace" description="Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. By default, unconfirmed previews expire after 15 minutes. Workspaces and their datasets expire after 2 hours of inactivity or 24 hours total. You can end a workspace early from the sidebar."
+          <Dialog title="Temporary workspace" description={limits
+            ? 'Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. A restart or inactivity can erase your workspace. You can end it early from the sidebar.'
+            : 'Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. By default, unconfirmed previews expire after 15 minutes. Workspaces and their datasets expire after 2 hours of inactivity or 24 hours total. You can end a workspace early from the sidebar.'}
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
           />
           <span>Files are sent to Refyn for temporary processing.</span>

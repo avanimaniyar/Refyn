@@ -155,7 +155,7 @@ def test_serializers_fidelity_and_safety(monkeypatch):
     assert value["decimal"] == Decimal("1.234567890123456789")
     assert value["integer"] == -999999999999999999
     assert json.loads(serializers.json_value(float("nan"))) == "nan"
-    monkeypatch.setattr(serializers, "MAX_BYTES", 10)
+    monkeypatch.setenv("REFYN_MAX_EXPORT_BYTES", "10")
     with pytest.raises(ImportErrorResponse, match="size limit"):
         serializers.csv_artifact(base, ",", True, False)
     with pytest.raises(ImportErrorResponse, match="size limit"):

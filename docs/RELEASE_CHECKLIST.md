@@ -1,6 +1,6 @@
 # Refyn v1.0.0 release checklist
 
-Candidate only. Hosting selection, public rollout, Git tagging and release publication remain pending.
+Candidate only. Render Free is selected for the hosted demo. Public rollout, Git tagging and release publication remain pending.
 
 ## Clean installation and runtimes
 
@@ -11,14 +11,12 @@ Candidate only. Hosting selection, public rollout, Git tagging and release publi
 
 ## Production trial configuration
 
-Start with **one vCPU, 1 GiB RAM, 1 GiB of writable temporary disk, one ASGI worker, one replica and two concurrent workspaces**. Validate these starting requirements on the chosen host.
+Use the single Render Free Docker Web Service defined in [render.yaml](../render.yaml). [Deployment guide](DEPLOYMENT.md)
 
-1. Serve `frontend/dist` at the root of the HTTPS origin. Route `/api/v1` and its descendants to Uvicorn before the SPA fallback. Serve existing asset paths directly and return 404 for missing assets. Block the docs and schema paths at ingress before applying the SPA fallback. Frontend navigation routes fall back to `index.html`, including a direct visit to `/workspace/analytics`. Unknown API routes return API errors.
-2. Apply [backend/.env.example](../backend/.env.example) through the service manager. Set `REFYN_STORAGE_ROOT` to a private, dedicated, writable local directory. Use `REFYN_SECURE_COOKIE=1`, replace `REFYN_TRUSTED_HOSTS` with the actual public and health-check hosts and keep `REFYN_HIDE_API_DOCS=1` for Swagger, ReDoc and OpenAPI. The app reads its process environment.
-3. From `backend`, run one worker without reload. For a local reverse proxy, use `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log`. If the proxy is separate, bind a private interface and trust only the actual proxy address or network. Prevent direct public access to Uvicorn. On ingress, preserve the public Host header, replace untrusted forwarding headers and enforce HTTPS.
-4. Rate-limit new sessions and import previews at ingress. Bound concurrent requests, slow downloads, upload bodies and header/body read time. Allow a small multipart envelope over the file cap. The example uses 5 MiB uploads and 10,000 rows and 100,000 cells per dataset. Two parsing slots, two shared read slots and one profiling slot bound backend work. Export artifacts are capped at 32 MiB and XLSX exports allow 200,000 cells including headers. Check controlled 413 and 429 responses using bounded synthetic trials.
-5. The example uses a 20-minute idle timeout, two-hour absolute timeout, 15-minute preview expiry and one-minute sweeps. Keep the private runtime directory off backups and out of static paths. Monitor managed storage and free disk separately from process memory.
-6. Check `GET /api/v1/health` through ingress with an allowed Host. It returns 200 with `{"status":"ok"}`. Verify disk readiness and same-origin behavior separately with a sample import. Log route, status, duration and counts. Exclude request bodies, cookies, user filenames, query strings and candidate values. Review privacy and redaction on the selected provider. Existing API validation and storage errors use bounded public messages.
+- [ ] Run the manual GitHub Actions container verification against the release revision. Review the memory readings, synthetic acceptance results and clean shutdown. [Container gate](DEPLOYMENT.md#container-gate-on-github-actions)
+- [ ] Confirm Free compute, the standard build pipeline, billing settings and included allowances in the Dashboard. Confirm the service health check, public HTTPS hostname, trusted Host and temporary storage.
+- [ ] Verify observed 413, 429 and server admission behavior. Confirm proxy timeouts and connection limits during a controlled trial with synthetic inputs.
+- [ ] Confirm the container image contains only the intended application, build and licensed-to-distribute font files. Check that the runtime UID can write its dedicated storage root.
 
 ## Security, privacy and font checks
 
@@ -37,7 +35,7 @@ Start with **one vCPU, 1 GiB RAM, 1 GiB of writable temporary disk, one ASGI wor
 
 ## Known limitations
 
-The application uses a single worker and ephemeral sessions. Larger reads can cause storage-lock contention. Local benchmarks establish neither provider capacity nor Linux execution. The lazy Plotly build warning remains. Host-specific TLS, routing, rate and connection limits, logging, cold starts, resource usage and clean Linux execution require verification before public launch.
+The application uses a single worker and ephemeral sessions. Larger reads can cause storage-lock contention. Local benchmarks establish neither provider capacity nor Linux execution. The lazy Plotly build warning remains. Verify Render TLS, edge behavior, platform logs, cold starts, and container resource usage before public launch.
 
 ## Proposed v1.0.0 release summary
 

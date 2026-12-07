@@ -17,9 +17,12 @@ from app.api.imports import router as import_router
 from app.api.quality import router as quality_router
 from app.api.transformations import router as transformation_router
 from app.exploration.service import DatasetReads
+from app.frontend import serve_frontend
 from app.ingestion.schemas import ErrorDetail, ErrorResponse
 from app.ingestion.store import Clock, isolated_store, utc_now
 from app.ingestion.validation import ImportErrorResponse
+from app.ingress import HostedIngress
+from app.profile import hosted
 from app.transformations.service import Transformations
 
 
@@ -34,12 +37,21 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
             else Path(__file__).resolve().parents[2] / "runtime" / "ingestion"
         )
     )
-    hide_docs = os.environ.get("REFYN_HIDE_API_DOCS") == "1"
+    hide_docs = hosted() or os.environ.get("REFYN_HIDE_API_DOCS") == "1"
     hosts = [
         host.strip()
         for host in os.environ.get("REFYN_TRUSTED_HOSTS", "").split(",")
         if host.strip()
     ]
+
+    frontend_dist = os.environ.get("REFYN_FRONTEND_DIST")
+    if hosted():
+        if hostname := os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+            hosts.append(hostname)
+        if not hosts or any("*" in host for host in hosts):
+            raise ValueError("Hosted Refyn requires explicit trusted hostnames")
+        if not frontend_dist:
+            raise ValueError("Hosted Refyn requires REFYN_FRONTEND_DIST")
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -72,10 +84,13 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
         title="Refyn",
         version="0.1.0",
         lifespan=lifespan,
+        redirect_slashes=not hosted(),
         docs_url=None if hide_docs else "/docs",
         redoc_url=None if hide_docs else "/redoc",
         openapi_url=None if hide_docs else "/openapi.json",
     )
+    if hosted():
+        application.add_middleware(HostedIngress)
     if hosts:
         application.add_middleware(
             TrustedHostMiddleware, allowed_hosts=hosts, www_redirect=False
@@ -120,6 +135,8 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
     application.include_router(analytics_router, prefix="/api/v1")
     application.include_router(exports_router, prefix="/api/v1")
     application.include_router(transformation_router, prefix="/api/v1")
+    if frontend_dist:
+        serve_frontend(application, Path(frontend_dist))
     return application
 
 
