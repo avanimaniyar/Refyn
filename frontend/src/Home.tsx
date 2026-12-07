@@ -4,7 +4,7 @@ import type { Ref } from 'react'
 import type { FileFormat, ImportSource } from './api/imports'
 import { formatFileSize, ImportWorkflow } from './ImportWorkflow'
 import { ConnectionStatus } from './ConnectionStatus'
-import { HostedNotice, hostedLimits } from './HostedNotice'
+import { hostedLimits, exportReminder } from './HostedNotice'
 import { Header } from './Header'
 import { Button, Dialog } from './ui/controls'
 
@@ -14,7 +14,8 @@ const samples = [
   { format: 'csv', id: 'housing-prices', name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
 ] as const
 
-function FileDropZone({ disabled, onSelect, browseRef }: {
+function FileDropZone({ disabled, onSelect, browseRef, uploadLimit }: {
+  uploadLimit?: number
   disabled: boolean
   onSelect: (source: ImportSource) => void
   browseRef: Ref<HTMLButtonElement>
@@ -22,6 +23,7 @@ function FileDropZone({ disabled, onSelect, browseRef }: {
   const input = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
   const feedbackId = useId()
+  const formatsId = useId()
   const [dragging, setDragging] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -41,9 +43,8 @@ function FileDropZone({ disabled, onSelect, browseRef }: {
       setMessage('This file is empty.')
       return
     }
-    const limits = hostedLimits()
-    if (limits && file.size > limits.upload) {
-      setMessage(`Choose a file up to ${formatFileSize(limits.upload)}.`)
+    if (uploadLimit !== undefined && file.size > uploadLimit) {
+      setMessage(`Choose a file up to ${formatFileSize(uploadLimit)}.`)
       return
     }
     setMessage('')
@@ -75,14 +76,14 @@ function FileDropZone({ disabled, onSelect, browseRef }: {
     >
       <div className="drop-icon"><FileUp size={20} aria-hidden="true" /></div>
       <h2 id="drop-heading">Drop your dataset here</h2>
-      <p>CSV, Excel (.xlsx) or JSON</p>
+      <p id={formatsId}>CSV, Excel (.xlsx) or JSON{uploadLimit !== undefined && ` · Up to ${formatFileSize(uploadLimit)}`}</p>
       <input hidden type="file" ref={input} aria-label="Choose a dataset file" accept=".csv,.xlsx,.json"
         onChange={event => {
           select(event.currentTarget.files)
           event.currentTarget.value = ''
         }}
       />
-      <Button ref={browseRef} disabled={disabled} aria-describedby={message ? feedbackId : undefined} onClick={() => input.current?.click()}>
+      <Button ref={browseRef} disabled={disabled} aria-describedby={message ? `${formatsId} ${feedbackId}` : formatsId} onClick={() => input.current?.click()}>
         Browse files
       </Button>
       <p id={feedbackId} className="file-feedback" role="status">{message}</p>
@@ -113,8 +114,7 @@ export function Home() {
           <h1 id="home-heading">Clarity begins with data.</h1>
           <p>Import, understand and prepare your datasets with confidence.</p>
         </section>
-        {limits && <HostedNotice limits={limits} />}
-        <FileDropZone disabled={!!source} browseRef={browse} onSelect={setSource} />
+        <FileDropZone uploadLimit={limits?.upload} disabled={!!source} browseRef={browse} onSelect={setSource} />
         {source && <ImportWorkflow source={source} onClose={closeImport} />}
         <div className="privacy">
           <LockKeyhole size={15} aria-hidden="true" />
@@ -122,8 +122,13 @@ export function Home() {
             ? 'Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. A restart or inactivity can erase your workspace. You can end it early from the sidebar.'
             : 'Refyn sends selected files to its server when you request a preview. Files are processed within Refyn and stored temporarily. By default, unconfirmed previews expire after 15 minutes. Workspaces and their datasets expire after 2 hours of inactivity or 24 hours total. You can end a workspace early from the sidebar.'}
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
-          />
-          <span>Files are sent to Refyn for temporary processing.</span>
+          >
+            {limits && <p>
+              Dataset limits: {formatFileSize(limits.upload)} per file, {limits.rows.toLocaleString()} rows,
+              {' '}{limits.columns.toLocaleString()} columns and {limits.cells.toLocaleString()} cells.
+            </p>}
+          </Dialog>
+          <span>{limits ? exportReminder : 'Files are sent to Refyn for temporary processing.'}</span>
         </div>
         {!source && (
           <section className="samples" aria-labelledby="samples-heading">

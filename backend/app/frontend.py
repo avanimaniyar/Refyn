@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from starlette.staticfiles import StaticFiles
 
 from app.profile import hosted
@@ -50,6 +50,10 @@ def serve_frontend(app: FastAPI, directory: Path) -> None:
             app.add_api_route(
                 path + "/", frontend, methods=["GET", "HEAD"], include_in_schema=False
             )
+
+    @app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+    async def favicon() -> FileResponse:
+        return FileResponse(directory / "favicon.ico", media_type="image/x-icon")
 
     for name in ("assets", "fonts"):
         app.mount(f"/{name}", StaticFiles(directory=directory / name), name=name)

@@ -17,6 +17,7 @@ def hosted_app(tmp_path, monkeypatch):
     dist = tmp_path / "dist"
     for name in ("assets", "fonts"):
         (dist / name).mkdir(parents=True)
+    (dist / "favicon.ico").write_bytes(b"icon fixture")
     (dist / "assets" / "main.js").write_text("export {}", encoding="utf-8")
     (dist / "index.html").write_text(
         '<html><head><script src="/assets/main.js"></script></head><body>Refyn</body></html>',
@@ -66,6 +67,11 @@ def test_production_navigation_and_refresh(browser, route):
 
 def test_static_and_api_errors(browser):
     assert browser.get("/assets/main.js").text == "export {}"
+    icon = browser.get("/favicon.ico")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"] == "image/x-icon"
+    assert icon.content == b"icon fixture"
+    assert browser.head("/favicon.ico").content == b""
     for route in (
         "/assets/missing.js",
         "/fonts/operator/switzer.woff2",

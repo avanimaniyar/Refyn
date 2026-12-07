@@ -12,20 +12,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'General Sans';
-  src: url('/fonts/operator/general-sans.woff2') format('woff2');
-  font-weight: 200 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/operator/switzer.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 @theme {
   --color-refyn-white: #ffffff;
   --color-refyn-stone: #f3f2f1;
@@ -162,8 +148,8 @@ button:not(:disabled) { cursor: pointer; }
 .topbar-nav a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-height); }
 .topbar-nav a:hover, .topbar-nav [aria-current] { color: var(--color-refyn-plum); text-decoration: underline; text-underline-offset: .35em; }
 
-.home { width: min(var(--home-width), calc(100% - 2 * var(--gutter))); margin-inline: auto; padding-block: clamp(1.5rem, 4vw, 2.5rem) var(--space-4); }
-.home-intro { margin-bottom: var(--space-6); }
+.home { width: min(var(--home-width), calc(100% - 2 * var(--gutter))); margin-inline: auto; padding-block: clamp(1.25rem, 3vw, 1.75rem) var(--space-4); }
+.home-intro { margin-bottom: var(--space-4); }
 .home-intro h1 { margin-top: var(--space-2); color: var(--color-refyn-plum); font: 400 var(--home-heading-size)/1 var(--font-serif); letter-spacing: -.025em; }
 .home-intro > p:last-child { margin-top: var(--space-2); color: var(--color-refyn-muted); font-size: var(--text-body); }
 .drop-zone {
@@ -171,8 +157,7 @@ button:not(:disabled) { cursor: pointer; }
   justify-items: center;
   gap: var(--space-2);
   align-content: center;
-  min-height: 12.5rem;
-  padding: var(--space-4);
+  padding: var(--space-3);
   border: 1px dashed var(--color-refyn-muted);
   border-radius: var(--radius);
   background: var(--color-refyn-stone);
@@ -182,9 +167,7 @@ button:not(:disabled) { cursor: pointer; }
 .drop-icon, .empty-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; color: var(--color-refyn-plum); background: var(--color-refyn-selected); border-radius: var(--radius); }
 .drop-zone h2 { font-size: 1rem; }
 .drop-zone p, .privacy { color: var(--color-refyn-muted); font-size: .875rem; }
-.drop-zone .button { margin-top: var(--space-2); }
 .file-feedback { max-width: 100%; overflow-wrap: anywhere; }
-.file-feedback:empty { margin-top: calc(-1 * var(--space-2)); }
 .privacy { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); margin-top: var(--space-2); }
 .privacy-button { padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 3px; }
 .samples { margin-top: var(--space-4); }
@@ -715,7 +698,6 @@ button:not(:disabled) { cursor: pointer; }
 .export-warnings:empty { display: none; }
 
 /* Milestone 13B workspace refinements */
-.drop-zone { min-height: 11.75rem; }
 .file-feedback:empty { display: none; }
 .sample-grid li { align-content: stretch; grid-template-rows: auto 1fr auto; }
 .sample-actions { align-self: end; }
@@ -785,4 +767,4 @@ select.field-control { max-width: 100%; text-overflow: ellipsis; }
   .review-action-bar .button { padding-inline: var(--space-2); }
 }
 
-.hosted-notice { margin-block: var(--space-3); color: var(--color-refyn-espresso); font-size: var(--text-interface); }
+.workspace-page .hosted-notice { margin-block: 0 var(--space-3); color: var(--color-refyn-muted); font-size: .875rem; }

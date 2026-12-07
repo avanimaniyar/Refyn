@@ -1,6 +1,6 @@
 # Refyn hosted demo on Render
 
-Milestone 14B prepares one Render Free Docker Web Service. It serves the React build and FastAPI on one HTTPS origin. Launch requires an approved release revision, the container memory trial and Dashboard checks below.
+Milestone 14B prepares one Render Free Docker Web Service. It serves the React build and FastAPI on one HTTPS origin. A new release requires an approved revision and the verification checks below.
 
 ## What Render documents
 
@@ -32,7 +32,7 @@ The hosted app forces Secure cookies and hides Swagger, ReDoc and OpenAPI. Uvico
 
 ### Hosted limits
 
-Byte values use binary MiB. All row, column, cell and storage limits apply together. The serving process enforces the numbers below. Positive integer environment overrides take effect at restart. The Home and workspace notices read the upload and shape limits from the running service. Export capabilities include the configured artifact limits.
+Byte values use binary MiB. All row, column, cell and storage limits apply together. The serving process enforces the numbers below. Positive integer environment overrides take effect at restart. The upload control and its privacy dialog display limits from the running service. Export capabilities include the configured artifact limits.
 
 | Resource | Hosted default | Override |
 | --- | ---: | --- |
@@ -57,7 +57,7 @@ Source files, snapshots and staged candidates share the temporary storage budget
 - The app admits up to 12 concurrent API requests excluding health (`REFYN_MAX_API_REQUESTS`). Dataset and transformation requests share one work slot (`REFYN_MAX_DATA_REQUESTS`) and wait up to 10 seconds for it. This includes import, analytics and exports. Concurrent data work and queue depth affect response time on 0.1 CPU.
 - Uvicorn sheds work at its connection/task admission threshold of 32 (`REFYN_MAX_CONNECTIONS`), uses a listen backlog of 32 and limits idle HTTP keep-alive to three seconds. The HTTP-only server disables WebSockets. These are application-side admission controls. Render manages public connections, including incomplete headers and socket timeouts, and its actual behavior must be verified. Upload parsing enforces the file limit plus a 16 KiB multipart envelope with a 30-second read deadline. Other API mutation bodies have a 4 KiB limit and the same read deadline.
 - Access logging is disabled. Uvicorn reports unexpected exceptions with a generic message. Review Render logs for startup, restart and memory events. Keep request bodies, query parameters, filenames, operation parameters and credentials out of any additional logs.
-- The public image includes the bundled OFL fonts and notices. General Sans and Switzer use system fallbacks when their operator files are absent. Licensed operators can still provision their copies for their own build. [Font provisioning](DESIGN_SYSTEM.md#operator-provisioned-typography)
+- The public image includes the bundled OFL fonts and notices. Public builds omit the General Sans and Switzer font declarations and use system fallbacks. An operator's own build adds a declaration for each locally provisioned licensed font. [Font provisioning](DESIGN_SYSTEM.md#operator-provisioned-typography)
 
 ## Verify locally
 
@@ -127,4 +127,10 @@ Windows local verification used Python 3.15.2 and Node.js 26.14.0. The backend s
 
 A separate in-process hosted smoke test imported 25,000 synthetic CSV rows across 20 columns, reaching 500,000 cells. Import and confirmation took 4.19 seconds, the analytics summary took 4.02 seconds and CSV export took 1.14 seconds on that run. The source was 1,945,070 bytes and the CSV export was 1,970,071 bytes. These measurements describe the local Windows run.
 
-The GitHub Actions container verification run is pending. Render Dashboard settings and live edge behavior remain separate release checks.
+## Container and live verification results
+
+The GitHub container verification reported a peak cgroup reading of **137,981,952 bytes** (131.59 MiB) under the 512 MiB cap. This was an individual GitHub runner observation, separate from the Windows process measurements and from Render memory usage.
+
+Milestone 14D verified [the live Render service](https://refyn-pr4m.onrender.com/) at the reported deployment revision `b8c9bb8`. HTTP redirected to HTTPS with 301 and the health endpoint returned 200. Chrome opened and refreshed all eight workspace routes. All three synthetic samples and synthetic CSV, XLSX and JSON uploads passed. Live checks covered profiling, quality assessment, cleaning and structural changes, undo/redo, version comparisons, statistics, charts and insights, dataset and HTML report downloads, and replay bundle download. Independent Chrome contexts confirmed ownership isolation. Secure cookies, mutation protection, disabled API documentation, and the 5 MiB, row, column and cell rejections were verified. Test workspaces were ended.
+
+The health request took 469 ms. Individual deep-link navigations took 333–1,114 ms and refreshes took 435–683 ms. Small upload previews took 95–115 ms, profile, quality and analytics reads took 86–97 ms, and dataset, report and replay downloads took 123–278 ms. These are single verification observations with synthetic inputs. No confirmed cold start, restart, Render memory or sustained throttling measurements were recorded. [Testing details](TESTING.md#milestone-14d-live-verification)

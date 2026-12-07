@@ -31,7 +31,7 @@ Transformation reviews keep one sticky in-flow action group above the evidence. 
 
 ### Operator-provisioned typography
 
-The official General Sans and Switzer packages permit self-hosting for the operator's own site under the ITF Free Font License. Public repository redistribution is outside that permission. Refyn's stylesheet requests these fonts on its own origin. Each operator downloads their licensed copies from Fontshare and provisions the files before building. Keep the per-family license notices alongside the unmodified font files in the ignored operator directory. Do not add these files to source control or distribute the build as a public archive containing them. [ITF Free Font License](https://www.fontshare.com/licenses/itf-ffl) · [General Sans](https://www.fontshare.com/fonts/general-sans) · [Switzer](https://www.fontshare.com/fonts/switzer)
+The official General Sans and Switzer packages permit self-hosting for the operator's own site under the ITF Free Font License. Public repository redistribution is outside that permission. Refyn requests provisioned fonts from its own origin. Each operator downloads their licensed copies from Fontshare and provisions the files before building. Keep the per-family license notices alongside the unmodified font files in the ignored operator directory. Do not add these files to source control or distribute the build as a public archive containing them. [ITF Free Font License](https://www.fontshare.com/licenses/itf-ffl) · [General Sans](https://www.fontshare.com/fonts/general-sans) · [Switzer](https://www.fontshare.com/fonts/switzer)
 
 After extracting the official packages, copy the files to these paths relative to the repository root.
 
@@ -42,4 +42,4 @@ After extracting the official packages, copy the files to these paths relative t
 | General Sans `License/FFL.txt` | `frontend/public/fonts/operator/general-sans-license.txt` |
 | Switzer `License/FFL.txt` | `frontend/public/fonts/operator/switzer-license.txt` |
 
-Run `npm run build` from `frontend` after provisioning. Verify both font requests return 200 from the app origin in the browser network panel. A checkout without the operator files uses the configured system fallbacks when the local font paths are unavailable. Instrument Serif and JetBrains Mono use the repository's existing local files.
+Run `npm run build` from `frontend` after provisioning. Verify both font requests return 200 from the app origin in the browser network panel. Vite adds each operator font declaration only when its file is present. A checkout without the operator files uses the configured system fallbacks. Instrument Serif and JetBrains Mono use the repository's existing local files.

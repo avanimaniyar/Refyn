@@ -14,6 +14,7 @@
 !frontend/src/**/*.css
 frontend/src/**/*.test.*
 !frontend/public/
+!frontend/public/favicon.ico
 !frontend/public/fonts/
 !frontend/public/fonts/instrument-serif.woff2
 !frontend/public/fonts/Instrument-Serif-OFL.txt

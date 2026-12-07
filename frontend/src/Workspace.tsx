@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
-import { HostedNotice, hostedLimits } from './HostedNotice'
+import { hostedLimits, exportReminder } from './HostedNotice'
 import { Header } from './Header'
 import { ExportWorkspace } from './ExportWorkspace'
 import { HistoryNavigation } from './HistoryNavigation'
@@ -143,7 +143,6 @@ function subscribeToViewport(onChange: () => void) {
 const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
 
 export function Workspace() {
-  const limits = hostedLimits()
   const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const mutating = useRef(false)
@@ -212,7 +211,6 @@ export function Workspace() {
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
-          {limits && <HostedNotice limits={limits} />}
           <Outlet context={{ state: datasetState, refresh, adoptVersion, gate }} />
         </main>
       </div>
@@ -221,6 +219,7 @@ export function Workspace() {
 }
 
 export function WorkspacePage({ page }: { page: typeof workspacePages[number] }) {
+  const hosted = Boolean(hostedLimits())
   const { Icon, description, name, style } = page
   const { state, refresh, adoptVersion, gate } = useOutletContext<{
     state: DatasetState; refresh: () => void; adoptVersion: (dataset: Dataset, base: string) => void; gate: MutationGate
@@ -235,14 +234,17 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
     <div className={`workspace-page workspace-page--${style}${page.slug === 'data-explorer' && !state.loading && state.dataset ? ' workspace-page--explorer' : ''}`} ref={focusTarget} tabIndex={-1}
       aria-label={name} role="region">
       <PageHeading>{name}</PageHeading>
+      {hosted && !state.loading && state.dataset && <p className="hosted-notice">Temporary workspace. {exportReminder}</p>}
       {state.loading ? <div role="status"><LoadingState>Loading dataset…</LoadingState></div>
         : state.failed ? (
           <EmptyState title="Workspace unavailable" action={<Button onClick={refresh}>Retry workspace</Button>}>
-            <ErrorState>Could not load the active workspace. Check the connection and try again.</ErrorState>
+            <ErrorState>{hosted
+              ? 'Could not reach Refyn. The hosted demo may be waking up. Wait briefly, then retry.'
+              : 'Could not load the active workspace. Check the connection and try again.'}</ErrorState>
           </EmptyState>
         ) : state.status === 'expired' ? (
           <EmptyState title="Workspace expired" action={<Link className="button button--primary" to="/">Start a new import</Link>}>
-            This temporary workspace is unavailable after expiration or a server restart.
+            Temporary data is cleared when a workspace expires or the service restarts. Import your original file or a previous export to continue.
           </EmptyState>
         )
           : state.dataset && page.slug === 'clean' ? (

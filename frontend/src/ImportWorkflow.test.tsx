@@ -153,3 +153,21 @@ test('restores and focuses the sample card when review is canceled', async () =>
   const trigger = await screen.findByRole('button', { name: 'Preview Housing prices' })
   await waitFor(() => expect(document.activeElement).toBe(trigger))
 })
+test.each([
+  ['SESSION_EXPIRED', 401],
+  ['IMPORT_NOT_FOUND', 404],
+])('allows a fresh preview after confirmation fails with %s', async (code, status) => {
+  const mock = setup(path => path.endsWith('/confirm')
+    ? Response.json({ error: { code, message: 'Preview unavailable.' } }, { status })
+    : Response.json(preview))
+  selectFile('records.csv')
+  fireEvent.click(screen.getByRole('button', { name: 'Preview dataset' }))
+  await screen.findByRole('table')
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm import' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Start a fresh preview')
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Confirm import' }).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Preview dataset' }))
+  await screen.findByRole('table')
+  expect(mock.mock.calls.filter(([path]) => path.endsWith('/sessions'))).toHaveLength(2)
+})

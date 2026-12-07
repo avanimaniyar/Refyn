@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  cancelImport, configureImport, confirmImport, stageImport,
+  cancelImport, configureImport, confirmImport, ImportRequestError, stageImport,
 } from './api/imports'
 import type { DatasetSummary, ImportOptions, ImportSource, Preview } from './api/imports'
 import { Button, Checkbox, Input, Select } from './ui/controls'
@@ -167,7 +167,16 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
     try {
       await action()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Import failed. Try again.')
+      if (preview && failure instanceof ImportRequestError
+        && ['SESSION_EXPIRED', 'SESSION_REQUIRED', 'IMPORT_NOT_FOUND'].includes(failure.code ?? '')) {
+        setPreview(undefined)
+        setOptions(current => source.format === 'xlsx' ? { ...current, sheet: null } : current)
+        setDirty(false)
+        setReplace(false)
+        setError('This import preview is no longer available. Start a fresh preview to continue.')
+      } else {
+        setError(failure instanceof Error ? failure.message : 'Import failed. Try again.')
+      }
     } finally {
       setProgress('')
       operation.current = false

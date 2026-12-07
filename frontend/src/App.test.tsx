@@ -146,7 +146,12 @@ test('shows configured hosted caps and rejects a file above the upload limit', a
   document.head.append(config)
   try {
     renderApp()
-    expect(screen.getByText(/Hosted demo. Upload up to 4 B/).textContent).toContain('Export your results')
+    expect(screen.getByRole('region', { name: 'Drop your dataset here' }).textContent).toContain('Up to 4 B')
+    expect(screen.getByText('Export your results before leaving.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Temporary workspace & privacy' }))
+    const dialog = screen.getByRole('dialog', { name: 'Temporary workspace' })
+    expect(dialog.textContent).toContain(`${(25_000).toLocaleString()} rows, 50 columns and ${(500_000).toLocaleString()} cells`)
+    fireEvent.keyDown(dialog, { key: 'Escape' })
     const input = screen.getByLabelText('Choose a dataset file')
     fireEvent.change(input, { target: { files: [new File(['abcde'], 'large.csv')] } })
     expect(screen.getByText('Choose a file up to 4 B.')).toBeTruthy()

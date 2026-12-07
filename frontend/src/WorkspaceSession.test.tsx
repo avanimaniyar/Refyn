@@ -48,6 +48,7 @@ test('shows the server-provided active version and original status on recovery',
 test('looks up an expired session and directs the user to a new import', async () => {
   setup(() => Response.json({ dataset: null, session: null, status: 'expired' }))
   expect(await screen.findByRole('heading', { name: 'Workspace expired' })).toBeTruthy()
+  expect(screen.getByText(/Import your original file or a previous export/)).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Start a new import' }).getAttribute('href')).toBe('/')
   expect(screen.queryByRole('button', { name: 'End workspace' })).toBeNull()
 })
