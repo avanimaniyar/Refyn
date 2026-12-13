@@ -36,6 +36,8 @@ def execute(
     base: Snapshot,
     columns: list[ExplorerColumn],
     limits: Limits,
+    *,
+    reuse: bool = False,
 ) -> Draft:
     operation = operation_for(request.operation)
     raw_parameters = request.parameters
@@ -67,7 +69,12 @@ def execute(
             parameters._version = request.version_id
             parameters._limits = limits
         if operation.fit:
-            parameters = operation.fit(parameters, base, columns)
+            if reuse and request.operation == "derive_column":
+                from .features import reuse_fit
+
+                reuse_fit(parameters)
+            else:
+                parameters = operation.fit(parameters, base, columns)
         result = operation.execute(parameters, base, columns)
     except ImportErrorResponse:
         raise

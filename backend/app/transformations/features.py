@@ -19,6 +19,7 @@ from .registry import column_position
 
 
 class Feature(Preparation):
+    _reused: bool = False
     name: str = Field(min_length=1, max_length=128)
     method: Literal[
         "add",
@@ -254,7 +255,9 @@ def derive(p, base, columns):
     ]
     if m in SCALE | ENCODE:
         warnings.append(
-            "Fit uses this entire version. Split training data first to avoid leakage."
+            "Reusing recorded fitted values. Verify their provenance and leakage risk."
+            if p._reused
+            else "Fit uses this entire version. Split training data first to avoid leakage."
         )
     if p.allow_rounding:
         warnings.append(
@@ -272,6 +275,10 @@ def derive(p, base, columns):
 
     def calculate(v, row):
         if m in ENCODE:
+            if v not in mapping:
+                raise invalid(
+                    "Unseen category. Refit or standardize labels before encoding."
+                )
             k = mapping[v]
             if m == "one_hot":
                 return tuple(int(index == k) for index in range(len(labels)))
@@ -397,3 +404,69 @@ _operation = register(
 FEATURE = replace(
     _operation, fit=fit, info=_operation.info.model_copy(update={"group": "Features"})
 )
+
+
+def reuse_fit(p: Feature) -> None:
+    """Validate imported state without learning from the scoring dataset."""
+    p._reused = True
+    m = p.method
+    state = p.fitted or {}
+    if m not in SCALE | ENCODE:
+        if state:
+            raise invalid("Unexpected fit for this method.")
+        return
+
+    def numeric(key):
+        if not isinstance(key, str) or len(key) > 1200:
+            raise ValueError
+        value = Decimal(key)
+        if not value.is_finite() or abs(value.adjusted()) > 1100:
+            raise ValueError
+        return value
+
+    try:
+        if m in ENCODE:
+            labels, counts = state["labels"], state["counts"]
+            if (
+                not isinstance(labels, list)
+                or not isinstance(counts, list)
+                or not 1 <= len(labels) <= (16 if m == "one_hot" else 100)
+                or len(set(labels)) != len(labels)
+                or len(counts) != len(labels)
+                or any(len(v) > 128 for v in labels)
+                or any(not c.isdecimal() or len(c) > 9 or int(c) < 1 for c in counts)
+                or str(sum(map(int, counts))) != state["total"]
+                or (m == "ordinal" and labels != p.order)
+            ):
+                raise ValueError
+        else:
+            if (
+                not p.allow_rounding
+                or not isinstance(state["valid"], str)
+                or not state["valid"].isdecimal()
+                or not 0 < int(state["valid"]) <= 100000
+            ):
+                raise ValueError
+            if m in {"equal_width", "quantile"}:
+                if not isinstance(state["edges"], list):
+                    raise ValueError
+                edges = [numeric(v) for v in state["edges"]]
+                if len(edges) != p.bins - 1 or edges != sorted(set(edges)):
+                    raise ValueError
+            else:
+                numeric(state["center"])
+                if numeric(state["spread"]) <= 0 or "edges" in state:
+                    raise ValueError
+        allowed = (
+            {"labels", "counts", "total"}
+            if m in ENCODE
+            else {"valid", "edges"}
+            if m in {"equal_width", "quantile"}
+            else {"valid", "center", "spread"}
+        )
+        if set(state) != allowed:
+            raise ValueError
+    except (KeyError, ValueError, TypeError, DecimalException) as exc:
+        raise invalid(
+            "Invalid or missing fitted parameters. Review the method or refit."
+        ) from exc

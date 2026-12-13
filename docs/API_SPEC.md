@@ -244,3 +244,27 @@ Under the existing /api/v1 prefix, the active session and version are required.
 - POST /datasets/{dataset_id}/quality/validate?version_id=...&page=1 accepts a JSON rule up to 32 KiB with X-Refyn-Import set to 1. Example body is `{"schema_version":1,"column":"amount","kind":"range","low":"0"}`. Kinds are required, range, allowed, unique, type, length, pattern, date and compare. Results include the rule, checked, skipped, violations and up to 25 evidence rows per page.
 - POST rows/query accepts highlight=true for active row flags keyed by column ID. Physical and policy gaps take precedence over the first matching single-column finding. Column summaries expose readiness. Quality issues expose priority separately from severity.
 - Transformation registry schema version 1 adds group_impute and derive_column. Example parameters are `{"column_name":"amount","name":"amount_z","method":"standard","allow_rounding":true}`. For a group fill specify groups as column IDs, method, minimum, fallback (leave/global/reject), missing_keys (leave/include/fallback) and an optional indicator name. The operation catalog supplies the complete parameter schemas.
+
+## Refyn Next Batch 4
+
+The following endpoints use the existing /api/v1/transformations prefix and session ownership.
+
+- GET /workflow?dataset_id=...&version_id=... returns a project and unsupported translation reasons. The optional artifact parameter accepts project, script or notebook. Supported code downloads return content. Unsupported translations return 422.
+- POST /compatibility uses the preview envelope with operation pipeline and parameters containing a recipe or project. Send X-Refyn-Import set to 1. The result contains a normalized recipe, errors, warnings, estimated columns, rows_at_most and lineage. Compatibility is read-only. Projects use project_version 1 with recipe and evidence. There is no automatic column guessing.
+- POST /preview with operation pipeline and the normalized recipe builds a candidate after rechecking compatibility. Apply or discard it with the existing version-bound endpoints. A successful pipeline adds one history version. The record includes impact, step evidence, generated columns, fitted parameters and validation counts where available.
+
+Example recipe for a one-column synthetic input
+
+```json
+{
+  "schema_version": 1,
+  "inputs": [{"name":"price","logical_type":"decimal","role":"measure","missing":0}],
+  "bindings": {"price":"amount"},
+  "steps": [
+    {"operation":"rename_column","schema_version":1,"enabled":true,"parameters":{"column_id":"price","new_name":"unit_price"}}
+  ],
+  "rules": [{"column":"unit_price","kind":"range","low":"0"}]
+}
+```
+
+Selectors inside the portable format carry names even when the key is column_id. A step may set fit to reuse or refit. The default is refit. Explicit row references are dataset-bound and must be removed or disabled.

@@ -49,3 +49,9 @@ Analytics includes robust summaries, method-specific relationship matrices, cate
 ## Refyn Next Batch 3
 
 Clean offers Fill by group under Missing values. Category mapping can propose similar labels for individual approval and correction. Transform > Features produces new columns from structured choices. Every change requires a preview and explicit approval. Data Quality includes custom checks that can be downloaded as JSON and run against another active version with matching column names. The structural score is independent of those checks. Explorer's Inspect action brings together the distribution, semantic evidence, readiness by use and links into preparation. No general model-readiness grade is assigned.
+
+## Refyn Next Batch 4
+
+Pipelines starts with the selected dataset's active history. Add or reorder steps, edit settings, disable or remove operations and inspect the downstream lineage. To restore a project, first import the source dataset. Then load the project in Pipelines, review column bindings and assess compatibility. Confirm the preview and review the statistical evidence before applying. The entire pipeline rebuilds from the immutable original and commits as one undoable version. A draft lives only in the current editor. Download an edited recipe before navigating away.
+
+Export offers a recipe, a project containing historical evidence, a readable Python script and a notebook alongside the verified replay bundle, data and quality report. Projects omit source rows. Names, category mappings, fitted labels, rules and replacement parameters can still contain sensitive information.

@@ -1,3 +1,4 @@
+import { WorkflowDownloads } from './Pipelines'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dataset } from './api/imports'
 import { ImportRequestError } from './api/imports'
@@ -133,6 +134,7 @@ export function ExportWorkspace({ dataset, refresh }: { dataset: Dataset; refres
         <Button variant="outline" disabled={!ready || !!busy || !!options?.replay_unsupported.length} onClick={() => void save('replay')}>Download Python replay bundle</Button>
       </section>
     </div>
+    {ready && <WorkflowDownloads key={requested} target={{ dataset_id:id, version_id:requested }} />}
     {busy && <div role="status"><LoadingState>Preparing {labels[busy]}…</LoadingState></div>}
     {error && <ErrorState>{error}</ErrorState>}
     {notice && <p role="status">{notice}</p>}

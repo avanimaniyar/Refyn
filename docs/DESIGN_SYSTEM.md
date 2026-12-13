@@ -55,3 +55,7 @@ Analytics uses seven keyboard-accessible tabs. The method selector changes both 
 ## Batch 3 contextual controls
 
 Inspector links retain the selected column and active version. Cell flags carry visible text for physical gaps, policy exclusions and quality findings. Clean keeps fuzzy suggestions inside category mapping with unchecked choices and editable labels. Features shows only controls for the selected method. Review discloses fitted values separately. Custom validation stays in a disclosure alongside the structural assessment.
+
+## Refyn Next Batch 4
+
+Pipelines uses the existing two-panel workspace. The ordered step list has keyboard-operable move, enable and remove controls. The review panel contains explicit input bindings, drift, lineage and confirmation before candidate generation. The existing approval bar handles commit and discard. Advanced selectors and custom checks can be edited as JSON. Save a JSON draft before reassessing. Code export actions remain disabled when the visible compatibility report lists unsupported steps.

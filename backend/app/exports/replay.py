@@ -79,6 +79,24 @@ def replay(source: Path, workflow: dict) -> tuple[Snapshot, list[ExplorerColumn]
         ):
             snapshot, columns = original, original_columns
             continue
+        if record["operation"] == "pipeline" and metadata["schema_version"] == 1:
+            from app.transformations.pipeline import run
+
+            draft = run(
+                PreviewRequest(
+                    dataset_id=metadata["dataset_id"],
+                    version_id=metadata["input_version_id"],
+                    operation="pipeline",
+                    parameters=record["parameters"],
+                ),
+                snapshot,
+                columns,
+                original,
+                original_columns,
+                limits,
+            )
+            snapshot, columns = draft.execution.snapshot, draft.execution.columns
+            continue
         operation = OPERATIONS.get(record["operation"])
         if operation is None or not operation.info.supports_schema(
             metadata["schema_version"]

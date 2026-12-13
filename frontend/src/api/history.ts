@@ -12,7 +12,7 @@ export type VersionRecord = {
   transformation: {
     name: string; category: string; input_version_id: string; output_version_id: string
     targets: { column_id: string; before_name: string | null; after_name: string | null; logical_type: string | null }[]
-    changes: ChangeSummary; warnings: string[]; summary: Record<string, unknown>; applied_at: string
+    impact?: Preview['impact'] | null; changes: ChangeSummary; warnings: string[]; summary: Record<string, unknown>; applied_at: string
   } | null
 }
 export type VersionMetrics = {

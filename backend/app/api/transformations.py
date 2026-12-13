@@ -113,3 +113,55 @@ async def discard(request: Request, response: Response):
     await run_in_threadpool(
         service(request, response).discard, owner_token(request), body
     )
+
+
+@router.get("/workflow")
+def portable(
+    dataset_id: Identity,
+    version_id: Identity,
+    request: Request,
+    response: Response,
+    artifact: Literal["project", "script", "notebook"] = "project",
+):
+    from app.exports.pandas_code import generate, unsupported_steps
+    from app.exports.recipes import package
+    from app.transformations.pipeline import parse_recipe
+
+    svc = service(request, response)
+    with svc.reads.expensive(profile=True):
+        dataset, project = package(svc, owner_token(request), dataset_id, version_id)
+        recipe = parse_recipe(project)
+        issues = unsupported_steps(dataset, recipe)
+        if artifact == "project":
+            return {"project": project, "unsupported": issues}
+        if issues:
+            raise ImportErrorResponse(
+                422, "CODE_UNSUPPORTED", "Use exact replay for unsupported steps."
+            )
+        return {"content": generate(dataset, recipe, artifact == "notebook")}
+
+
+@router.post("/compatibility")
+async def compatibility(request: Request, response: Response):
+    from app.exploration.service import schema
+    from app.transformations.pipeline import assess, parse_recipe
+
+    require_mutation(request)
+    body = await read_json(request, PreviewRequest, cap=530000)
+    recipe = parse_recipe(body.parameters)
+    if len(recipe.model_dump_json().encode()) > 60000:
+        raise ImportErrorResponse(413, "RECIPE_LIMIT", "Recipe exceeds 60 KB.")
+    svc = service(request, response)
+    token = owner_token(request)
+
+    def check():
+        with svc.reads.expensive(profile=True):
+            data = svc.store.active_metadata(token, body.dataset_id, body.version_id)
+            original, snap, _ = svc.store.read_active(
+                token, body.dataset_id, data.initial_version_id, historical=True
+            )
+            result = assess(recipe, snap, schema(original, snap), svc.store.limits)
+            svc.store.active_metadata(token, body.dataset_id, body.version_id)
+            return {**result, "recipe": recipe}
+
+    return await run_in_threadpool(check)

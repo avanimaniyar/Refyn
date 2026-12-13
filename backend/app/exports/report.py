@@ -136,6 +136,28 @@ def table(
     return f'<div class="table-wrap"><table class="{kind}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+def ledger_text(item: VersionRecord) -> str:
+    meta = item.transformation
+    if not meta:
+        return "Evidence unavailable"
+    lines = [f"{m['metric']} {m['before']} to {m['after']}" for m in meta.impact or []]
+    if not lines:
+        lines.append("Evidence unavailable")
+    for entry in meta.summary.get("Ledger", []):
+        lines.append(
+            f"Step {entry['step']} {entry['operation']}, {entry['affected']} affected rows"
+        )
+        if entry.get("outputs"):
+            lines.append("Outputs " + ", ".join(entry["outputs"]))
+        if entry.get("fit"):
+            lines.append("Fit strategy " + entry["fit"])
+    for check in meta.summary.get("Checks", []):
+        lines.append(
+            f"{check['column']} {check['kind']} violations {check['violations']}"
+        )
+    return " | ".join(lines)
+
+
 def report(
     dataset: Dataset,
     quality: Quality,
@@ -270,7 +292,7 @@ def report(
     )
     operations = (
         table(
-            ("Version", "Operation", "Timestamp", "Changes"),
+            ("Version", "Operation", "Timestamp", "Changes", "Statistical ledger"),
             (
                 (
                     item.version.number,
@@ -285,6 +307,7 @@ def report(
                         )
                         if type(value) is int and value > 0
                     ),
+                    ledger_text(item),
                 )
                 for item in history
             ),

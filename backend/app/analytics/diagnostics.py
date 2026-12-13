@@ -201,8 +201,11 @@ def impact(dataset, base, columns, draft):
                         freq[k] += 1
                         labels[k] = display(v).text
                 counts.append(freq)
-            for k, _ in (counts[0] + counts[1]).most_common(5):
+            for rank, (k, _) in enumerate((counts[0] + counts[1]).most_common(5), 1):
                 add(f"{name} / {labels[k]} (count)", *(c[k] for c in counts))
+                result[-1]["ledger_metric"] = (
+                    f"{name} / combined category rank {rank} (count)"
+                )
     for x, y in combinations(numerical[:3], 2):
         add(
             f"Pearson / {profiles[0][x].column.name} and {profiles[0][y].column.name}",

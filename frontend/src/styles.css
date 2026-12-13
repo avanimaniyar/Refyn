@@ -789,3 +789,10 @@ select.field-control { max-width: 100%; text-overflow: ellipsis; }
 .prep-fields { display: grid; gap: 0.85rem; min-width: 0; max-width: 36rem; }
 .prep-fields textarea { display: block; width: 100%; border: 1px solid currentColor; padding: .5rem; }
 .cell-flag { display: block; color: #864310; background: #fff2d8; padding-inline: .3rem; }
+
+.pipeline-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pipeline fieldset, .pipeline details, .pipeline label { min-width: 0; overflow-wrap: anywhere; }
+.pipeline summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.pipeline textarea, .pipeline pre { width: 100%; font: .82rem/1.5 monospace; padding: .75rem; border: var(--line); overflow: auto; max-height: 24rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pipeline input[type=file] { display: block; width: 100%; padding-block: .5rem; }
+.pipeline .quality-section { border-inline-start: 3px solid var(--color-refyn-plum); }

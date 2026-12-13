@@ -12,6 +12,7 @@ from app.storage.versions import OperationHistory, VersionRecord
 from .candidates import Candidate, write_candidate
 from .catalog import OPERATIONS
 from .engine import execute
+from .pipeline import PIPELINE, run
 from .registry import operation_for
 from .restore import RESTORE, restore
 from .schemas import (
@@ -54,6 +55,18 @@ def check_version(active_id: str, expected_id: str) -> None:
             "STALE_VERSION",
             "The active version changed. Generate a fresh preview.",
         )
+
+
+def recorded(metrics):
+    """Do not persist raw category values from the live statistical preview."""
+    return [
+        {
+            "metric": m.get("ledger_metric", m["metric"]),
+            "before": m["before"],
+            "after": m["after"],
+        }
+        for m in metrics
+    ]
 
 
 def check_idle(owner: Owner) -> None:
@@ -109,7 +122,7 @@ class Transformations:
             owner, _, manifest = self.store.owned_dataset(token, request.dataset_id)
             check_version(manifest.active_id, request.version_id)
             check_idle(owner)
-            if request.operation != RESTORE.id:
+            if request.operation not in (RESTORE.id, PIPELINE.id):
                 operation_for(request.operation)
             self.store.pending_capacity(owner, transformation=True)
             owner.transformation_busy = True
@@ -123,21 +136,34 @@ class Transformations:
                     token, request.dataset_id, request.version_id
                 )
                 columns = schema(dataset, base)
-                if request.operation == RESTORE.id:
+                if request.operation in (RESTORE.id, PIPELINE.id):
                     original, snapshot, _ = self.store.read_active(
                         token,
                         request.dataset_id,
                         dataset.initial_version_id,
                         historical=True,
                     )
-                    draft = restore(
-                        request.parameters,
-                        base,
-                        columns,
-                        snapshot,
-                        schema(original, snapshot),
-                        dataset.initial_version_id,
-                    )
+                    if request.operation == PIPELINE.id:
+                        draft = run(
+                            request,
+                            base,
+                            columns,
+                            snapshot,
+                            schema(original, snapshot),
+                            self.store.limits,
+                            lambda snap, cols, d: recorded(
+                                impact(dataset, snap, cols, d)
+                            ),
+                        )
+                    else:
+                        draft = restore(
+                            request.parameters,
+                            base,
+                            columns,
+                            snapshot,
+                            schema(original, snapshot),
+                            dataset.initial_version_id,
+                        )
                     self.store.limits.shape(len(snapshot.rows), len(snapshot.columns))
                 else:
                     draft = execute(request, base, columns, self.store.limits)
@@ -280,6 +306,7 @@ class Transformations:
                         target.model_dump(mode="json") for target in candidate.targets
                     ],
                     changes=preview.changes.model_dump(mode="json"),
+                    impact=recorded(preview.impact),
                     summary=preview.summary,
                     warnings=preview.warnings,
                     applied_at=now,

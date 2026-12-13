@@ -1,11 +1,12 @@
 import {
   ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
-  PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
+  ListOrdered, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { hostedLimits, exportReminder } from './HostedNotice'
 import { Header } from './Header'
+import { Pipelines } from './Pipelines'
 import { ExportWorkspace } from './ExportWorkspace'
 import { HistoryNavigation } from './HistoryNavigation'
 import { HistoryWorkspace } from './HistoryWorkspace'
@@ -32,6 +33,8 @@ export const workspacePages = [
     description: 'Review data quality issues and preview cleaning operations once a dataset is available.' },
   { slug: 'transform', name: 'Transform', Icon: SlidersHorizontal, style: 'hybrid',
     description: 'Configure and preview changes to rows and columns once a dataset is available.' },
+  { slug: 'pipelines', name: 'Pipelines', Icon: ListOrdered, style: 'hybrid',
+    description: 'Import a dataset to build or restore a workflow.' },
   { slug: 'analytics', name: 'Analytics', Icon: ChartNoAxesCombined, style: 'precision',
     description: 'Statistics and charts will appear here once a dataset is available.' },
   { slug: 'history', name: 'History', Icon: History, style: 'hybrid',
@@ -251,6 +254,8 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
+          ) : state.dataset && page.slug === 'pipelines' ? (
+            <Pipelines key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'export' ? (
             <ExportWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'analytics' ? (

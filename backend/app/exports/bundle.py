@@ -11,6 +11,7 @@ from app.ingestion.store import ImportStore
 from app.ingestion.validation import ImportErrorResponse
 from app.storage.versions import Manifest, VersionRecord
 from app.transformations.catalog import OPERATIONS
+from app.transformations.pipeline import PIPELINE
 from app.transformations.restore import RESTORE
 
 from .serializers import BoundedBuffer
@@ -34,6 +35,8 @@ MODULES = (
     "quality/schemas.py",
     "quality/outliers.py",
     "transformations/catalog.py",
+    "transformations/pipeline.py",
+    "quality/checks.py",
     "transformations/registry.py",
     "transformations/selectors.py",
     "transformations/comparison.py",
@@ -89,7 +92,9 @@ def unsupported(records: list[VersionRecord]) -> list[str]:
     for record in records:
         operation = OPERATIONS.get(record.operation)
         info = (
-            RESTORE
+            PIPELINE
+            if record.operation == PIPELINE.id
+            else RESTORE
             if record.operation == RESTORE.id
             else operation.info
             if operation

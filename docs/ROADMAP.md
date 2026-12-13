@@ -40,3 +40,7 @@ Milestone 14B prepares a single Render Free Web Service, same-origin Vite and Fa
 ## Refyn Next Batch 3
 
 Advanced preparation, contextual quality evidence and reusable JSON checks extend the existing registry. Recipe composition, standalone Pandas generation and notebooks remain outside this batch.
+
+## Refyn Next Batch 4
+
+Portable recipes, original-based pipeline editing, historical impact evidence, project restoration and readable Python and notebook exports are available. Remaining work includes expanding operation-specific Pandas equivalence, richer controls for nested parameters and broader performance measurements.

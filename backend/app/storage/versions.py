@@ -276,6 +276,7 @@ class DatasetVersions:
 
 
 class OperationHistory(BaseModel):
+    impact: list[dict[str, JsonValue]] | None = None
     name: str
     category: str
     schema_version: int

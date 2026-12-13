@@ -91,6 +91,11 @@ function RecordDetails({ record, versions }: { record: VersionRecord; versions: 
       <details><summary>Exact operation parameters</summary><pre>{JSON.stringify(parameters, null, 2)}</pre></details>
     </>}
     {operation && <>
+      <details><summary>Statistical ledger</summary>
+        {operation.impact?.length ? operation.impact.map((m,i) => <p key={i}>{m.metric} &middot; {m.before ?? 'unavailable'} to {m.after ?? 'unavailable'}</p>)
+          : <p>Statistical evidence unavailable for this version.</p>}
+        {Array.isArray(operation.summary?.Ledger) && <pre>{JSON.stringify(operation.summary.Ledger,null,2)}</pre>}
+      </details>
       <h4>Changes</h4>
       <ChangeList changes={operation.changes} />
       {!!summary.length && <dl className="history-values">{summary.map(([key, value]) =>

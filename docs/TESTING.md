@@ -192,3 +192,18 @@ Expect desktop and narrow acceptance to pass. The additional Housing scenario ch
 From D:\Refyn in PowerShell run `backend\.venv\Scripts\python.exe -m pytest backend/tests/test_preparation.py -qs` for focused preparation checks and a synthetic 1,000-row preview timing. Run `npm.cmd --prefix frontend test` for the UI suite.
 
 With a synthetic sample, open Data Quality, run a required check and download the rule. Paste it back and confirm matching counts. Inspect a column in Explorer, then follow Create feature and choose length on a text column. Check the new name, examples and Statistical impact before applying. Confirm undo removes the new column and redo restores it. In Clean, inspect group coverage and confirm no category suggestion is selected automatically.
+
+## Refyn Next Batch 4
+
+From the repository root in PowerShell, run
+
+```powershell
+backend\.venv\Scripts\python.exe -m pytest backend/tests/test_pipeline.py -q
+npm.cmd --prefix frontend test -- Pipelines.test.tsx
+```
+
+The focused suite checks round trips across fresh imports, secondary names, drift, dependency order, unsupported schemas, row selections, reuse versus refit, private category labels, rejection without mutation, committed snapshots, undo and exact bundle replay. Isolated Python subprocesses exercise generated script and notebook code using synthetic files and hostile strings. Notebook cells are executed in order without a running Jupyter server.
+
+Manual check: import the synthetic customer sample, add a rename in Pipelines, assess compatibility, change its name and verify the confirmation disappears. Reassess, preview and confirm the active version stays unchanged until apply. Apply, export the project, re-import the sample, load the project and review the bindings. Under Export check workflow compatibility before downloading code. Verify undo returns to the previous version.
+
+A local 1,000-row synthetic CSV run (trim, standardize, rename) measured 9 ms for assessment, 309 ms for preview, 22 ms for apply, 36 ms for project packaging, 15 ms for script generation and 13 ms for notebook generation. These are single-run observations, not service guarantees.
