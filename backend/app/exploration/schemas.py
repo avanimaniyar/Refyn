@@ -41,6 +41,8 @@ class DisplayValue(BaseModel):
 
 
 class ColumnSummary(ExplorerColumn):
+    physical_missing: int = 0
+    policy_missing: int = 0
     non_missing: int
     missing: int
     missing_percent: float | None
@@ -113,6 +115,8 @@ class ColumnProfile(BaseModel):
 
 
 class DatasetProfile(BaseModel):
+    physical_missing_cells: int = 0
+    policy_missing_cells: int = 0
     dataset_id: str
     filename: str
     source_bytes: int

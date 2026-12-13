@@ -5,6 +5,7 @@ import type { Dataset, Version } from './imports'
 export type Target = { dataset_id: string; version_id: string }
 export type Parameters = Record<string, unknown>
 export type Operation = {
+  portability?: 'column_bound' | 'dataset_bound' | 'conditional'
   id: string; name: string; category: string; group?: 'Columns' | 'Rows' | 'Ordering' | null; description: string; schema_version: number
   parameter_schema: Record<string, unknown>; input_requirements: string; preconditions: string[]
   effects: ('rows' | 'columns' | 'values' | 'ordering' | 'types')[]; warnings: string[]; destructive: boolean
@@ -28,7 +29,7 @@ export type Preview = {
 export type InspectionKind = 'categories' | 'mode' | 'iqr' | 'zscore'
 type Inspection = Target & {
   column_id: string; kind: InspectionKind; total: number; page: number; note: string | null
-  values: { row_id: string; position: number; count: number; value: DisplayValue }[]
+  values: { row_id: string; position: number; count: number; value: DisplayValue; selector?: string | null; source_text?: string | null }[]
 }
 type Applied = { dataset: Dataset; preview_id: string }
 

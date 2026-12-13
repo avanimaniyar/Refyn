@@ -1,4 +1,6 @@
 import { useCallback, useId, useState } from 'react'
+import type { MissingPolicy } from './api/imports'
+import { TypeEvidence } from './exploration/TypeEvidence'
 import type { ExplorerColumn } from './api/exploration'
 import { inspectValues } from './api/transformations'
 import type { InspectionKind, Parameters, Target } from './api/transformations'
@@ -10,10 +12,11 @@ import { ErrorState, LoadingState } from './ui/presentation'
 type Entry = [string, string]
 type FieldProps = { label: string; value: string; options: Entry[]; set: (value: string) => void }
 type TypedValue = { kind: string; value: string }
-type Mapping = { source_row_id: string; target: TypedValue }
+type Mapping = { source_row_id?: string; source_text?: string; target: TypedValue }
 const representations: Entry[] = [['text', 'Text'], ['number', 'Number'], ['boolean', 'Boolean'], ['null', 'Explicit null']]
 const failures: Entry[] = [['reject', 'Reject if any value fails'], ['preserve', 'Preserve failed values'], ['null', 'Replace failed values with null']]
 const normalTypes: Entry[] = [['integer', 'Integer'], ['decimal', 'Decimal'], ['text', 'Text'], ['boolean', 'Boolean'], ['date', 'Date'], ['datetime', 'Datetime']]
+export const defaultMissingPolicy: MissingPolicy = { empty: false, whitespace: false, tokens: [] }
 const dateFormats: Entry[] = [['iso', 'ISO'], ['dmy', 'DD/MM/YYYY'], ['mdy', 'MM/DD/YYYY']]
 const missingHelp: Record<string, string> = {
   mean: 'Uses the arithmetic average of compatible present numbers. Extreme values can pull it toward them.',
@@ -43,12 +46,21 @@ export function cleanConfigurationError(operation: string, params: Parameters, c
   if (operation === 'treat_outliers' && params.scope === 'selected' && !(params.row_ids as string[] | undefined)?.length) {
     return 'Select at least one flagged observation.'
   }
+  if (operation === 'set_missing_policy') {
+    const policy = params.policy as MissingPolicy | undefined
+    if (!policy) return 'Choose a target column.'
+    if (policy.tokens.length > 20 || policy.tokens.some(token => token.length > 128 || !token.trim()) ||
+        new Set(policy.tokens).size !== policy.tokens.length) return 'Enter up to 20 distinct nonblank tokens, up to 128 characters each.'
+  }
   const required: Record<string, string[]> = {
     fill_missing: ['method'], remove_missing_rows: ['match'], convert_placeholders: ['match'],
     remove_duplicates: ['scope', 'keep'], treat_outliers: ['method', 'scope', 'treatment'],
     clean_text: ['method'], find_replace: ['method'], convert_type: ['target'], parse_format_date: ['method', 'format'],
   }
   if (required[operation]?.some(key => !params[key])) return 'Complete the operation options.'
+  if (operation === 'convert_type' && ['integer', 'decimal'].includes(String(params.target)) && !params.numeric_locale) {
+    return 'Choose a numeric locale to confirm the decimal and grouping separators.'
+  }
   if (operation === 'convert_placeholders' && params.match === 'literal' && !params.value) return 'Enter the literal text to match.'
   if (operation === 'map_categories') {
     const mappings = params.mappings as Mapping[] | undefined
@@ -110,10 +122,12 @@ export function InspectionOptions({ dataset, column, kind, params, patch, refres
       const reference = kind === 'iqr' || kind === 'zscore' ? `Row ${item.position}` : `${item.count} occurrences`
       const label = `${reference} · ${item.value.text ?? item.value.kind}`
       if (kind === 'categories') {
-        const index = mappings.findIndex(entry => entry.source_row_id === item.row_id)
+        const matches = (entry: Mapping) => entry.source_row_id === item.row_id ||
+          (item.source_text != null && entry.source_text === item.source_text)
+        const index = mappings.findIndex(matches)
         const mapping = mappings[index]
         const update = (entry?: Mapping) => patch({
-          mappings: [...mappings.filter(existing => existing.source_row_id !== item.row_id), ...(entry ? [entry] : [])],
+          mappings: [...mappings.filter(existing => !matches(existing)), ...(entry ? [entry] : [])],
         })
         return <div className="clean-choice-row" key={item.row_id}>
           <span><ValueLabel value={item.value} /> · {reference}</span>
@@ -122,11 +136,12 @@ export function InspectionOptions({ dataset, column, kind, params, patch, refres
               maxLength={4096} onChange={event => update({ ...mapping, target: { kind: 'text', value: event.target.value } })} />
             <Button variant="quiet" onClick={() => update()}>Remove mapping</Button>
           </> : <Button variant="outline" disabled={mappings.length >= 100}
-            onClick={() => update({ source_row_id: item.row_id, target: { kind: 'text', value: '' } })}>Map this label</Button>}
+            onClick={() => update({ ...(item.source_text == null ? { source_row_id: item.row_id } : { source_text: item.source_text }), target: { kind: 'text', value: '' } })}>Map this label</Button>}
         </div>
       }
       if (kind === 'mode') return <Radio name="mode" key={item.row_id} label={label}
-        checked={params.mode_row_id === item.row_id} onChange={() => patch({ mode_row_id: item.row_id })} />
+        checked={params.mode_row_id === item.row_id || (item.selector != null && params.mode_value === item.selector)}
+        onChange={() => patch({ mode_row_id: item.selector == null ? item.row_id : undefined, mode_value: item.selector ?? undefined })} />
       if (params.scope !== 'selected') return <div key={item.row_id}>{reference} · <ValueLabel value={item.value} /></div>
       const chosen = rows.includes(item.row_id)
       return <Checkbox key={item.row_id} label={label} disabled={!chosen && rows.length >= 250} checked={chosen}
@@ -146,7 +161,8 @@ export function CleanConfiguration({ operation, columns, params, change, dataset
   const [inspectionOpen, setInspectionOpen] = useState(false)
   const roundingHelp = useId()
   const column = String(params.column_id ?? '')
-  const logical = columns.find(item => item.id === column)?.logical_type
+  const selected = columns.find(item => item.id === column)
+  const logical = selected?.logical_type
   const numerical = logical === 'integer' || logical === 'decimal'
   const method = String(params.method ?? '')
   const scope = String(params.scope ?? '')
@@ -164,13 +180,21 @@ export function CleanConfiguration({ operation, columns, params, change, dataset
     : operation === 'map_categories' ? 'categories' : operation === 'fill_missing' && method === 'mode' ? 'mode' : undefined
   const clearOnChange = (next: string) => {
     setInspectionOpen(false)
-    change(outlier ? { column_id: next } : { ...params, column_id: next, mode_row_id: undefined, mappings: undefined, method: operation === 'fill_missing' ? undefined : params.method })
+    if (operation === 'set_missing_policy') {
+      change({ column_id: next, policy: columns.find(item => item.id === next)?.missing_policy ?? defaultMissingPolicy })
+      return
+    }
+    change(outlier ? { column_id: next } : { ...params, column_id: next, mode_row_id: undefined, mode_value: undefined, mappings: undefined, method: operation === 'fill_missing' ? undefined : params.method })
   }
   return <fieldset disabled={disabled} className="clean-fields">
     {!multi && pick('Target column', 'column_id', columns
       .filter(item => !outlier || item.logical_type === 'integer' || item.logical_type === 'decimal')
       .map(item => [item.id, item.name]), clearOnChange)}
+    {operation === 'set_missing_policy' && selected && <PolicyFields key={column}
+      policy={(params.policy as MissingPolicy | undefined) ?? defaultMissingPolicy}
+      change={policy => patch({ policy })} />}
     {operation === 'fill_missing' && <>
+      {selected?.missing_policy && <p>Fill acts on stored null or absent fields. Use placeholder conversion to change stored text.</p>}
       {pick('Method', 'method', [
         ...(numerical ? [['mean', 'Mean'], ['median', 'Median']] as Entry[] : []),
         ['mode', 'Mode'], ['custom', 'Custom replacement'], ['forward', 'Forward fill'], ['backward', 'Backward fill'],
@@ -228,17 +252,27 @@ export function CleanConfiguration({ operation, columns, params, change, dataset
       {bool('Case sensitive', 'case_sensitive', true)}
     </>}
     {operation === 'map_categories' && <p>{((params.mappings ?? []) as Mapping[]).length} mappings. Choose source labels and enter each canonical label.</p>}
+    {selected && (operation === 'convert_type' || operation === 'parse_format_date') && <TypeEvidence column={selected} />}
     {operation === 'convert_type' && <>
       {pick('Target type', 'target', normalTypes, next => change({ column_id: column, target: next, failures: params.failures ?? 'reject' }))}
       {pick('Failure policy', 'failures', failures)}
       <p className="clean-help">{failureHelp[String(params.failures ?? 'reject')]}</p>
       {['integer', 'decimal'].includes(String(params.target)) && bool('Allow removal of leading zeros', 'allow_identifier_loss')}
-      {params.target === 'boolean' && pick('Boolean tokens', 'boolean_tokens', [['true_false', 'True / false'], ['extended', 'True / false, yes / no, 1 / 0']])}
+      {['integer', 'decimal'].includes(String(params.target)) && <>
+        {pick('Numeric locale', 'numeric_locale', [['plain', 'Plain decimal point'], ['en_US', '1,234.56'], ['de_DE', '1.234,56'], ['fr_FR', '1 234,56']])}
+        {pick('Currency symbol', 'currency', [['$', '$'], ['€', '€'], ['£', '£'], ['¥', '¥'], ['₹', '₹']],
+          next => patch({ currency: next || null }))}
+        <p className="clean-help">A selected symbol is stripped from matching values. Use one currency unit per column.</p>
+        {pick('Percent interpretation', 'percent', [['reject', 'Reject percent text'], ['fraction', 'Fraction (12% → 0.12)'], ['points', 'Points (12% → 12)']])}
+        {bool('Allow parentheses for negative numbers', 'accounting')}
+      </>}
+      {params.target === 'boolean' && pick('Boolean tokens', 'boolean_tokens', [['true_false', 'True / false'], ['extended_v2', 'True / false, yes / no, on / off, y / n, 1 / 0']])}
     </>}
     {operation === 'parse_format_date' && <>
       {pick('Date operation', 'method', [['parse_date', 'Parse date'], ['parse_datetime', 'Parse datetime'], ['format_text', 'Format as stored text']],
-        next => change({ column_id: column, method: next, format: next === 'parse_datetime' ? 'iso' : undefined, failures: params.failures ?? 'reject' }))}
+        next => change({ column_id: column, method: next, format: next === 'parse_datetime' ? 'iso' : undefined, flexible_date: next === 'parse_date', failures: params.failures ?? 'reject' }))}
       {pick('Format', 'format', method === 'parse_datetime' ? dateFormats.slice(0, 1) : dateFormats)}
+      {method === 'parse_date' && <p className="clean-help">Day and month may use one or two digits. Local dates accept slash, dot, or hyphen separators.</p>}
       {pick('Failure policy', 'failures', failures)}
       <p className="clean-help">{failureHelp[String(params.failures ?? 'reject')]}</p>
       {method !== 'parse_datetime' && bool('Allow loss of time and timezone for date-only output', 'allow_time_loss')}
@@ -251,4 +285,20 @@ export function CleanConfiguration({ operation, columns, params, change, dataset
         kind={inspection} params={params} patch={patch} refresh={refresh} />}
     </div>}
   </fieldset>
+}
+
+function PolicyFields({ policy, change }: { policy: MissingPolicy; change: (policy: MissingPolicy) => void }) {
+  const [tokens, setTokens] = useState(() => policy.tokens.join('\n'))
+  return <div className="clean-fields">
+    <p>Null and absent fields always count as missing. This policy changes analysis while preserving stored values.</p>
+    <Checkbox label="Count empty text as missing" checked={policy.empty} onChange={event => change({ ...policy, empty: event.target.checked })} />
+    <Checkbox label="Count whitespace-only text as missing" checked={policy.whitespace} onChange={event => change({ ...policy, whitespace: event.target.checked })} />
+    <label>Exact placeholder tokens, one per line
+      <textarea rows={3} maxLength={2580} value={tokens} onChange={event => {
+        const text = event.target.value
+        setTokens(text)
+        change({ ...policy, tokens: text.split('\n').filter(token => token !== '') })
+      }} />
+    </label>
+  </div>
 }

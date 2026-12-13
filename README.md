@@ -151,3 +151,7 @@ python replay.py 'D:\path\to\original.csv' 'D:\path\to\reconstructed.jsonl'
 Use the exact original file bytes. The script verifies the input and reconstructed snapshot fingerprints before publishing a new output file. The tagged JSON Lines output preserves committed values, identifiers and order. Selected logical metadata is in workflow.json. Keep the bundle private if operations contain sensitive parameters.
 
 Import Retail sales, rename a column, then select the original version from Export and download CSV. Its header should use the original name while the workspace remains on the renamed version. [Export API](docs/API_SPEC.md)
+
+## Refyn Next development branch
+
+Batch 1 adds type suggestions and parse coverage in import preview, Overview and the column inspector. In Clean, review the numeric locale or date order before conversion. To exclude a placeholder without rewriting it, open the column inspector, choose **Edit analytical missingness policy**, enter one exact token per line, generate a preview and apply. Undo restores the previous policy. See [data conventions](docs/DATA_QUALITY.md#batch-1-intelligent-data-foundation) and [verification](docs/TESTING.md#batch-1-local-verification). These changes are local to development.

@@ -3,6 +3,7 @@ import type { Column, Dataset, Version } from './imports'
 
 export type ExplorerColumn = Column & { id: string }
 export type ColumnSummary = ExplorerColumn & {
+  physical_missing?: number; policy_missing?: number
   missing: number; non_missing: number; distinct: number; missing_percent: number | null
   completeness_percent: number | null; uniqueness_percent: number | null
   missing_like_text: number; non_finite: number
@@ -33,6 +34,7 @@ export type ColumnProfile = {
   text: { count: number; minimum_length: number; maximum_length: number; mean_length: number } | null
 }
 export type DatasetProfile = {
+  physical_missing_cells?: number; policy_missing_cells?: number
   dataset_id: string; version: Version; filename: string; source_bytes: number; snapshot_bytes: number
   rows: number; columns: number; total_cells: number; missing_cells: number; non_missing_cells: number
   missing_percent: number | null; duplicate_excess: number; duplicate_group_rows: number; duplicate_groups: number

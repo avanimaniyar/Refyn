@@ -24,7 +24,7 @@ function Feedback({ loading, error, retry, label }: {
 }
 
 const treatmentOperations: Record<string, string> = {
-  median_imputation: 'fill_missing', missing_values: 'fill_missing', deduplication: 'remove_duplicates',
+  missingness_policy: 'set_missing_policy', median_imputation: 'fill_missing', missing_values: 'fill_missing', deduplication: 'remove_duplicates',
   trim: 'clean_text', text_standardization: 'clean_text', category_mapping: 'map_categories',
   type_review: 'convert_type', date_format: 'parse_format_date', outlier_review: 'treat_outliers',
 }
@@ -255,6 +255,7 @@ function AssessmentView({ data, target }: { data: Assessment; target: Target }) 
           <option value="low">Low</option><option value="informational">Informational</option>
         </Select></div>
       <p>{count.format(data.missing_cells)} missing cells ({percent(data.missing_percent)}) · {count.format(data.missing_like)} missing-like text ({data.empty_strings} empty, {data.whitespace_only} whitespace-only, {data.placeholder_tokens} placeholder) · {count.format(data.duplicate_excess)} excess duplicates in {count.format(data.duplicate_groups)} groups ({count.format(data.duplicate_group_rows)} member rows)</p>
+      {!!data.policy_missing_cells && <p>{count.format(data.physical_missing_cells ?? 0)} null or absent · {count.format(data.policy_missing_cells)} excluded by policy</p>}
       {issues.length ? <div className="quality-issues"><Table caption="Issue groups">
         <thead><tr><th scope="col">Issue</th><th scope="col">Scope</th><th scope="col">Priority</th><th scope="col">Affected</th><th scope="col">Frequency</th></tr></thead>
         <tbody>{issues.map(issue => <tr key={issue.id}><th scope="row"><button type="button" className="profile-link" onClick={() => inspect(issue.id)}>{issue.title}</button></th>

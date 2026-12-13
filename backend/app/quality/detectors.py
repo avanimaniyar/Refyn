@@ -15,8 +15,8 @@ from app.exploration.values import (
     missing_like,
     nonfinite,
 )
-from app.ingestion.inference import AMBIGUOUS_DATE
 from app.storage.snapshots import SnapshotRow
+from app.value_parsing import LOCAL_DATE, ambiguous_date, date_formats
 
 from .outliers import OutlierResult, detect_outliers
 
@@ -74,6 +74,9 @@ def detect_column(
         if missing(value):
             hits["missing"].append(row)
             continue
+        if column.missing_policy and column.missing_policy.matches(value):
+            hits["policy_missing"].append(row)
+            continue
         if missing_like(value):
             hits["missing_like"].append(row)
             key = (
@@ -96,7 +99,9 @@ def detect_column(
                     hits["categorical_whitespace"].append(row)
             elif value != stripped:
                 hits["text_whitespace"].append(row)
-            if AMBIGUOUS_DATE.fullmatch(stripped):
+            if LOCAL_DATE.fullmatch(stripped) and ambiguous_date(
+                stripped, date_formats(stripped)
+            ):
                 hits["ambiguous_date"].append(row)
         if numerical:
             if type(value) in {int, float, Decimal}:
@@ -123,6 +128,10 @@ def detect_column(
             for row in rows
             if isinstance(value := row.values[index], str)
             and not missing_like(value)
+            and (
+                column.missing_policy is None
+                or not column.missing_policy.matches(value)
+            )
             and INNER_SPACES.sub(" ", value.strip()).casefold() in collisions
         ]
     candidates = [
@@ -130,7 +139,7 @@ def detect_column(
             subtype,
             affected,
             len(rows)
-            if subtype in {"missing", "missing_like"}
+            if subtype in {"missing", "missing_like", "policy_missing"}
             else labels
             if subtype in {"categorical_whitespace", "category_variants"}
             else native
@@ -145,7 +154,14 @@ def detect_column(
         formats: dict[str, list[SnapshotRow]] = defaultdict(list)
         for row in rows:
             value = row.values[index]
-            if isinstance(value, str) and date_value(value, kind) is not None:
+            if (
+                isinstance(value, str)
+                and (
+                    column.missing_policy is None
+                    or not column.missing_policy.matches(value)
+                )
+                and date_value(value, kind) is not None
+            ):
                 formats[value.strip()[10]].append(row)
         if len(formats) > 1:
             candidates.append(

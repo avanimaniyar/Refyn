@@ -135,6 +135,14 @@ try {
     await activate('Preview ' + sample)
     await activate('Preview dataset')
     await waitFor('!!document.querySelector(".preview-table tbody tr")')
+    if (process.argv.includes('--foundation')) {
+      const suggestion = '[...document.querySelectorAll("summary")].find(s=>s.textContent.includes("Suggested "))'
+      await waitFor('!!' + suggestion)
+      await evaluate('(() => {const s=' + suggestion + ';s.click();s.scrollIntoView({block:"center"})})()')
+      await text('parse coverage')
+      await delay(400)
+      await screenshot('type-evidence-' + width)
+    }
     await activate('Confirm import')
     await waitFor('!!document.querySelector(".profile-metrics dd")')
     const original = (await current()).dataset

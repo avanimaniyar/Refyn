@@ -17,10 +17,13 @@ from .serializers import BoundedBuffer
 
 APP = Path(__file__).resolve().parents[1]
 MODULES = (
+    "value_parsing.py",
+    "statistics_core.py",
     "profile.py",
     "ingestion/parsers.py",
     "ingestion/schemas.py",
     "ingestion/inference.py",
+    "ingestion/type_evidence.py",
     "ingestion/validation.py",
     "storage/snapshots.py",
     "exploration/values.py",
@@ -32,12 +35,14 @@ MODULES = (
     "quality/outliers.py",
     "transformations/catalog.py",
     "transformations/registry.py",
+    "transformations/selectors.py",
     "transformations/comparison.py",
     "transformations/engine.py",
     "transformations/schemas.py",
     "transformations/restore.py",
     "transformations/cleaning/common.py",
     "transformations/cleaning/missing.py",
+    "transformations/cleaning/policy.py",
     "transformations/cleaning/rows.py",
     "transformations/cleaning/text.py",
     "transformations/cleaning/conversion.py",
@@ -90,7 +95,7 @@ def unsupported(records: list[VersionRecord]) -> list[str]:
         if (
             info is None
             or record.transformation is None
-            or record.transformation.schema_version != info.schema_version
+            or not info.supports_schema(record.transformation.schema_version)
         ):
             result.append(record.operation)
     return sorted(set(result))

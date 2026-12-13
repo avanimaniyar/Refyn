@@ -25,6 +25,7 @@ export type Assessment = Versioned & {
     numerator: number; denominator: number; explanation: string; excluded_checks: string[]
     rules: { id: string; description: string; numerator: number; denominator: number }[]
   }[]
+  physical_missing_cells?: number; policy_missing_cells?: number
   missing_cells: number; missing_percent: number | null; missing_like: number; empty_strings: number
   whitespace_only: number; placeholder_tokens: number; duplicate_excess: number; duplicate_groups: number
   duplicate_group_rows: number

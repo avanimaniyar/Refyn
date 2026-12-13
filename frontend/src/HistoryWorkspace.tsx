@@ -192,7 +192,8 @@ function ComparisonTables({ result }: { result: Comparison }) {
   const rows = [
     ['Rows', before.version.row_count, after.version.row_count],
     ['Columns', before.version.column_count, after.version.column_count],
-    ['Confirmed missing cells', before.missing_cells, after.missing_cells],
+    ['Null or absent cells', before.physical_missing_cells ?? before.missing_cells, after.physical_missing_cells ?? after.missing_cells],
+    ['Excluded by policy', before.policy_missing_cells ?? 0, after.policy_missing_cells ?? 0],
     ['Missing-like values', before.missing_like, after.missing_like],
     ['Duplicate excess', before.duplicate_excess, after.duplicate_excess],
     ['Confirmed quality findings', before.confirmed_issues, after.confirmed_issues],

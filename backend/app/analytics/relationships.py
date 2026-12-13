@@ -2,8 +2,8 @@ from random import Random
 
 import numpy as np
 
-from app.exploration.profiling import percent
 from app.exploration.values import binary64, display, exact_key, missing
+from app.statistics_core import percent
 from app.storage.snapshots import Snapshot
 
 from .distributions import category_counts, category_order

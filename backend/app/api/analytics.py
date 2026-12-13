@@ -28,6 +28,7 @@ from app.analytics.schemas import (
 from app.analytics.series import series
 from app.api.exploration import reads
 from app.api.imports import owner_token
+from app.exploration.missingness import analytical_snapshot
 from app.exploration.profiling import Profile
 from app.exploration.schemas import ExplorerColumn, Identity
 from app.exploration.service import DatasetReads, schema
@@ -56,7 +57,7 @@ def snapshot_read(
             if cached
             else schema(dataset, snapshot)
         )
-        yield snapshot, columns, cached
+        yield analytical_snapshot(snapshot, columns), columns, cached
         store.active_metadata(token, dataset_id, version_id)
 
 

@@ -4,9 +4,9 @@ from itertools import islice
 
 import numpy as np
 
-from app.exploration.profiling import percent
 from app.exploration.schemas import DatasetProfile, ExplorerColumn
 from app.exploration.values import display
+from app.statistics_core import percent
 from app.storage.snapshots import Snapshot, SnapshotRow
 
 from .detectors import Candidate, detect_column, duplicates, identifier_name
@@ -46,6 +46,15 @@ RULES = {
         "deduplication",
         "Review duplicate groups",
         "Repeated events may be legitimate. Removing rows loses observations.",
+        True,
+    ),
+    "policy_missing": FindingRule(
+        "completeness",
+        "Policy-defined missing text",
+        "The stored text is excluded by this column's analytical missingness policy.",
+        "missingness_policy",
+        "Review the analytical missingness policy",
+        "A token may be an intentional category.",
         True,
     ),
     "missing_like": FindingRule(
@@ -310,6 +319,8 @@ def assess(
         issues=issues,
         columns=columns,
         missing_cells=profile.missing_cells,
+        physical_missing_cells=profile.physical_missing_cells,
+        policy_missing_cells=profile.policy_missing_cells,
         missing_percent=profile.missing_percent,
         missing_like=sum(placeholders.values()),
         **placeholders,

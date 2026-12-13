@@ -6,14 +6,22 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
+from app.value_parsing import (
+    DECIMAL,
+    INTEGER,
+    ISO_DATE,
+    LEADING_ZERO,
+    LOCAL_DATE,
+    ambiguous_date,
+    date_formats,
+    parse_boolean,
+    parse_date_text,
+)
+
 from .parsers import MISSING_FIELD
 from .schemas import Cell, Column, LogicalType
+from .type_evidence import evidence
 
-INTEGER = re.compile(r"[+-]?[0-9]+")
-DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
-ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-AMBIGUOUS_DATE = re.compile(r"[0-9]{1,2}[/.-][0-9]{1,2}[/.-][0-9]{2,4}")
-LEADING_ZERO = re.compile(r"[+-]?0[0-9]+")
 IDENTIFIER = re.compile(
     r"(?:^|[^a-z])(?:id|identifier|zip|postal|sku|code)(?:$|[^a-z])", re.IGNORECASE
 )
@@ -33,15 +41,15 @@ def logical_value(value: object) -> LogicalType:
     if not isinstance(value, str):
         return "uncertain"
     text = value.strip()
-    if text.casefold() in {"true", "false"}:
+    if parse_boolean(text) is not None:
         return "boolean"
     if INTEGER.fullmatch(text):
         return "integer"
     if DECIMAL.fullmatch(text):
         return "decimal"
     try:
-        if ISO_DATE.fullmatch(text):
-            date.fromisoformat(text)
+        if len(text) == 10 and ISO_DATE.fullmatch(text):
+            parse_date_text(text, "iso")
             return "date"
         if re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]", text):
             datetime.fromisoformat(text)
@@ -62,7 +70,11 @@ def infer(frame: pd.DataFrame) -> tuple[list[Column], list[str]]:
         ]
         text = [value for value in values if isinstance(value, str)]
         kinds = {logical_value(value) for value in values}
-        if any(AMBIGUOUS_DATE.fullmatch(value.strip()) for value in text):
+        if any(
+            LOCAL_DATE.fullmatch(value.strip())
+            and ambiguous_date(value, date_formats(value))
+            for value in text
+        ):
             warnings.add("Ambiguous dates were preserved as text.")
         if any(LEADING_ZERO.fullmatch(value.strip()) for value in text):
             kind = "text" if len(text) == len(values) else "mixed"
@@ -92,7 +104,17 @@ def infer(frame: pd.DataFrame) -> tuple[list[Column], list[str]]:
                 "Some columns have mixed or uncertain types. Review their original values."
             )
         columns.append(
-            Column(name=name, logical_type=kind, storage_dtype=str(series.dtype))
+            Column(
+                name=name,
+                logical_type=kind,
+                storage_dtype=str(series.dtype),
+                type_evidence=evidence(
+                    series,
+                    kind,
+                    bool(IDENTIFIER.search(name))
+                    or any(LEADING_ZERO.fullmatch(value.strip()) for value in text),
+                ),
+            )
         )
     return columns, sorted(warnings)
 

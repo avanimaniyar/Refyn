@@ -87,6 +87,8 @@ class Outlier(BaseModel):
 
 
 class Assessment(BaseModel):
+    physical_missing_cells: int = 0
+    policy_missing_cells: int = 0
     dataset_id: str
     version_id: str
     methodology_version: str

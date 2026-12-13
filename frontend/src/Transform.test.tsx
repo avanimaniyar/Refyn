@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { useState } from 'react'
-import { CleanConfiguration } from './CleanConfiguration'
+import { CleanConfiguration, cleanConfigurationError } from './CleanConfiguration'
 import { TransformationReview } from './TransformationReview'
 import type { Parameters } from './api/transformations'
 import type { Dataset } from './api/imports'
@@ -257,6 +257,20 @@ test('offers a category source and preserves the default non-destructive convers
   expect(screen.getByRole('combobox', { name: 'Failure policy' })).toHaveProperty('value', 'reject')
   expect(screen.getByRole('option', { name: 'Preserve failed values' })).toBeTruthy()
   expect(screen.getByRole('option', { name: 'Replace failed values with null' })).toBeTruthy()
+})
+
+test('requires explicit locale and validates exact policy tokens', () => {
+  const params = { column_id: column.id, target: 'decimal' }
+  expect(cleanConfigurationError('convert_type', params, [column])).toMatch(/numeric locale/)
+  expect(cleanConfigurationError('convert_type', { ...params, numeric_locale: 'plain' }, [column])).toBeUndefined()
+  const policy = { empty: false, whitespace: false, tokens: ['NA'] }
+  render(<ConfigFixture operation="set_missing_policy" initial={{ column_id: column.id, policy }} />)
+  const empty = screen.getByLabelText('Count empty text as missing')
+  fireEvent.click(empty)
+  expect(empty).toHaveProperty('checked', true)
+  expect(screen.getByLabelText(/Exact placeholder tokens/)).toHaveProperty('value', 'NA')
+  expect(cleanConfigurationError('set_missing_policy', { column_id: column.id,
+    policy: { ...policy, tokens: ['NA', 'NA'] } }, [column])).toMatch(/distinct/)
 })
 
 test('formats numerical preview metrics while keeping exact values available', () => {

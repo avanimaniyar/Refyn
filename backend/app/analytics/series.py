@@ -3,9 +3,9 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from math import fsum
 
-from app.exploration.profiling import finite
 from app.exploration.values import aware, binary64, date_value, missing
 from app.ingestion.validation import ImportErrorResponse
+from app.statistics_core import finite
 from app.storage.snapshots import Snapshot
 
 from .schemas import MAX_PERIODS, Aggregation, Coverage, Interval, Period

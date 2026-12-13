@@ -1,3 +1,4 @@
+import { TypeEvidence } from './TypeEvidence'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Info } from 'lucide-react'
@@ -52,7 +53,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
       <dl className="profile-metrics">
         <div><dt>Rows</dt><dd>{count.format(data.rows)}</dd></div>
         <div><dt>Columns</dt><dd>{count.format(data.columns)}</dd></div>
-        <div><dt title="Missing means an explicit null or an absent JSON field.">Missing cells</dt><dd>{count.format(data.missing_cells)} <small>{percent(data.missing_percent)}</small></dd></div>
+        <div><dt title="Missing includes null, absent fields, and text excluded by a column policy.">Missing cells</dt><dd>{count.format(data.missing_cells)} <small>{percent(data.missing_percent)}</small></dd></div>
         {missingLike > 0 && <div><dt>Missing-like text</dt><dd>{count.format(missingLike)}</dd></div>}
         <div><dt>Source file size</dt><dd>{formatFileSize(data.source_bytes)}</dd></div>
         <div>
@@ -68,6 +69,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
       {missingLike > 0 && <p className="profile-context-note">
         Missing cells are null or absent. Missing-like text includes empty or whitespace-only values and tokens such as NA.
       </p>}
+      {!!data.policy_missing_cells && <p>{count.format(data.physical_missing_cells ?? 0)} null or absent · {count.format(data.policy_missing_cells)} excluded by policy</p>}
       <p className="profile-context-note">{count.format(data.total_cells)} total cells · {count.format(data.non_missing_cells)} non-missing · {count.format(data.duplicate_group_rows)} rows in {count.format(data.duplicate_groups)} duplicate {data.duplicate_groups === 1 ? 'group' : 'groups'} · {formatFileSize(data.snapshot_bytes)} version snapshot</p>
       <section aria-labelledby="distribution-heading" className="profile-types">
         <h2 id="distribution-heading">Logical data types</h2>
@@ -84,7 +86,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
           <th scope="col" className="explorer-number">Completeness</th></tr></thead>
         <tbody>{data.column_summaries.map(column => <tr key={column.id}>
           <th scope="row"><Link className="profile-link" to={`/workspace/data-explorer?column=${column.id}`}>{column.name}</Link></th>
-          <td>{column.logical_type}</td>
+          <td>{column.logical_type}<TypeEvidence column={column} /></td>
           <td className="explorer-number">{count.format(column.missing)}</td>
           <td className="explorer-number">{count.format(column.distinct)}</td>
           <td className="explorer-number">

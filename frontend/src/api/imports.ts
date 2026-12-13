@@ -8,10 +8,20 @@ export type ImportOptions = {
   sheet: string | null
 }
 
+export type TypeEvidence = {
+  dominant_type: Column['logical_type']; role: string; valid: number; missing: number
+  incompatible: number; ambiguous: number; parse_success_rate: number | null
+  exceptions: string[]; suggested_formats: string[]; suggested_locales: string[]; currency_symbols: string[]
+}
+export type MissingPolicy = { empty: boolean; whitespace: boolean; tokens: string[] }
+
 export type Column = {
   name: string
   logical_type: 'integer' | 'decimal' | 'boolean' | 'text' | 'categorical' | 'date' | 'datetime' | 'mixed' | 'uncertain'
   storage_dtype: string
+  type_source?: "inferred" | "confirmed"
+  type_evidence?: TypeEvidence | null
+  missing_policy?: MissingPolicy | null
 }
 
 export type DatasetSummary = {

@@ -16,6 +16,7 @@ class RestoreParameters(BaseModel):
 
 RESTORE = OperationInfo(
     id="restore_original",
+    portability="dataset_bound",
     name="Restore original",
     category="history",
     description="Create a new version with the original dataset's contents.",

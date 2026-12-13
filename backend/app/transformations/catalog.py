@@ -1,10 +1,11 @@
-from .cleaning import conversion, missing, rows, text
+from .cleaning import conversion, missing, policy, rows, text
 from .registry import OPERATIONS
 from .structural import columns
 from .structural import rows as structural_rows
 
 for operation in (
     *missing.OPERATIONS,
+    policy.OPERATION,
     *rows.OPERATIONS,
     *text.OPERATIONS,
     *conversion.OPERATIONS,

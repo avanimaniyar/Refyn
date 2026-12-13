@@ -43,3 +43,7 @@ After extracting the official packages, copy the files to these paths relative t
 | Switzer `License/FFL.txt` | `frontend/public/fonts/operator/switzer-license.txt` |
 
 Run `npm run build` from `frontend` after provisioning. Verify both font requests return 200 from the app origin in the browser network panel. Vite adds each operator font declaration only when its file is present. A checkout without the operator files uses the configured system fallbacks. Instrument Serif and JetBrains Mono use the repository's existing local files.
+
+## Type and policy evidence
+
+Use the shared TypeEvidence disclosure next to the active logical type. Its summary names the suggestion and role. Expanded details show coverage, counts, candidate formats and quoted examples. Keep confirmed conversion provenance separate from suggestions. Show physical and policy exclusions separately wherever a policy changes missing totals. The inspector links to the current version's Clean configuration. Policy previews may report zero stored cell edits.

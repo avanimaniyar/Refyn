@@ -1,6 +1,6 @@
-from app.exploration.profiling import percent
 from app.exploration.schemas import ColumnProfile
 from app.quality.schemas import Outlier
+from app.statistics_core import percent
 
 from .schemas import CATEGORY_TYPES, MAX_INSIGHTS, Correlation, Insight
 

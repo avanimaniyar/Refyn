@@ -17,6 +17,7 @@ from test_storage_sessions import Clock, token
 from test_transformations import error, options, target
 
 from app.exports import serializers
+from app.exports.replay import replay
 from app.ingestion.parsers import MISSING_FIELD
 from app.ingestion.samples import SAMPLES, sample_bytes
 from app.ingestion.validation import ImportErrorResponse
@@ -241,6 +242,10 @@ def typed(kind, value):
 
 
 CASES = {
+    "set_missing_policy": lambda ids, _: {
+        "column_id": ids["placeholder"],
+        "policy": {"empty": True},
+    },
     "rename_column": lambda ids, _: {"column_id": ids["label"], "new_name": ATTACK},
     "drop_columns": lambda ids, _: {"column_ids": [ids["label"]]},
     "select_columns": lambda ids, _: {"column_ids": [ids["amount"]]},
@@ -296,6 +301,46 @@ CASES = {
         "format": "dmy",
     },
 }
+
+
+def test_legacy_replay_without_optional_metadata(tmp_path, workspace):
+    client, _ = workspace
+    source = b"price\n1.234\n2.345\n"
+    first = install(client, "legacy.csv", source)
+    last = applied(
+        client,
+        first,
+        "convert_type",
+        {
+            "column_name": "price",
+            "target": "decimal",
+            "numeric_locale": "plain",
+        },
+    )
+    response = client.get(
+        f"{exports(last)}/replay", params={"version_id": target(last)["version_id"]}
+    )
+    with ZipFile(BytesIO(response.content)) as archive:
+        workflow = json.loads(archive.read("workflow.json"))
+    for key in ("original_columns", "selected_columns"):
+        for column in workflow[key]:
+            for field in ("type_source", "missing_policy", "type_evidence"):
+                column.pop(field)
+    op = workflow["operations"][0]
+    op["transformation"]["schema_version"] = 1
+    for key in ("numeric_locale", "percent", "currency", "accounting"):
+        op["parameters"].pop(key)
+    path = tmp_path / "legacy.csv"
+    path.write_bytes(source)
+    snapshot, _ = replay(path, workflow)
+    assert snapshot.rows[0].values == (Decimal("1.234"),)
+    op["transformation"]["schema_version"] = 999
+    with pytest.raises(ValueError, match="unsupported operation"):
+        replay(path, workflow)
+    op["transformation"]["schema_version"] = 1
+    workflow["selected_columns"][0].pop("name")
+    with pytest.raises(ValueError, match="different result"):
+        replay(path, workflow)
 
 
 @pytest.mark.parametrize("operation", list(CASES))

@@ -151,7 +151,8 @@ def report(
     summary = (
         ("Dataset dimensions", f"{version.row_count:,} × {version.column_count:,}"),
         ("Overall quality", score(current.score)),
-        ("Confirmed missing cells", current.missing_cells),
+        ("Confirmed missing cells", current.physical_missing_cells),
+        ("Excluded by analytical policy", current.policy_missing_cells),
         ("Duplicate excess", current.duplicate_excess),
         ("Applicable dimensions", f"{applicable} of {len(current.dimensions)}"),
     )
@@ -200,7 +201,8 @@ def report(
     missing = table(
         ("Measure", "Count"),
         (
-            ("Confirmed missing cells", current.missing_cells),
+            ("Confirmed missing cells", current.physical_missing_cells),
+            ("Excluded by analytical policy", current.policy_missing_cells),
             ("Missing-like values", current.missing_like),
             ("Empty strings", current.empty_strings),
             ("Whitespace-only values", current.whitespace_only),

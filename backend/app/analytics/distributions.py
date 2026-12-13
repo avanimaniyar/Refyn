@@ -3,10 +3,11 @@ from itertools import islice
 
 import numpy as np
 
-from app.exploration.profiling import numeric_stats, numerical_bins, percent
+from app.exploration.profiling import numeric_stats, numerical_bins
 from app.exploration.schemas import NumericStats
 from app.exploration.values import binary64, display, exact_key, missing, text_value
 from app.quality.outliers import detect_outliers
+from app.statistics_core import percent
 from app.storage.snapshots import Snapshot
 
 from .schemas import (

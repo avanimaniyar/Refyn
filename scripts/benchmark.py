@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier, local
 from time import perf_counter_ns
 
-from app.exports.serializers import MAX_XLSX_CELLS
+from app.exports.serializers import max_xlsx_cells
 from app.main import create_app
 from fastapi.testclient import TestClient
 
@@ -277,7 +277,7 @@ def run(directory, source):
             cells = (a["active_version"]["row_count"] + 1) * a["active_version"][
                 "column_count"
             ]
-            allowed = (413,) if fmt == "xlsx" and cells > MAX_XLSX_CELLS else (200,)
+            allowed = (413,) if fmt == "xlsx" and cells > max_xlsx_cells() else (200,)
             measure(
                 f"export_{fmt}",
                 lambda file_format=fmt: get(

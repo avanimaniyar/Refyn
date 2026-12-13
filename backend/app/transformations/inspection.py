@@ -8,6 +8,7 @@ from .cleaning.common import invalid
 from .cleaning.rows import assessment
 from .registry import column_position
 from .schemas import Inspection, InspectionValue
+from .selectors import portable_value
 
 PAGE_SIZE = 25
 
@@ -63,6 +64,10 @@ def inspect_values(
                 position=position,
                 count=count,
                 value=display(row.values[i]),
+                selector=portable_value(row.values[i]) if kind == "mode" else None,
+                source_text=row.values[i]
+                if kind == "categories" and len(row.values[i]) <= 4096
+                else None,
             )
             for row, position, count in islice(data, start, start + PAGE_SIZE)
         ]

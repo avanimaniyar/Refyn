@@ -16,7 +16,7 @@ export type VersionRecord = {
   } | null
 }
 export type VersionMetrics = {
-  version: Version; missing_cells: number; missing_like: number; duplicate_excess: number
+  version: Version; missing_cells: number; physical_missing_cells?: number; policy_missing_cells?: number; missing_like: number; duplicate_excess: number
   score: number | null; dimensions: Assessment['dimensions']; confirmed_issues: number; methodology_version: string
 }
 export type Comparison = {

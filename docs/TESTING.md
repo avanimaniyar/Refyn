@@ -130,3 +130,26 @@ The Windows runs passed **171 backend tests on each Python version** and **63 fr
 Chrome and HTTP checks ran sequentially against Render at the reported deployed revision `b8c9bb8` using only synthetic data. They covered all workspace routes, three samples, CSV/XLSX/JSON uploads, transformation and history, chart and insight rendering, exports, account-free session isolation and mutation protection. All test workspaces were ended. Browser coverage included 1366 × 768 and 390 × 844. The live browser logged 404s for the favicon and optional operator fonts. No uncaught JavaScript exceptions or live 5xx responses were observed in the exercised flows.
 
 The replay bundle downloaded from Render ran separately on Windows with the existing pinned environment. It matched the selected snapshot fingerprint and refused to overwrite the output. The live timing and GitHub runner memory figures are individual observations. They do not establish Render capacity or represent the preceding local benchmarks. The GitHub container peak was **137,981,952 bytes** under the 512 MiB cap. [Deployment verification results](DEPLOYMENT.md#container-and-live-verification-results)
+
+## Batch 1 local verification
+
+Run the standard checks at the start of this document. The development lock adds Hypothesis and SciPy for generated parsing cases and independent statistical comparisons. They are excluded from runtime and downloaded replay requirements.
+
+From D:\Refyn in PowerShell, reproduce the three synthetic sizes with the existing benchmark harness.
+
+```powershell
+$env:PYTHONPATH = 'D:\Refyn\backend'
+foreach ($n in 1000,10000,40000) {
+  .\backend\.venv\Scripts\python.exe scripts/benchmark.py --rows $n --runs 1 --output "runtime/batch1/final-$n.json"
+}
+```
+
+Local Windows 11, Python 3.15.2, eight columns, one measured run per size during regression testing. Times in milliseconds for import preview, cold reads and uppercase cleaning of region. Peak working set includes the interpreter. These are observations under shared load, without a capacity claim.
+
+| Rows | Import | Profile | Quality | Clean preview | Apply | Peak MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 113 | 85 | 57 | 37 | 21 | 122 |
+| 10,000 | 893 | 411 | 354 | 306 | 23 | 154 |
+| 40,000 | 4,469 | 1,439 | 1,422 | 1,348 | 26 | 183 |
+
+Accounted storage returned to zero after session termination at every size. For browser verification use the local servers described above, set $env:REFYN_ACCEPTANCE_OUTPUT = 'runtime/batch1' and run node scripts/browser-acceptance.mjs --foundation. Expect expanded type evidence at 1366 and 390 pixels. Manually check that editing a column policy through its inspector opens the same column, preview leaves the original version active, apply changes coverage, JSON still contains the token and undo restores coverage.

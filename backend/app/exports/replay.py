@@ -80,17 +80,19 @@ def replay(source: Path, workflow: dict) -> tuple[Snapshot, list[ExplorerColumn]
             snapshot, columns = original, original_columns
             continue
         operation = OPERATIONS.get(record["operation"])
-        if (
-            operation is None
-            or operation.info.schema_version != metadata["schema_version"]
+        if operation is None or not operation.info.supports_schema(
+            metadata["schema_version"]
         ):
             raise ValueError("The workflow contains an unsupported operation schema.")
+        parameters = dict(record["parameters"])
+        if record["operation"] == "convert_type" and metadata["schema_version"] == 1:
+            parameters.setdefault("numeric_locale", "plain")
         draft = execute(
             PreviewRequest(
                 dataset_id=metadata["dataset_id"],
                 version_id=metadata["input_version_id"],
                 operation=record["operation"],
-                parameters=record["parameters"],
+                parameters=parameters,
             ),
             snapshot,
             columns,
@@ -108,11 +110,23 @@ def replay(source: Path, workflow: dict) -> tuple[Snapshot, list[ExplorerColumn]
                 for row in candidate.rows
             ),
         )
-    if (
-        digest(snapshot) != workflow["snapshot_sha256"]
-        or [column.model_dump(mode="json") for column in columns]
-        != workflow["selected_columns"]
-    ):
+    expected = workflow["selected_columns"]
+
+    # Legacy workflows lack provenance and policy. Only those new fields
+    # may be absent. Suggestions are descriptive, not execution inputs.
+    def matches(column: ExplorerColumn, wanted: dict) -> bool:
+        actual = column.model_dump(mode="json", exclude={"type_evidence"})
+        if "type_source" not in wanted:
+            actual.pop("type_source")
+        if "missing_policy" not in wanted and actual["missing_policy"] is None:
+            actual.pop("missing_policy")
+        return actual == {k: v for k, v in wanted.items() if k != "type_evidence"}
+
+    schema_matches = len(expected) == len(columns) and all(
+        matches(column, wanted)
+        for column, wanted in zip(columns, expected, strict=True)
+    )
+    if digest(snapshot) != workflow["snapshot_sha256"] or not schema_matches:
         raise ValueError("Replay produced a different result. No output was written.")
     return snapshot, columns
 

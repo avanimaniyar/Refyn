@@ -32,6 +32,8 @@ class Navigate(TargetRequest):
 class Metrics(BaseModel):
     version: Version
     missing_cells: int
+    physical_missing_cells: int
+    policy_missing_cells: int
     missing_like: int
     duplicate_excess: int
     score: float | None
@@ -44,6 +46,8 @@ class Metrics(BaseModel):
         return cls(
             version=version,
             missing_cells=assessment.missing_cells,
+            physical_missing_cells=assessment.physical_missing_cells,
+            policy_missing_cells=assessment.policy_missing_cells,
             missing_like=assessment.missing_like,
             duplicate_excess=assessment.duplicate_excess,
             score=assessment.score,

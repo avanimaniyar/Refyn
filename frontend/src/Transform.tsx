@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CleanConfiguration, cleanConfigurationError } from './CleanConfiguration'
+import { CleanConfiguration, cleanConfigurationError, defaultMissingPolicy } from './CleanConfiguration'
 import { StructureConfiguration, structuralDefaults, structuralError } from './StructureConfiguration'
 import type { Dataset } from './api/imports'
 import { ImportRequestError } from './api/imports'
@@ -203,7 +203,9 @@ export function Transform({ dataset, refresh, onCommit, clean = false, gate }: {
   const suggestedOperation = clean && search.get('version') === versionId ? search.get('operation') : null
   const suggested = options?.operations.some(item => item.id === suggestedOperation) && suggestedOperation ? {
     operation: suggestedOperation,
-    params: { column_id: options.columns.some(column => column.id === search.get('column')) ? search.get('column') : undefined,
+    params: { ...(suggestedOperation === 'set_missing_policy' ? {
+      policy: options.columns.find(column => column.id === search.get('column'))?.missing_policy ?? defaultMissingPolicy,
+    } : {}), column_id: options.columns.some(column => column.id === search.get('column')) ? search.get('column') : undefined,
       method: suggestedOperation === 'treat_outliers' && ['iqr', 'zscore'].includes(search.get('method') ?? '') ? search.get('method') : undefined },
   } : undefined
   return <section className="transform-workspace" aria-label={clean ? 'Dataset cleaning' : 'Dataset transformation'}>

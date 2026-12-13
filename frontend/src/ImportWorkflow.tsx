@@ -1,3 +1,4 @@
+import { TypeEvidence } from './exploration/TypeEvidence'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -75,6 +76,7 @@ function PreviewRows({ preview }: { preview: Preview }) {
               <th scope="col" key={column.name} className={numericColumn(column.logical_type) ? 'preview-number' : undefined}>
                 {column.name}
                 <span className="column-type" title={`Storage dtype: ${column.storage_dtype}`}>{column.logical_type}</span>
+                <TypeEvidence column={column} />
               </th>
             ))}
           </tr>
