@@ -242,6 +242,21 @@ def typed(kind, value):
 
 
 CASES = {
+    "derive_column": lambda ids, _: {
+        "column_id": ids["amount"],
+        "method": "standard",
+        "name": "scaled",
+        "allow_rounding": True,
+    },
+    "group_impute": lambda ids, _: {
+        "column_id": ids["amount"],
+        "method": "median",
+        "groups": [ids["label"]],
+        "minimum": 2,
+        "fallback": "leave",
+        "missing_keys": "leave",
+        "indicator": "was_missing",
+    },
     "set_missing_policy": lambda ids, _: {
         "column_id": ids["placeholder"],
         "policy": {"empty": True},

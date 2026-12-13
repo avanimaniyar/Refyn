@@ -50,6 +50,7 @@ class Issue(BaseModel):
     affected: int
     applicable: int
     percent: float | None
+    priority: Severity = "low"
     severity: Severity
     rule: str
     explanation: str

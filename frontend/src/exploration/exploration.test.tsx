@@ -215,7 +215,7 @@ function qualityResponse(path: string) {
 
 test('shows quality applicability, methodology, priority filtering, recommendations, and exact issue navigation', async () => {
   const calls = setup('data-quality', qualityResponse)
-  expect((await screen.findByRole('meter', { name: 'Overall quality score' })).getAttribute('aria-valuenow')).toBe('80.25')
+  expect((await screen.findByRole('meter', { name: 'Structural quality score' })).getAttribute('aria-valuenow')).toBe('80.25')
   expect(screen.getByText('No applicable checks. No native numbers.')).toBeTruthy()
   expect(screen.getByText('1 of 2 dimensions evaluated')).toBeTruthy()
   expect(screen.getByRole('meter', { name: 'completeness score' })).toBeTruthy()

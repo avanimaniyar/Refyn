@@ -6,7 +6,7 @@ export type Target = { dataset_id: string; version_id: string }
 export type Parameters = Record<string, unknown>
 export type Operation = {
   portability?: 'column_bound' | 'dataset_bound' | 'conditional'
-  id: string; name: string; category: string; group?: 'Columns' | 'Rows' | 'Ordering' | null; description: string; schema_version: number
+  id: string; name: string; category: string; group?: 'Columns' | 'Rows' | 'Ordering' | 'Features' | null; description: string; schema_version: number
   parameter_schema: Record<string, unknown>; input_requirements: string; preconditions: string[]
   effects: ('rows' | 'columns' | 'values' | 'ordering' | 'types')[]; warnings: string[]; destructive: boolean
 }

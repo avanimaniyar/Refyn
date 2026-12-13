@@ -1,6 +1,7 @@
 import { useCallback, useId, useState } from 'react'
 import type { MissingPolicy } from './api/imports'
 import { TypeEvidence } from './exploration/TypeEvidence'
+import { SuggestionsPanel } from './QualityTools'
 import type { ExplorerColumn } from './api/exploration'
 import { inspectValues } from './api/transformations'
 import type { InspectionKind, Parameters, Target } from './api/transformations'
@@ -251,6 +252,8 @@ export function CleanConfiguration({ operation, columns, params, change, dataset
       {value('Replacement', 'replacement', method === 'substring' ? ['text'] : undefined)}
       {bool('Case sensitive', 'case_sensitive', true)}
     </>}
+    {operation === 'map_categories' && column && <SuggestionsPanel key={column} target={dataset} column={column}
+      mappings={(params.mappings ?? []) as Mapping[]} change={mappings => patch({ mappings })} />}
     {operation === 'map_categories' && <p>{((params.mappings ?? []) as Mapping[]).length} mappings. Choose source labels and enter each canonical label.</p>}
     {selected && (operation === 'convert_type' || operation === 'parse_format_date') && <TypeEvidence column={selected} />}
     {operation === 'convert_type' && <>

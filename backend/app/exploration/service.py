@@ -242,9 +242,13 @@ class DatasetReads:
         active = metadata(token, dataset_id, query.version_id)
         with self.store.lock:
             cached = self.cache.get((dataset_id, query.version_id))
+        quality = (
+            self.quality(token, dataset_id, query.version_id)
+            if query.issue_id or (query.highlight and not historical)
+            else None
+        )
         mask = None
         if query.issue_id:
-            quality = self.quality(token, dataset_id, query.version_id)
             mask = quality.matches.get(query.issue_id)
             if mask is None:
                 raise ImportErrorResponse(
@@ -293,6 +297,36 @@ class DatasetReads:
                 if plain_page
                 else None,
             )
+            if query.highlight and not historical:
+                from app.exploration.values import missing
+
+                visible = {r.id: r for r in result.rows}
+                indices = {c.id: j for j, c in enumerate(columns)}
+                visible_ids = {c.id for c in result.columns}
+                checks = (
+                    [
+                        (item.column_ids[0], item.title, quality.matches[item.id])
+                        for item in quality.assessment.issues
+                        if len(item.column_ids) == 1
+                        and item.column_ids[0] in visible_ids
+                        and item.subtype != "duplicates"
+                    ]
+                    if quality
+                    else []
+                )
+                for pos, row in enumerate(snapshot.rows, start):
+                    item = visible.get(row.id)
+                    if item is None:
+                        continue
+                    for c in result.columns:
+                        value = row.values[indices[c.id]]
+                        if missing(value):
+                            item.flags[c.id] = ["Null or absent"]
+                        elif c.missing_policy and c.missing_policy.matches(value):
+                            item.flags[c.id] = ["Policy exclusion"]
+                    for key, title, bits in checks:
+                        if bits[pos // 8] & (1 << (pos % 8)) and key not in item.flags:
+                            item.flags[key] = [title]
             metadata(token, dataset_id, query.version_id)
             return result
 

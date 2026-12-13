@@ -66,6 +66,11 @@ function ColumnDetails({ data }: { data: ColumnProfile }) {
     <p>{column.logical_type} · {column.type_source === 'confirmed' ? 'Confirmed conversion' : 'Inferred type'} · Stored as {column.storage_dtype}</p>
     <TypeEvidence column={column} />
     <p>{column.physical_missing ?? column.missing} null or absent · {column.policy_missing ?? 0} excluded by policy</p>
+    {column.readiness && <section><h4>Readiness by use</h4>
+      {Object.entries(column.readiness).map(([use, note]) => <p key={use}><strong>{use}</strong> &middot; {note}</p>)}
+    </section>}
+    <Link to={'/workspace/transform?' + new URLSearchParams({ operation: 'derive_column', column: column.id, version: data.version_id })}>Create feature</Link>
+    <Link to={'/workspace/clean?' + new URLSearchParams({ operation: 'group_impute', column: column.id, version: data.version_id })}>Fill by group</Link>
     <Link to={'/workspace/clean?' + new URLSearchParams({ operation: 'set_missing_policy', column: column.id, version: data.version_id })}>
       Edit analytical missingness policy
     </Link>

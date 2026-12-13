@@ -51,3 +51,7 @@ Use the shared TypeEvidence disclosure next to the active logical type. Its summ
 ## Batch 2 analytical controls
 
 Analytics uses seven keyboard-accessible tabs. The method selector changes both the heatmap and the accessible table. Covariance uses a table because its units have no universal fixed color range. Sensitivity bars share a zero midpoint and signed scale. Tables retain exact values through the existing disclosures. Missingness links carry the active version and column. Transformation reviews expose a collapsible Statistical impact table beside the existing approval flow.
+
+## Batch 3 contextual controls
+
+Inspector links retain the selected column and active version. Cell flags carry visible text for physical gaps, policy exclusions and quality findings. Clean keeps fuzzy suggestions inside category mapping with unchecked choices and editable labels. Features shows only controls for the selected method. Review discloses fitted values separately. Custom validation stays in a disclosure alongside the structural assessment.

@@ -180,6 +180,11 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
       </div>
     </div>
     <Summary preview={preview} />
+    {preview.operation.id === 'derive_column' && !!preview.parameters.fitted && Object.keys(preview.parameters.fitted).length > 0 &&
+      <details><summary>Fitted values and category order</summary>
+        <p>One-hot suffixes start at 1. Ordinal codes start at 0. Bin upper edges are inclusive.</p>
+        <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(preview.parameters.fitted, null, 2)}</pre>
+      </details>}
     <StructuralTables preview={preview} />
     {Array.isArray(preview.summary?.Mappings) && <Table caption="Category mappings">
       <thead><tr><th>Source</th><th>Canonical label</th><th>Affected</th></tr></thead>

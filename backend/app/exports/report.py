@@ -150,7 +150,7 @@ def report(
     applicable = sum(item.applicable for item in current.dimensions)
     summary = (
         ("Dataset dimensions", f"{version.row_count:,} × {version.column_count:,}"),
-        ("Overall quality", score(current.score)),
+        ("Structural quality", score(current.score)),
         ("Confirmed missing cells", current.physical_missing_cells),
         ("Excluded by analytical policy", current.policy_missing_cells),
         ("Duplicate excess", current.duplicate_excess),
@@ -299,13 +299,13 @@ def report(
         ("Confirmed missing cells", baseline.missing_cells, selected.missing_cells),
         ("Missing-like values", baseline.missing_like, selected.missing_like),
         ("Duplicate excess", baseline.duplicate_excess, selected.duplicate_excess),
-        ("Overall quality", baseline.score, selected.score),
+        ("Structural quality", baseline.score, selected.score),
     )
     metrics = table(
         ("Measure", baseline.version.number, selected.version.number),
         (
             (*row[:1], score(row[1]), score(row[2]))
-            if row[0] == "Overall quality"
+            if row[0] == "Structural quality"
             else row
             for row in measures
         ),
@@ -327,7 +327,7 @@ def report(
     highlights = [
         f"{label} {display(before)} → {display(after)}"
         for label, before, after in measures
-        if before != after and label != "Overall quality"
+        if before != after and label != "Structural quality"
     ]
     highlights.extend(
         f"{key.replace('_', ' ').capitalize()}{f' {value:,}' if type(value) is int else ''}"

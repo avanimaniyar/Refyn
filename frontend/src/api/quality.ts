@@ -7,7 +7,7 @@ type Versioned = { dataset_id: string; version_id: string }
 
 export type Issue = {
   id: string; category: string; subtype: string; title: string; column_ids: string[]
-  affected: number; applicable: number; percent: number | null; severity: Severity
+  affected: number; applicable: number; percent: number | null; severity: Severity; priority?: Severity
   rule: string; explanation: string; scores: boolean; counts: Record<string, number>; recommendation_ids: string[]
 }
 

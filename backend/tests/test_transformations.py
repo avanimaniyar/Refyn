@@ -88,6 +88,7 @@ def test_registry_parameters_and_ownership(env):
         "reorder_columns",
         "filter_rows",
         "sort_rows",
+        "derive_column",
     ]
     operation = catalog["operations"][0]
     assert operation["effects"] == ["columns"]

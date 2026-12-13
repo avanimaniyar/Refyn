@@ -258,7 +258,7 @@ def column_profile(
         non_finite=sum(map(nonfinite, present)),
     )
     del counts
-    return ColumnProfile(
+    detail = ColumnProfile(
         dataset_id=dataset.id,
         version_id=dataset.active_version.id,
         column=summary,
@@ -278,6 +278,39 @@ def column_profile(
         if column.logical_type in TEMPORAL
         else None,
     )
+
+    evidence = column.type_evidence
+    identifier = evidence and evidence.role == "identifier"
+    num = detail.numeric
+    temporal = detail.temporal
+    detail.column.readiness = {
+        "Numerical": "Identifier"
+        if identifier
+        else "Check type"
+        if not num or not num.valid
+        else f"{num.valid} finite",
+        "Correlation": "Check identifier"
+        if identifier
+        else "Check pairs"
+        if num and num.valid >= 2 and num.minimum != num.maximum
+        else "Needs variation",
+        "Grouping": "No values"
+        if not summary.distinct
+        else "High cardinality"
+        if summary.distinct > 50 or identifier
+        else f"{summary.distinct} groups",
+        "Time series": f"{temporal.valid} dates"
+        if temporal and temporal.valid
+        else "Needs dates",
+        "Modelling": "Exclude identifier?"
+        if identifier
+        else "Check gaps"
+        if summary.missing
+        else "Review type"
+        if column.logical_type in {"mixed", "uncertain"} or num and num.invalid
+        else "Check leakage",
+    }
+    return detail
 
 
 def build_profile(

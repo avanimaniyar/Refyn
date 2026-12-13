@@ -785,3 +785,7 @@ select.field-control { max-width: 100%; text-overflow: ellipsis; }
 .coefficient-scale { position: relative; display: block; width: 100%; min-width: 5rem; height: .35rem; background: #eee9ec; margin-block: .35rem; }
 .coefficient-scale::before { content: ""; position: absolute; left: 50%; top: -.15rem; bottom: -.15rem; border-left: 1px solid #645961; }
 .coefficient-scale span { position: absolute; height: 100%; }
+
+.prep-fields { display: grid; gap: 0.85rem; min-width: 0; max-width: 36rem; }
+.prep-fields textarea { display: block; width: 100%; border: 1px solid currentColor; padding: .5rem; }
+.cell-flag { display: block; color: #864310; background: #fff2d8; padding-inline: .3rem; }

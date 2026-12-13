@@ -3,6 +3,7 @@ import type { Column, Dataset, Version } from './imports'
 
 export type ExplorerColumn = Column & { id: string }
 export type ColumnSummary = ExplorerColumn & {
+  readiness?: Record<string, string>
   physical_missing?: number; policy_missing?: number
   missing: number; non_missing: number; distinct: number; missing_percent: number | null
   completeness_percent: number | null; uniqueness_percent: number | null
@@ -42,14 +43,14 @@ export type DatasetProfile = {
 }
 export type Operator = 'equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than' | 'is_missing' | 'is_not_missing'
 export type ViewQuery = {
-  page: number; page_size: 25 | 50 | 100; search: string; columns?: string[]; issue_id?: string
+  page: number; page_size: 25 | 50 | 100; search: string; columns?: string[]; issue_id?: string; highlight?: boolean
   sort_column?: string; direction?: 'asc' | 'desc'
   filter_column?: string; operator?: Operator; value?: string
 }
 export type RowsPage = {
   dataset_id: string; version_id: string; total_rows: number; matching_rows: number
   page: number; page_size: number; schema_columns: ExplorerColumn[]; columns: ExplorerColumn[]
-  rows: { id: string; cells: DisplayValue[] }[]
+  rows: { id: string; flags?: Record<string, string[]>; cells: DisplayValue[] }[]
 }
 
 type ReadTarget = Pick<Dataset, 'id'> & { active_version: Pick<Version, 'id'> }

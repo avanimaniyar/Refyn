@@ -8,6 +8,7 @@ from app.ingestion.validation import ImportErrorResponse, Limits, check_cell, na
 from app.storage.snapshots import Snapshot
 
 from .comparison import EXAMPLES, compare
+from .preparation import Preparation
 from .registry import Execution, operation_for
 from .schemas import ChangeExample, Changes, OperationInfo, PreviewRequest
 
@@ -62,6 +63,11 @@ def execute(
         operation.validate_limits(parameters, limits)
     operation.validate(parameters, columns)
     try:
+        if isinstance(parameters, Preparation):
+            parameters._version = request.version_id
+            parameters._limits = limits
+        if operation.fit:
+            parameters = operation.fit(parameters, base, columns)
         result = operation.execute(parameters, base, columns)
     except ImportErrorResponse:
         raise

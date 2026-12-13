@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { PreparationFields } from './PreparationFields'
 import { CleanConfiguration, cleanConfigurationError, defaultMissingPolicy } from './CleanConfiguration'
 import { StructureConfiguration, structuralDefaults, structuralError } from './StructureConfiguration'
 import type { Dataset } from './api/imports'
@@ -98,9 +99,11 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
     }
   }
 
+  const advanced = operation === 'derive_column' || operation === 'group_impute'
   const validation = !selected ? 'Choose an operation.'
     : rename && (!column || !name.trim() || Array.from(name).length > 128)
       ? 'Select a column and enter a name of 1 to 128 printable characters.'
+      : advanced ? (!params.column_id || !params.method ? 'Choose a column and method.' : undefined)
       : clean ? cleanConfigurationError(operation, params, options.columns)
         : rename ? undefined : structuralError(operation, params, options.columns)
 
@@ -122,14 +125,16 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
       <form noValidate onSubmit={generate} className="transform-form">
 
         <Select label="Operation" value={operation} disabled={disabled}
-          onChange={event => { setOperation(event.target.value); setParams(structuralDefaults(event.target.value, options.columns)); clearFeedback() }}>
+          onChange={event => { setOperation(event.target.value); setParams(['derive_column', 'group_impute'].includes(event.target.value) ? {} : structuralDefaults(event.target.value, options.columns)); clearFeedback() }}>
           {categorized && <option value="">Choose an operation</option>}
           {options.operations.filter(item => !categorized || group(item) === category).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select>
         {selected && <p>{selected.description}</p>}
-        {clean && selected && <CleanConfiguration key={operation} operation={operation} columns={options.columns}
+        {advanced && <PreparationFields key={operation} group={operation === 'group_impute'} columns={options.columns}
+          params={params} change={next => { setParams(next); clearFeedback() }} disabled={disabled} />}
+        {!advanced && clean && selected && <CleanConfiguration key={operation} operation={operation} columns={options.columns}
           params={params} change={next => { setParams(next); clearFeedback() }} dataset={target} refresh={refresh} disabled={disabled} />}
-        {!clean && selected && !rename && <StructureConfiguration key={operation} operation={operation} columns={options.columns}
+        {!advanced && !clean && selected && !rename && <StructureConfiguration key={operation} operation={operation} columns={options.columns}
           params={params} change={next => { setParams(next); clearFeedback() }} limits={options.limits} disabled={disabled} />}
         {rename && selected && <>
           <Select label="Target column" required value={column} disabled={disabled}
@@ -200,7 +205,7 @@ export function Transform({ dataset, refresh, onCommit, clean = false, gate }: {
   }, [datasetId, versionId])
   const result = useResource(load, refresh)
   const options = result.data && { ...result.data.options, operations: result.data.options.operations.filter(item => clean ? item.category !== 'transform' : item.category === 'transform') }
-  const suggestedOperation = clean && search.get('version') === versionId ? search.get('operation') : null
+  const suggestedOperation = search.get('version') === versionId ? search.get('operation') : null
   const suggested = options?.operations.some(item => item.id === suggestedOperation) && suggestedOperation ? {
     operation: suggestedOperation,
     params: { ...(suggestedOperation === 'set_missing_policy' ? {

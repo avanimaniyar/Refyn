@@ -235,3 +235,12 @@ GET endpoints under /api/v1/datasets/{dataset_id}/analytics require version_id a
 | /sensitivity | distinct numerical x and y | scenarios, distributions, shared bins and baseline excluded count |
 
 Transformation preview responses add impact, a list of metric, before and after records. Empty lists indicate no measured changes for a no-op. Detailed impact is capped at 50,000 cells and 80 columns on both sides. Over-limit responses include a limit message. Normal preview evidence remains available.
+
+## Batch 3 additions
+
+Under the existing /api/v1 prefix, the active session and version are required.
+
+- GET /datasets/{dataset_id}/quality/clusters accepts version_id, column_id and threshold (0.6 to 1, default 0.85). Submit approved source_text and target pairs through map_categories.
+- POST /datasets/{dataset_id}/quality/validate?version_id=...&page=1 accepts a JSON rule up to 32 KiB with X-Refyn-Import set to 1. Example body is `{"schema_version":1,"column":"amount","kind":"range","low":"0"}`. Kinds are required, range, allowed, unique, type, length, pattern, date and compare. Results include the rule, checked, skipped, violations and up to 25 evidence rows per page.
+- POST rows/query accepts highlight=true for active row flags keyed by column ID. Physical and policy gaps take precedence over the first matching single-column finding. Column summaries expose readiness. Quality issues expose priority separately from severity.
+- Transformation registry schema version 1 adds group_impute and derive_column. Example parameters are `{"column_name":"amount","name":"amount_z","method":"standard","allow_rounding":true}`. For a group fill specify groups as column IDs, method, minimum, fallback (leave/global/reject), missing_keys (leave/include/fallback) and an optional indicator name. The operation catalog supplies the complete parameter schemas.

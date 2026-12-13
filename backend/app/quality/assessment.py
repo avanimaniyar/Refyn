@@ -201,6 +201,22 @@ def assess(
         )
         share = percent(affected, candidate.opportunities)
         column_ids = [column.id] if column else []
+        consequence = (
+            1.5
+            if subtype
+            in {
+                "conversion_review",
+                "mixed_type",
+                "ambiguous_date",
+                "category_variants",
+                "policy_missing",
+            }
+            else 1
+        )
+        risk = (share or 0) * consequence
+        priority = (
+            "high" if risk >= 20 else "medium" if risk >= 5 else severity(rule, share)
+        )
         issues.append(
             Issue(
                 id=issue_id,
@@ -212,6 +228,7 @@ def assess(
                 applicable=candidate.opportunities,
                 percent=share,
                 severity=severity(rule, share),
+                priority=priority,
                 rule=subtype,
                 explanation=rule.explanation,
                 scores=rule.scores,
@@ -273,6 +290,35 @@ def assess(
                 else "Keep the stored values and document the finding, or correct the source."
             ),
         )
+        if column:
+            evidence = column.type_evidence
+            tip = recommendations[issue_id]
+            if evidence and evidence.parse_success_rate is not None:
+                tip.rationale += f" Suggested role: {evidence.role}. Stored parse coverage: {evidence.parse_success_rate:.1%}."
+                if evidence.role == "identifier":
+                    tip.risks += " Preserve formatting and avoid treating identifiers as quantities."
+            if median:
+                from app.exploration.values import binary64
+
+                values = np.array(
+                    [
+                        n
+                        for row in rows
+                        if not (
+                            column.missing_policy
+                            and column.missing_policy.matches(row.values[index])
+                        )
+                        and (n := binary64(row.values[index])) is not None
+                    ]
+                )
+                if len(values) >= 4:
+                    scaled = values / (np.max(abs(values)) or 1.0)
+                    q1, q2, q3 = np.quantile(scaled, [0.25, 0.5, 0.75])
+                    if q3 > q1:
+                        skew = ((q3 - q2) - (q2 - q1)) / (q3 - q1)
+                        tip.rationale += f" Quartile skewness {skew:.2f} across {len(values)} observations."
+                        if abs(skew) > 0.2:
+                            tip.alternatives += " Compare median and group fills given the asymmetric quartiles."
         return issue_id
 
     if profile.duplicate_excess and columns:
@@ -307,7 +353,13 @@ def assess(
                 )
             outliers.append(metric)
     rank = {"high": 0, "medium": 1, "low": 2, "informational": 3}
-    issues.sort(key=lambda item: rank[item.severity])
+    issues.sort(
+        key=lambda item: (
+            rank[item.priority],
+            rank[item.severity],
+            -(item.percent or 0),
+        )
+    )
     score, dimensions = score_quality(profile, checked, inconsistent, native, invalid)
     assessment = Assessment(
         dataset_id=profile.dataset_id,

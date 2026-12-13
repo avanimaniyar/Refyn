@@ -136,6 +136,16 @@ def impact(dataset, base, columns, draft):
             )
     positions = [{c.id: i for i, c in enumerate(cols)} for cols in schemas]
     targets = {t.column_id for t in draft.execution.targets}
+    for key in [k for k in positions[1] if k not in positions[0]][:3]:
+        detail = profiles[1][key]
+        add(detail.column.name + " / Missing", None, detail.column.missing)
+        if detail.numeric:
+            for field in ("valid", "mean", "median", "sample_standard_deviation"):
+                add(
+                    detail.column.name + " / " + field.replace("_", " "),
+                    None,
+                    getattr(detail.numeric, field),
+                )
     common = sorted(
         (key for key in positions[0] if key in positions[1]),
         key=lambda key: key not in targets,

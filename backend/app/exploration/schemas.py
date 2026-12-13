@@ -41,6 +41,7 @@ class DisplayValue(BaseModel):
 
 
 class ColumnSummary(ExplorerColumn):
+    readiness: dict[str, str] = Field(default_factory=dict)
     physical_missing: int = 0
     policy_missing: int = 0
     non_missing: int
@@ -154,6 +155,7 @@ class PagingQuery(BaseModel):
 
 
 class RowsQuery(PagingQuery):
+    highlight: bool = False
     issue_id: Identity | None = None
     search: str = Field(default="", max_length=128)
     filter_column: Identity | None = None
@@ -173,6 +175,7 @@ class RowsQuery(PagingQuery):
 
 
 class PageRow(BaseModel):
+    flags: dict[str, list[str]] = Field(default_factory=dict)
     id: str
     cells: list[DisplayValue]
 

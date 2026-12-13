@@ -45,3 +45,7 @@ Export downloads CSV, Excel and JSON for the active or any retained version. The
 ## Refyn Next Batch 2
 
 Analytics includes robust summaries, method-specific relationship matrices, category associations, a missingness workbench and read-only sensitivity comparisons. Insights highlight sensitivity, substantial differences between mean and median, overlapping gaps and possible linear redundancy. Clean and Transform previews show measured changes for bounded datasets. All simulations are advisory. A user still chooses a treatment and approves a separate candidate.
+
+## Refyn Next Batch 3
+
+Clean offers Fill by group under Missing values. Category mapping can propose similar labels for individual approval and correction. Transform > Features produces new columns from structured choices. Every change requires a preview and explicit approval. Data Quality includes custom checks that can be downloaded as JSON and run against another active version with matching column names. The structural score is independent of those checks. Explorer's Inspect action brings together the distribution, semantic evidence, readiness by use and links into preparation. No general model-readiness grade is assigned.

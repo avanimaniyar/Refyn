@@ -36,7 +36,7 @@ class OperationInfo(BaseModel):
     id: str
     name: str
     category: str
-    group: Literal["Columns", "Rows", "Ordering"] | None = None
+    group: Literal["Columns", "Rows", "Ordering", "Features"] | None = None
     description: str
     schema_version: int
 

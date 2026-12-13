@@ -186,3 +186,9 @@ node scripts/browser-acceptance.mjs --decision
 ```
 
 Expect desktop and narrow acceptance to pass. The additional Housing scenario checks version preservation while comparing floor_area_m2 and sale_price. With all 221 rows Pearson was 0.300424, Spearman 0.908910 and Kendall tau-b 0.746308. All three flag methods excluded a single observation in simulation, giving Pearson 0.908632 across 220 pairs. The independent test compares the IQR scenario with SciPy after removing the maximum price from a separate array. The browser then previews and applies a missingness policy for H0001, verifies two policy exclusions in V02 and checks report availability. Screenshots and browser-results.json remain in the ignored runtime directory.
+
+## Batch 3 checks
+
+From D:\Refyn in PowerShell run `backend\.venv\Scripts\python.exe -m pytest backend/tests/test_preparation.py -qs` for focused preparation checks and a synthetic 1,000-row preview timing. Run `npm.cmd --prefix frontend test` for the UI suite.
+
+With a synthetic sample, open Data Quality, run a required check and download the rule. Paste it back and confirm matching counts. Inspect a column in Explorer, then follow Create feature and choose length on a text column. Check the new name, examples and Statistical impact before applying. Confirm undo removes the new column and redo restores it. In Clean, inspect group coverage and confirm no category suggestion is selected automatically.
