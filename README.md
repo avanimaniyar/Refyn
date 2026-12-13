@@ -155,3 +155,9 @@ Import Retail sales, rename a column, then select the original version from Expo
 ## Refyn Next development branch
 
 Batch 1 adds type suggestions and parse coverage in import preview, Overview and the column inspector. In Clean, review the numeric locale or date order before conversion. To exclude a placeholder without rewriting it, open the column inspector, choose **Edit analytical missingness policy**, enter one exact token per line, generate a preview and apply. Undo restores the previous policy. See [data conventions](docs/DATA_QUALITY.md#batch-1-intelligent-data-foundation) and [verification](docs/TESTING.md#batch-1-local-verification). These changes are local to development.
+
+## Statistical intelligence and decision analysis
+
+Import the synthetic Housing prices sample and open **Analytics / Sensitivity**. Select floor_area_m2 and sale_price. Compare Pearson, Spearman and Kendall before and after excluding flags. One extreme price strongly changes Pearson. The original remains active until you explicitly preview and apply a cleaning operation. **Missingness** compares physical gaps and policy exclusions, while **Relationships** includes rank matrices and category effect sizes.
+
+See [statistical conventions](docs/DATA_QUALITY.md#batch-2-statistical-conventions) and [local measurements](docs/TESTING.md#batch-2-verification).

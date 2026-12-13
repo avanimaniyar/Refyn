@@ -56,7 +56,7 @@ export function Plot({ label, traces, xAxis, yAxis, height = 252, legend = false
       }, {
         responsive: true, displaylogo: false, displayModeBar: true, scrollZoom: false,
         showLink: false, showSendToCloud: false, showEditInChartStudio: false,
-        modeBarButtons: [['zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'resetScale2d']],
+        modeBarButtons: [['zoom2d', 'pan2d', 'resetScale2d']],
       })
       if (!alive) return
       setStatus('ready')

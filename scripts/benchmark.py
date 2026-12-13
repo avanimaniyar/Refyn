@@ -263,6 +263,8 @@ def run(directory, source):
             )
         for name, params in [
             ("correlation", {"column_ids": numeric}),
+            ("sensitivity", {"x": numeric[0], "y": numeric[1]}),
+            ("missingness", {"column": region, "measure": numeric[1]}),
             ("scatter", {"x": numeric[0], "y": numeric[1], "limit": 1000}),
         ]:
             before = len(lock.samples)

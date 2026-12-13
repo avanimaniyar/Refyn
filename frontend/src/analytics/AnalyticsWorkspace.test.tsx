@@ -158,3 +158,24 @@ test('shows the schema without repetitive statistics on zero-row versions', asyn
   expect(screen.getByText('This version has no rows. Statistics and charts are unavailable.')).toBeTruthy()
   expect(fetcher).toHaveBeenCalledTimes(1)
 })
+
+test('compares methods and keeps sensitivity and policy links version-bound', async () => {
+  const fetcher = setup((path, _query, version) => {
+    if (path === 'sensitivity') return versioned(version, { scenarios: [
+      {scenario:'Observed', pearson:.2, pairs:30}, {scenario:'Exclude IQR', pearson:.8, pairs:29, changed:1}],
+      distributions:[{scenario:'Observed', valid:30}], bins:[], excluded:0 })
+    if (path === 'missingness') return versioned(version, { rates:[{column:'quantity',physical:1,policy:2}],
+      names:['quantity'], matrix:[], rows:[{rows:5}], patterns:[{rows:3}], groups:[], difference:null })
+  })
+  render(<AnalyticsWorkspace dataset={dataset} refresh={vi.fn()} />)
+  await screen.findByRole('table', { name: 'Numerical summary' })
+  tab('Sensitivity')
+  expect(await screen.findByText('Outlier-sensitive relationship')).toBeTruthy()
+  expect(screen.getByText('Review Y outliers').getAttribute('href')).toContain('column=p')
+  tab('Missingness')
+  expect((await screen.findByText('Edit analytical policy')).getAttribute('href')).toContain('version=first')
+  await screen.findByRole('table', {name:'Co-missingness in shared rows'})
+  tab('Relationships')
+  select('Matrix method','Kendall')
+  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.includes('method=kendall'))).toBe(true))
+})

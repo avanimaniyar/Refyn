@@ -47,3 +47,7 @@ Run `npm run build` from `frontend` after provisioning. Verify both font request
 ## Type and policy evidence
 
 Use the shared TypeEvidence disclosure next to the active logical type. Its summary names the suggestion and role. Expanded details show coverage, counts, candidate formats and quoted examples. Keep confirmed conversion provenance separate from suggestions. Show physical and policy exclusions separately wherever a policy changes missing totals. The inspector links to the current version's Clean configuration. Policy previews may report zero stored cell edits.
+
+## Batch 2 analytical controls
+
+Analytics uses seven keyboard-accessible tabs. The method selector changes both the heatmap and the accessible table. Covariance uses a table because its units have no universal fixed color range. Sensitivity bars share a zero midpoint and signed scale. Tables retain exact values through the existing disclosures. Missingness links carry the active version and column. Transformation reviews expose a collapsible Statistical impact table beside the existing approval flow.

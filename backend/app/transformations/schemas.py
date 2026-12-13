@@ -129,6 +129,7 @@ class OperationTarget(BaseModel):
 
 
 class TransformationPreview(BaseModel):
+    impact: list[dict[str, JsonValue]] = Field(default_factory=list)
     preview_id: str
     dataset_id: str
     base_version: Version

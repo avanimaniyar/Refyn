@@ -156,6 +156,13 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     <Scope preview={preview} columns={columns} />
     <p>Expires {new Date(preview.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>
     <PreviewNotices preview={preview} blocked={blocked} />
+    {!!preview.impact?.length && <details className="impact-panel"><summary>Statistical impact</summary>
+      {preview.operation.id === 'fill_missing' && preview.impact.some(row => row.metric.endsWith('sample variance') && row.before != null && row.after != null && row.after < row.before) &&
+        <p role="note">Imputation reduced sample variance. Review the spread before applying.</p>}
+      <p>Up to three shared columns, prioritizing targets. Counts use shared bins or labels. Pearson uses complete pairs.</p>
+      <Table caption="Measured candidate changes"><thead><tr><th>Measure</th><th>Before</th><th>Candidate</th></tr></thead>
+        <tbody>{preview.impact.map((row, i) => <tr key={i}><th scope="row">{row.metric}</th>
+          <td>{formatMagnitude(row.before)}</td><td>{formatMagnitude(row.after)}</td></tr>)}</tbody></Table></details>}
     {redoCount > 0 && preview.has_changes && <ReviewNotice tone="warning">
       {`Applying discards ${redoCount} redoable ${redoCount === 1 ? 'version' : 'versions'}. Approval is required below.`}
     </ReviewNotice>}

@@ -1,9 +1,12 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
+import numpy as np
 from fastapi import APIRouter, Query, Request, Response
 
+from app.analytics.advanced import association, flags, pair, robust, sensitivity
+from app.analytics.diagnostics import missingness
 from app.analytics.distributions import categories, distribution
 from app.analytics.insights import observations
 from app.analytics.relationships import matrix, numerical_arrays, scatter
@@ -11,6 +14,7 @@ from app.analytics.schemas import (
     CATEGORY_TYPES,
     MAX_BINS,
     MAX_CATEGORIES,
+    MAX_INSIGHTS,
     MAX_MATRIX,
     MAX_SCATTER,
     Aggregation,
@@ -18,6 +22,7 @@ from app.analytics.schemas import (
     Categorical,
     CategoryOrder,
     Distribution,
+    Insight,
     Insights,
     Interval,
     Matrix,
@@ -32,7 +37,7 @@ from app.exploration.missingness import analytical_snapshot
 from app.exploration.profiling import Profile
 from app.exploration.schemas import ExplorerColumn, Identity
 from app.exploration.service import DatasetReads, schema
-from app.exploration.values import NUMERICAL, TEMPORAL
+from app.exploration.values import NUMERICAL, TEMPORAL, missing
 from app.ingestion.validation import ImportErrorResponse
 from app.storage.snapshots import Snapshot
 
@@ -45,6 +50,7 @@ def snapshot_read(
     token: str | None,
     dataset_id: str,
     version_id: str,
+    raw: bool = False,
 ) -> Iterator[tuple[Snapshot, list[ExplorerColumn], Profile | None]]:
     store = service.store
     store.active_metadata(token, dataset_id, version_id)
@@ -57,7 +63,11 @@ def snapshot_read(
             if cached
             else schema(dataset, snapshot)
         )
-        yield analytical_snapshot(snapshot, columns), columns, cached
+        yield (
+            (snapshot if raw else analytical_snapshot(snapshot, columns)),
+            columns,
+            cached,
+        )
         store.active_metadata(token, dataset_id, version_id)
 
 
@@ -212,6 +222,7 @@ def correlations(
     request: Request,
     response: Response,
     column_ids: Annotated[list[Identity], Query(min_length=2, max_length=MAX_MATRIX)],
+    method: Literal["pearson", "spearman", "kendall", "covariance"] = "pearson",
 ):
     service = reads(request, response)
     with snapshot_read(service, owner_token(request), dataset_id, version_id) as (
@@ -220,6 +231,8 @@ def correlations(
         _,
     ):
         maximum = service.store.limits.analytics_matrix_columns
+        if method == "kendall":
+            maximum = min(maximum, 4)
         if len(set(column_ids)) != len(column_ids) or len(column_ids) > maximum:
             raise ImportErrorResponse(
                 422,
@@ -228,8 +241,16 @@ def correlations(
                 max_columns=maximum,
             )
         selected = [select(columns, column, NUMERICAL) for column in column_ids]
-        cells = matrix(numerical_arrays(snapshot, [index for index, _ in selected]))
+        arrays = numerical_arrays(snapshot, [index for index, _ in selected])
+        lower = [
+            [pair(a, b, method) for b in arrays[: i + 1]] for i, a in enumerate(arrays)
+        ]
+        cells = [
+            [lower[max(i, j)][min(i, j)] for i in range(len(arrays))]
+            for j in range(len(arrays))
+        ]
         return Matrix(
+            method=method,
             dataset_id=dataset_id,
             version_id=version_id,
             columns=[column for _, column in selected],
@@ -300,15 +321,122 @@ def insights(
     ]
     chosen = numerical[: min(6, service.store.limits.analytics_matrix_columns)]
     relationships = []
-    if len(chosen) > 1:
+    ranked = []
+    gap_columns = [
+        (i, c.column) for i, c in enumerate(profile_columns) if c.column.missing >= 3
+    ][:12]
+    if len(chosen) > 1 or len(gap_columns) > 1:
         with snapshot_read(service, token, dataset_id, version_id) as (snapshot, _, _):
-            cells = matrix(numerical_arrays(snapshot, [i for i, _ in chosen]))
+            masks = [
+                np.fromiter((missing(row.values[i]) for row in snapshot.rows), bool)
+                for i, _ in gap_columns
+            ]
+            for i, (_, left_gap) in enumerate(gap_columns):
+                for j, (_, right_gap) in enumerate(gap_columns[:i]):
+                    joint = int(np.count_nonzero(masks[i] & masks[j]))
+                    union = int(np.count_nonzero(masks[i] | masks[j]))
+                    if joint >= 3 and joint / union >= 0.6:
+                        ranked.append(
+                            (
+                                0.4 * joint / union,
+                                joint,
+                                Insight(
+                                    rule="shared_gaps",
+                                    columns=[left_gap, right_gap],
+                                    observation="These columns often have gaps in the same rows.",
+                                    evidence={
+                                        "Shared gaps": joint,
+                                        "Rows missing either": union,
+                                        "Dataset rows": len(snapshot.rows),
+                                    },
+                                    limitation="At least 60% overlap among rows missing either value. This cannot identify the missingness mechanism.",
+                                ),
+                            )
+                        )
+            arrays = numerical_arrays(snapshot, [i for i, _ in chosen])
+            cells = matrix(arrays)
+            for i, (_, left) in enumerate(chosen):
+                for j, (_, right) in enumerate(chosen[:i]):
+                    full = cells[i][j]
+                    if full.pairs < 20 or full.coefficient is None:
+                        continue
+                    x, y = arrays[i], arrays[j]
+                    ok = np.isfinite(x) & np.isfinite(y)
+                    a, b = x[ok], y[ok]
+                    f, g = flags(a, "IQR"), flags(b, "IQR")
+                    if f is None or g is None or not (f | g).any():
+                        continue
+                    keep = ~(f | g)
+                    reduced = pair(a[keep], b[keep])
+                    if reduced.pairs >= 20 and reduced.coefficient is not None:
+                        delta = abs(reduced.coefficient - full.coefficient)
+                        if delta >= 0.15:
+                            ranked.append(
+                                (
+                                    delta,
+                                    full.pairs,
+                                    Insight(
+                                        rule="sensitive",
+                                        columns=[right.column, left.column],
+                                        observation="Pearson correlation changes when IQR flags are excluded.",
+                                        evidence={
+                                            "Pearson r": full.coefficient,
+                                            "After exclusion": reduced.coefficient,
+                                            "Complete pairs": full.pairs,
+                                            "Excluded flags": full.pairs
+                                            - reduced.pairs,
+                                        },
+                                        limitation="Flags on either variable can be valid extremes. Compare ranks before deciding how to treat them.",
+                                    ),
+                                )
+                            )
             relationships = [
                 (left, right, cells[i][j])
                 for i, (_, left) in enumerate(chosen)
                 for j, (_, right) in enumerate(chosen[:i])
             ]
     items, omitted = observations(profile_columns, quality.outliers, relationships)
+    for detail in profile_columns:
+        s = detail.numeric
+        if (
+            s
+            and s.valid >= 20
+            and s.sample_standard_deviation
+            and s.mean is not None
+            and s.median is not None
+        ):
+            gap = abs(s.mean - s.median) / s.sample_standard_deviation
+            if 0.25 <= gap < 10:
+                ranked.append(
+                    (
+                        gap / 2,
+                        s.valid,
+                        Insight(
+                            rule="center_gap",
+                            columns=[detail.column],
+                            observation="Mean and median differ by at least a quarter standard deviation.",
+                            evidence={
+                                "Mean": s.mean,
+                                "Median": s.median,
+                                "Valid observations": s.valid,
+                            },
+                            limitation="Compare the distribution for skew, clusters and extreme values.",
+                        ),
+                    )
+                )
+    items.sort(
+        key=lambda item: (
+            item.rule == "strong_pearson",
+            abs(item.evidence.get("Pearson r", 0)),
+            item.evidence.get("Complete pairs", 0),
+        ),
+        reverse=True,
+    )
+    combined = [
+        entry[2] for entry in sorted(ranked, key=lambda e: e[:2], reverse=True)[:4]
+    ] + items
+    omitted += max(0, len(ranked) - 4) + max(0, len(combined) - MAX_INSIGHTS)
+    items = combined[:MAX_INSIGHTS]
     service.store.active_metadata(token, dataset_id, version_id)
     return Insights(
         dataset_id=dataset_id,
@@ -318,3 +446,104 @@ def insights(
         numerical_columns=len(numerical),
         omitted_insights=omitted,
     )
+
+
+@router.get("/missingness")
+def missing_workbench(
+    dataset_id: Identity,
+    version_id: Identity,
+    column: Identity,
+    request: Request,
+    response: Response,
+    measure: Identity | None = None,
+):
+    with snapshot_read(
+        reads(request, response), owner_token(request), dataset_id, version_id, raw=True
+    ) as (snap, cols, _):
+        i, _ = select(cols, column, {c.logical_type for c in cols})
+        j = select(cols, measure, NUMERICAL)[0] if measure else None
+        if i == j:
+            raise ImportErrorResponse(
+                422, "SAME_COLUMN", "Choose another comparison measure."
+            )
+        return {
+            "dataset_id": dataset_id,
+            "version_id": version_id,
+            **missingness(snap, cols, i, j),
+        }
+
+
+@router.get("/sensitivity")
+def simulations(
+    dataset_id: Identity,
+    version_id: Identity,
+    x: Identity,
+    y: Identity,
+    request: Request,
+    response: Response,
+):
+    with snapshot_read(
+        reads(request, response), owner_token(request), dataset_id, version_id
+    ) as (snap, cols, _):
+        i, j = [select(cols, key, NUMERICAL)[0] for key in (x, y)]
+        if i == j:
+            raise ImportErrorResponse(
+                422, "SAME_COLUMN", "Choose two different measurements."
+            )
+        a, b = numerical_arrays(snap, [i, j])
+        gaps = np.fromiter((missing(row.values[j]) for row in snap.rows), bool)
+        return {
+            "dataset_id": dataset_id,
+            "version_id": version_id,
+            **sensitivity(a, b, gaps),
+        }
+
+
+@router.get("/association")
+def associations(
+    dataset_id: Identity,
+    version_id: Identity,
+    x: Identity,
+    y: Identity,
+    method: Literal["eta", "cramer"],
+    request: Request,
+    response: Response,
+):
+    with snapshot_read(
+        reads(request, response), owner_token(request), dataset_id, version_id
+    ) as (snap, cols, _):
+        i = select(cols, x, CATEGORY_TYPES)[0]
+        j = select(cols, y, NUMERICAL if method == "eta" else CATEGORY_TYPES)[0]
+        if i == j:
+            raise ImportErrorResponse(
+                422, "SAME_COLUMN", "Choose two different columns."
+            )
+        return {
+            "dataset_id": dataset_id,
+            "version_id": version_id,
+            **association(snap.rows, i, j, method == "eta"),
+        }
+
+
+@router.get("/robust")
+def robust_summary(
+    dataset_id: Identity,
+    version_id: Identity,
+    column: Identity,
+    request: Request,
+    response: Response,
+):
+    with snapshot_read(
+        reads(request, response), owner_token(request), dataset_id, version_id
+    ) as (snap, cols, _):
+        i = select(cols, column, NUMERICAL)[0]
+        x = numerical_arrays(snap, [i])[0]
+        flagged = flags(x[np.isfinite(x)], "Modified Z")
+        return {
+            "dataset_id": dataset_id,
+            "version_id": version_id,
+            "stats": {
+                **robust(x),
+                "Modified Z flags": int(flagged.sum()) if flagged is not None else None,
+            },
+        }

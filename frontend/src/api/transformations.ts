@@ -19,6 +19,7 @@ export type ChangeSummary = {
   affected_rows: number; affected_columns: number; row_order_changed: boolean; column_order_changed: boolean
 }
 export type Preview = {
+  impact?: { metric: string; before: number | null; after: number | null }[]
   dataset_id: string; preview_id: string; base_version: Version; operation: Operation; parameters: Parameters
   candidate: Shape; changes: ChangeSummary; warnings: string[]; created_at: string; expires_at: string; has_changes: boolean
   summary?: Record<string, unknown>

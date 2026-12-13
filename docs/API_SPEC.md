@@ -221,3 +221,17 @@ The existing preview envelope accepts an exact column_name instead of column_id 
 - convert_type supports numeric_locale (plain, en_US, de_DE, fr_FR), currency ($, EUR symbol, GBP symbol, yen symbol or rupee symbol), percent (reject, fraction or points), accounting and boolean_tokens (true_false, extended or extended_v2). Omitted locale accepts unambiguous plain numbers. Extended v2 adds y/n and on/off to true/false, yes/no and 1/0.
 - parse_format_date accepts flexible_date with parse_date and format iso, dmy or mdy. Local separators can be slash, dot or hyphen, consistent within a value. Strict legacy parsing remains the default.
 - map_categories accepts source_text instead of source_row_id per mapping. fill_missing with method mode accepts mode_value instead of mode_row_id. Copy the opaque selector string from inspection unchanged. Long values without selectors retain row references. Selected outlier rows remain version-specific.
+
+## Batch 2 analytical reads
+
+GET endpoints under /api/v1/datasets/{dataset_id}/analytics require version_id and the owning session. Column parameters are stable IDs. Responses include dataset_id and version_id. Undefined measures are null.
+
+| Path | Additional query | Returned evidence |
+|---|---|---|
+| /correlation | Repeated column_ids and optional method pearson (default), spearman, kendall or covariance | Symmetric cells with coefficient, pairs, excluded, reason and optional Pearson interval. Covariance uses the coefficient field in product units. Kendall allows at most four columns subject to the configured matrix limit. |
+| /association | x, y and method cramer or eta | value, complete pairs, excluded rows and X groups. X is categorical, text or boolean. Y is categorical for cramer and numerical for eta. |
+| /robust | column | stats including MAD, IQR, trimmed and winsorized means, adjusted moments and modified Z flags |
+| /missingness | column and optional distinct numerical measure | rates, rows, names, off-diagonal matrix counts, patterns, groups and standardized difference |
+| /sensitivity | distinct numerical x and y | scenarios, distributions, shared bins and baseline excluded count |
+
+Transformation preview responses add impact, a list of metric, before and after records. Empty lists indicate no measured changes for a no-op. Detailed impact is capped at 50,000 cells and 80 columns on both sides. Over-limit responses include a limit message. Normal preview evidence remains available.

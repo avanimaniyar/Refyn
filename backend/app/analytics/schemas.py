@@ -107,12 +107,15 @@ class Scatter(Versioned):
 
 
 class Correlation(BaseModel):
+    excluded: int = 0
+    interval: tuple[float, float] | None = None
     coefficient: float | None
     pairs: int
     reason: str | None = None
 
 
 class Matrix(Versioned):
+    method: str = "pearson"
     columns: list[ExplorerColumn]
     cells: list[list[Correlation]]
 

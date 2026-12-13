@@ -153,3 +153,36 @@ Local Windows 11, Python 3.15.2, eight columns, one measured run per size during
 | 40,000 | 4,469 | 1,439 | 1,422 | 1,348 | 26 | 183 |
 
 Accounted storage returned to zero after session termination at every size. For browser verification use the local servers described above, set $env:REFYN_ACCEPTANCE_OUTPUT = 'runtime/batch1' and run node scripts/browser-acceptance.mjs --foundation. Expect expanded type evidence at 1366 and 390 pixels. Manually check that editing a column policy through its inspector opens the same column, preview leaves the original version active, apply changes coverage, JSON still contains the token and undo restores coverage.
+
+## Batch 2 verification
+
+Windows 11, Python 3.15.2. The local regression run passed 205 backend tests and 68 frontend tests. The standard lint and build commands above still apply. SciPy references and Hypothesis tie checks are in backend/tests/test_decision.py. The candidate test compares mean, median, variance, standard deviation and both quartiles against the subsequent committed profile. Existing downloaded-bundle replay tests run with the rest of pytest.
+
+Run from D:\Refyn in PowerShell.
+
+```powershell
+$env:PYTHONPATH = 'D:\Refyn\backend'
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_decision.py -q -s
+foreach ($n in 1000,10000,40000) {
+  .\backend\.venv\Scripts\python.exe scripts/benchmark.py --rows $n --runs 1 --output "runtime/batch2/final-$n.json"
+}
+```
+
+One local run per eight-column synthetic size under shared load. Durations in milliseconds include the read, masking and response generation. Peak MiB is the process working-set high water mark. Accounted bytes after session end were zero for all sizes.
+
+| Rows | Pearson matrix | Sensitivity | Missingness | Clean preview | Peak MiB |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 66 | 128 | 26 | 470 | 123 |
+| 10,000 | 234 | 459 | 114 | 335 | 155 |
+| 40,000 | 628 | 423 | 358 | 1,251 | 183 |
+
+The 1,000-row preview included full impact. Larger fixtures exceeded the 50,000-cell impact limit. At 40,000 complete pairs Kendall was unavailable. Treat these as measurements of different eligible workloads. They do not predict hosted capacity.
+
+Use the isolated local browser servers described above. With both running, execute the following in a third terminal.
+
+```powershell
+$env:REFYN_ACCEPTANCE_OUTPUT = 'runtime/batch2'
+node scripts/browser-acceptance.mjs --decision
+```
+
+Expect desktop and narrow acceptance to pass. The additional Housing scenario checks version preservation while comparing floor_area_m2 and sale_price. With all 221 rows Pearson was 0.300424, Spearman 0.908910 and Kendall tau-b 0.746308. All three flag methods excluded a single observation in simulation, giving Pearson 0.908632 across 220 pairs. The independent test compares the IQR scenario with SciPy after removing the maximum price from a separate array. The browser then previews and applies a missingness policy for H0001, verifies two policy exclusions in V02 and checks report availability. Screenshots and browser-results.json remain in the ignored runtime directory.

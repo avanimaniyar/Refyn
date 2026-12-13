@@ -64,7 +64,12 @@ def pearson(x: np.ndarray, y: np.ndarray) -> Correlation:
             coefficient=None,
             reason="Variation is below analytical precision.",
         )
-    return Correlation(pairs=pairs, coefficient=float(np.clip(np.dot(a, b), -1, 1)))
+    value = float(np.clip(np.dot(a, b), -1, 1))
+    if np.array_equal(a, b):
+        value = 1.0
+    elif np.array_equal(a, -b):
+        value = -1.0
+    return Correlation(pairs=pairs, coefficient=value)
 
 
 def matrix(arrays: list[np.ndarray]) -> list[list[Correlation]]:

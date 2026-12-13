@@ -133,7 +133,11 @@ def observations(
                 Insight(
                     rule="strong_pearson",
                     columns=[left.column, right.column],
-                    observation=f"These variables have a strong {direction} linear association.",
+                    observation=(
+                        "These measurements may carry redundant linear information."
+                        if abs(coefficient) >= 0.95
+                        else f"These variables have a strong {direction} linear association."
+                    ),
                     evidence={
                         "Pearson r": coefficient,
                         "Complete pairs": correlation.pairs,

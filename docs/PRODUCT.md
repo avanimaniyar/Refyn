@@ -41,3 +41,7 @@ Analytics provides read-only numerical, categorical and temporal summaries for t
 ## Milestone 12 scope
 
 Export downloads CSV, Excel and JSON for the active or any retained version. The workspace also provides a local printable HTML quality report, a machine-readable transformation history and an executable Python replay bundle. Format warnings describe representation changes, and export leaves the workspace version and snapshots intact.
+
+## Refyn Next Batch 2
+
+Analytics includes robust summaries, method-specific relationship matrices, category associations, a missingness workbench and read-only sensitivity comparisons. Insights highlight sensitivity, substantial differences between mean and median, overlapping gaps and possible linear redundancy. Clean and Transform previews show measured changes for bounded datasets. All simulations are advisory. A user still chooses a treatment and approves a separate candidate.

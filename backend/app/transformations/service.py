@@ -1,6 +1,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from app.analytics.diagnostics import impact
 from app.exploration.service import DatasetReads, schema
 from app.ingestion.schemas import Column
 from app.ingestion.store import ImportStore, Owner
@@ -140,6 +141,7 @@ class Transformations:
                     self.store.limits.shape(len(snapshot.rows), len(snapshot.columns))
                 else:
                     draft = execute(request, base, columns, self.store.limits)
+                measured = impact(dataset, base, columns, draft)
                 digest = None
                 if draft.has_changes:
                     directory = owner.path / f"candidate-{preview_id}"
@@ -170,6 +172,7 @@ class Transformations:
                     else []
                 )
                 preview = TransformationPreview(
+                    impact=measured,
                     preview_id=preview_id,
                     dataset_id=request.dataset_id,
                     base_version=dataset.active_version,
