@@ -80,6 +80,7 @@ class Owner:
     last_transformation: tuple[str, str] | None = None
     transformation_busy: bool = False
     writers: int = 0
+    sql_history: list[str] = field(default_factory=list)
     ended: bool = False
 
 

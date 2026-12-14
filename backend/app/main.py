@@ -16,6 +16,7 @@ from app.api.health import router as health_router
 from app.api.history import router as history_router
 from app.api.imports import router as import_router
 from app.api.quality import router as quality_router
+from app.api.sql import router as sql_router
 from app.api.transformations import router as transformation_router
 from app.exploration.service import DatasetReads
 from app.frontend import serve_frontend
@@ -128,6 +129,8 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
             ),
         )
 
+    if not hosted():
+        application.include_router(sql_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(datasets_router, prefix="/api/v1")
     application.include_router(import_router, prefix="/api/v1")

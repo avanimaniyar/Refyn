@@ -282,3 +282,13 @@ All paths below are relative to /api/v1. Use the workspace cookie and X-Refyn-Im
 ~~~
 
 Use inner, left, right, full or append. Each pair contains zero-based left and right column positions within the named snapshots. Columns may appear once per side. Append requires a complete one-to-one mapping and emits left column order. The result includes lineage with the source IDs, versions, operation, pairs and result name. The tagged JSON Lines snapshot supplies the initial bytes for derived data. Use lineage to distinguish derived inputs from JSON uploads. History exports also carry lineage. Recipes carry derived_input for downstream steps. Code generation and exact replay return 422 for derived inputs.
+
+## Batch 5B local endpoints
+
+POST under /api/v1/sql with the workspace cookie, X-Refyn-Import header set to 1 and a JSON body up to 32 KiB. These routes are omitted in hosted mode. Use a fresh request_id (32 lowercase hexadecimal digits) for each schema or run request.
+
+- /schema takes request_id. Returns active, versions (dataset ID to active version ID), tables, history and elapsed_ms. Each table contains id, name, version label, table and columns with name, logical_type, sql_type and warnings. SQL table names are d_ followed by the full generated dataset ID and remain stable across renaming and version changes.
+- /run takes request_id, the exact active and versions from /schema and sql (1 to 8,192 characters). Returns columns, rows of strings or nulls, truncated, elapsed_ms, history, active, versions and csv (base64 of the protected UTF-8 CSV). The row count is rows.length. Maximum 64 output columns, 16 KiB encoded column labels, 500 rows and a 512 KiB encoded cell and label budget. Truncation returns only complete rows. The result limit does not bound intermediate work.
+- /cancel takes the running request_id and returns 204. Cancellation only targets the authenticated owner's matching ticket. No query identifiers are exposed across sessions.
+
+SQL_BUSY returns 429. SQL_INPUT returns 413. SQL_STALE and SQL_CANCELLED return 409. SQL_TIMEOUT returns 408. SQL_REJECTED and SQL_LIMIT return 422. Error messages avoid exposing raw SQL, source cells and internal paths.

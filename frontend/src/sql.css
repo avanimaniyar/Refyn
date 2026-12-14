@@ -1,0 +1,32 @@
+﻿.sql-layout { display:grid; grid-template-columns:minmax(12rem,23%) minmax(0,1fr); gap:var(--space-5); align-items:start; }
+.sql-layout :is(p,small) { color:var(--color-refyn-muted); font-size:.8125rem; }
+.sql-layout h2 { font-size:1rem; font-weight:600; }
+.sql-layout summary { cursor:pointer; font-weight:550; overflow-wrap:anywhere; }
+.sql-schema { padding:var(--space-4); border:var(--line); border-radius:var(--radius); max-height:70vh; overflow:auto; }
+.sql-schema details { margin-top:1rem; border-top:var(--line); padding-top:.75rem; }
+.sql-schema button { display:block; width:100%; text-align:left; padding:.45rem; overflow-wrap:anywhere; font: .8125rem 'JetBrains Mono',monospace; cursor:pointer; }
+.sql-schema button:first-of-type { color:var(--color-refyn-plum); background:var(--color-refyn-stone); margin:.65rem 0; }
+.sql-schema button:hover { background:var(--color-refyn-selected); }
+.sql-schema small { display:block; font: .75rem 'Switzer',sans-serif; }
+.sql-main { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem; }
+.sql-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+.sql-tools :is(label,select) { min-width:0; width:100%; }
+.sql-editor { position:relative; background:#faf9f8; border:var(--line); border-radius:var(--radius); }
+.sql-editor :is(textarea,pre) { display:block; width:100%; margin:0; border:0; font: .9rem/1.7 'JetBrains Mono',monospace; padding:1rem; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2; overflow-y:scroll; }
+.sql-editor pre { position:absolute; inset:0; pointer-events:none; color:var(--color-refyn-ink); }
+.sql-editor pre b { color:#784063; font-weight:inherit; }
+.sql-editor textarea { position:relative; min-height:12rem; resize:vertical; color:transparent; caret-color:var(--color-refyn-ink); background:transparent; }
+.sql-editor textarea::selection { background:#93648744; }
+.sql-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+.sql-actions h2 { margin-right:auto; }
+.sql-results { overflow:auto; max-height:26rem; border:var(--line); border-radius:var(--radius); }
+.sql-results table { width:100%; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.sql-results :is(td,th) { text-align:left; padding:.6rem .8rem; white-space:pre; border-bottom:var(--line); }
+.sql-results th { position:sticky; top:0; background:var(--color-refyn-stone); }
+.sql-results em { color:var(--color-refyn-muted); }
+.sql-notes,.sql-layout [role=alert] { padding:.65rem; background:#fff6e6; font-size:.85rem; overflow-wrap:anywhere; }
+@media(max-width:950px) {
+ .sql-layout,.sql-tools { grid-template-columns:minmax(0,1fr); }
+ .sql-schema { max-height:13rem; }
+}
+@media(forced-colors:active) { .sql-editor pre { display:none; } .sql-editor textarea { color:CanvasText; } }

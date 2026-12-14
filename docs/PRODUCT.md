@@ -65,3 +65,13 @@ From Home, preview the next import and choose Add as another dataset or explicit
 To combine data, select the left dataset, the second dataset and an operation. Map key pairs or all append columns, review the dimensions and warnings, then choose Create dataset. The result starts with its own immutable V01. Return to the sources by switching datasets. To discard the result, remove it from Datasets. Undo within a result only covers changes after V01.
 
 Recipes and projects record the required derived input. Recreate or supply the combined snapshot separately before running downstream steps. The original relation cannot be replayed from a single uploaded file. Pandas scripts, notebooks and exact replay are disabled for derived datasets. Data, history and report exports remain available. Lineage references are identifiers and mappings, with no embedded source rows.
+
+## Refyn Next Batch 5B
+
+Open SQL in the local workspace after importing data. The browser shows every owned dataset at its current version, including joined and appended snapshots. Pick an example or insert table and column names at the cursor. Run with Ctrl+Enter or Command+Enter. Cancel stops the current worker. Schema warnings explain how Refyn represents the data in DuckDB.
+
+Use one analytical SELECT with filters, DISTINCT, grouping, HAVING, ordering, limits, inner or outer joins, nonrecursive CTEs, subqueries, CASE and supported aggregate or window functions. Table functions, arbitrary functions and administrative SQL are unavailable. For example, choose Count by first column to see a query using your own table. Use ORDER BY with a unique tie breaker for repeatable row order.
+
+The ten most recent distinct successful queries are available within the temporary session. Query text may include private literals. End the workspace to clear it. History reuses the text against current versions. If you re-import data, update the generated table names. Keep the SQL text, DuckDB version, version IDs and source inputs separately if the analysis must be reproduced. SQL does not change datasets, add pipeline steps, create derived datasets or participate in recipe, Pandas or exact replay downloads.
+
+Download CSV exports the displayed result only. A warning indicates truncation. SQL results use text to preserve digits across the browser boundary, including integers larger than JavaScript can represent exactly. Spreadsheet protections apply to all displayed values and headers, including numeric-looking text with a leading minus or plus. NULL and empty string become empty CSV fields. The CSV cannot recover all original types. No SQL execution is available in the hosted demo.

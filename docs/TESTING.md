@@ -226,3 +226,28 @@ Set-Location ..
 Expect green tests, no lint errors and a frontend/dist build. To check manually, preview and confirm the synthetic Housing prices sample twice, choosing Add as another dataset the second time. Open Datasets, review an inner join on property_id and verify the many-to-many warning. The current sample yields 223 rows and 12 columns. Switch back to a source and append the two originals by name for 442 rows. Confirm deletion of the append and verify both originals remain.
 
 In one local Windows FastAPI TestClient run with two synthetic 5,000-row inputs (unique six-digit string key and integer value), inner review took 1,310 ms and independent creation including replanning took 967 ms for 5,000 output rows. Append review took 320 ms and creation took 486 ms for 10,000 rows. Accounted bytes after session end were zero. A 500 by 500 duplicate group predicted 250,000 rows and was blocked in a 93 ms review. These are individual observations during local testing, not capacity guarantees.
+
+## Batch 5B SQL verification
+
+From D:\Refyn in Windows PowerShell, with the existing development environment, run the following commands.
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements-dev.txt
+.\backend\.venv\Scripts\python.exe -m pip check
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check
+Set-Location ..\frontend
+npm.cmd test -- --maxWorkers=2
+npm.cmd run lint
+npm.cmd run build
+Set-Location ..
+$env:REFYN_FRONTEND_DIST = (Resolve-Path .\frontend\dist).Path
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+~~~
+
+Expect no broken requirements, passing checks, a built frontend and the local server listening at http://127.0.0.1:8000. Stop it with Ctrl+C. For focused verification use .\.venv\Scripts\python.exe -m pytest tests/test_sql.py tests/test_hosted.py -q from backend. Run the full suite from a stable checkout. Editing the worker protocol during a regression run can leave the parent using an earlier protocol.
+
+Import Housing prices twice as separate synthetic datasets. Open SQL and select Preview rows, then run the join example. Confirm that the result shows 50 rows. On the active table, group by bedrooms and calculate COUNT(*) and ROUND(AVG(sale_price),2). Expect seven groups, with 37 one-bedroom properties and an average price of 310008.11. Check the downloaded CSV and confirm that both source versions are unchanged. Check keyboard execution, cancellation, rejected table functions and a narrow viewport. Changing the active dataset clears the result.
+
+Local Windows x64, Python 3.15.2 and DuckDB 2.0.1, using FastAPI TestClient during regression testing. Two synthetic tables held 10,000 rows of key and amount and 100 rows of key and label. One grouped sum took 870.6 ms. One join followed by a grouped sum took 918.4 ms. Both returned 100 rows. Windows GetProcessMemoryInfo reported a sampled peak working set of 54.2 MiB for each SQL worker. These measurements include cold process startup and input conversion. Memory excludes the API server and browser. Tracked storage returned to zero after session deletion. These individual observations are not hosted capacity estimates.

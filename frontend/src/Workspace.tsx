@@ -1,10 +1,11 @@
 import {
-  ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
+  Database, ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
   ListOrdered, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { hostedLimits, exportReminder } from './HostedNotice'
+import { SqlWorkspace } from './SqlWorkspace'
 import { DatasetManager } from './DatasetManager'
 import { Header } from './Header'
 import { Pipelines } from './Pipelines'
@@ -38,6 +39,8 @@ export const workspacePages = [
     description: 'Import a dataset to build or restore a workflow.' },
   { slug: 'analytics', name: 'Analytics', Icon: ChartNoAxesCombined, style: 'precision',
     description: 'Statistics and charts will appear here once a dataset is available.' },
+  { slug: 'sql', name: 'SQL', Icon: Database, style: 'precision',
+    description: 'Import a dataset to run local SQL queries.' },
   { slug: 'history', name: 'History', Icon: History, style: 'hybrid',
     description: 'Dataset versions and applied operations will appear here once a dataset is available.' },
   { slug: 'export', name: 'Export', Icon: ArrowDownToLine, style: 'precision',
@@ -199,7 +202,7 @@ export function Workspace() {
             </Tooltip>
           </div>
           <nav id="workspace-nav" aria-label="Workspace navigation">
-            {workspacePages.map(({ slug, name, Icon }) => (
+            {workspacePages.filter(page => page.slug !== 'sql' || !hostedLimits()).map(({ slug, name, Icon }) => (
               <Tooltip key={slug} label={name}>
                 <NavLink to={`/workspace/${slug}`} aria-label={name}>
                   <Icon size={17} aria-hidden="true" /><span className="sidebar-label">{name}</span>
@@ -257,7 +260,10 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             Temporary data is cleared when a workspace expires or the service restarts. Import your original file or a previous export to continue.
           </EmptyState>
         )
-          : state.dataset && page.slug === 'clean' ? (
+          : page.slug === 'sql' && hosted ? <p>SQL is available in local installations only.</p>
+          : state.dataset && page.slug === 'sql' ? (
+            <SqlWorkspace key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} />
+          ) : state.dataset && page.slug === 'clean' ? (
             <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />

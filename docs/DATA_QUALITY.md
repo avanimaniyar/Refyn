@@ -116,3 +116,19 @@ Join keys use the existing exact cell comparison on stored values. Inferred type
 A join blocks disjoint nonempty stored type sets for a pair. Mixed columns match only on identical typed keys. Duplicate counts measure excess rows among complete keys. Matched and unmatched counts refer to source records. Unmatched includes missing keys. Cardinality describes uniqueness on each side. Expansion warns when a shared key repeats on both sides. Each shared group contributes the product of its two sizes. Outer joins add retained unmatched records padded with nulls. Both sets of key columns survive, with numbered right suffixes on name collisions. Output groups follow first left key appearance, followed by unmatched right groups where applicable.
 
 Append requires matching logical types, missing policies and equal observed type sets when both are populated. No implicit conversion or omitted columns. The left schema and row order are retained, followed by mapped right rows. Derived columns inherit logical types and policies. Source inference counts are cleared because the population changed.
+
+## Batch 5B SQL projection
+
+The same conversion routine drives the schema view and query input. These representations affect only the temporary database.
+
+| Refyn data | SQL representation |
+| --- | --- |
+| Null, absent field, policy-excluded text | NULL. Absent fields and excluded text cannot be distinguished from null in SQL. |
+| Identifiers, text and categories | VARCHAR. Leading zeros are retained. Numeric strings in a numeric column are normalized when representable. |
+| Whole numbers | BIGINT for up to 18 integral digits. Larger exact values use DECIMAL when possible. |
+| Decimal | DECIMAL(38,s) with the largest required scale across the column. Maximum whole digits plus scale must fit 38. Otherwise the column stays VARCHAR with a warning. Binary floats start from their shortest decimal string. |
+| Boolean | BOOLEAN for true and false tokens, otherwise text. |
+| ISO dates and naive ISO timestamps | DATE or TIMESTAMP up to microseconds. Offsets, extra precision and nonstandard formats stay text. |
+| Mixed, uncertain, time-only and duration values | VARCHAR with a warning. Original physical type distinctions may collapse. |
+
+SQL can compare, cast and round values differently from Refyn's exact join keys. DuckDB arithmetic can overflow or return floating-point results, particularly averages and division. Inspect conversion warnings before interpreting comparisons. Column names that collide ignoring case receive repeated _2 suffixes in source order.
