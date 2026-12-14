@@ -75,6 +75,7 @@ class Column(BaseModel):
 
 
 class DatasetSummary(BaseModel):
+    lineage: dict | None = None
     filename: str
     format: FileFormat
     size_bytes: int
@@ -96,6 +97,7 @@ class Preview(BaseModel):
     dataset: DatasetSummary | None
     rows: list[list[Cell]]
     replacing: bool
+    replacing_name: str | None = None
 
 
 class ConfirmImport(BaseModel):
@@ -103,6 +105,7 @@ class ConfirmImport(BaseModel):
 
     staged_import_id: str = Field(min_length=32, max_length=32)
     revision: str = Field(min_length=32, max_length=32)
+    add: bool = Field(default=False, strict=True)
     replace: bool = Field(default=False, strict=True)
 
 
@@ -117,6 +120,7 @@ class Version(BaseModel):
 
 
 class Dataset(DatasetSummary):
+    display_name: str | None = None
     id: str
     initial_version_id: str
     expires_at: datetime

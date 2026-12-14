@@ -42,7 +42,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
 
   return <section aria-label="Imported dataset" className="profile-overview">
     <div className="profile-context">
-      <div><h2>{dataset.filename}</h2><p>{dataset.format.toUpperCase()} · {dataset.active_version.number} · Original preserved</p></div>
+      <div><h2>{dataset.display_name ?? dataset.filename}</h2><p>{dataset.lineage ? 'Derived \u00b7 ' + dataset.lineage.kind : dataset.format.toUpperCase()} · {dataset.active_version.number} · Original preserved</p></div>
       <Link className="button button--outline" to="/">Import another dataset</Link>
     </div>
     {loading && <div role="status"><LoadingState>Calculating dataset profile…</LoadingState></div>}
@@ -55,7 +55,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
         <div><dt>Columns</dt><dd>{count.format(data.columns)}</dd></div>
         <div><dt title="Missing includes null, absent fields, and text excluded by a column policy.">Missing cells</dt><dd>{count.format(data.missing_cells)} <small>{percent(data.missing_percent)}</small></dd></div>
         {missingLike > 0 && <div><dt>Missing-like text</dt><dd>{count.format(missingLike)}</dd></div>}
-        <div><dt>Source file size</dt><dd>{formatFileSize(data.source_bytes)}</dd></div>
+        <div><dt>{dataset.lineage ? 'Original snapshot' : 'Source file size'}</dt><dd>{formatFileSize(data.source_bytes)}</dd></div>
         <div>
           <dt>
             Exact duplicate rows

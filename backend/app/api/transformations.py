@@ -132,11 +132,17 @@ def portable(
         dataset, project = package(svc, owner_token(request), dataset_id, version_id)
         recipe = parse_recipe(project)
         issues = unsupported_steps(dataset, recipe)
+        if dataset.lineage:
+            issues.append(
+                "Derived input required. Recipes start after the relation. Pandas generation and exact replay are unavailable."
+            )
+            project["lineage"] = dataset.lineage
+            project["recipe"]["derived_input"] = dataset.lineage
         if artifact == "project":
             return {"project": project, "unsupported": issues}
         if issues:
             raise ImportErrorResponse(
-                422, "CODE_UNSUPPORTED", "Use exact replay for unsupported steps."
+                422, "CODE_UNSUPPORTED", "This workflow cannot be translated to Pandas."
             )
         return {"content": generate(dataset, recipe, artifact == "notebook")}
 

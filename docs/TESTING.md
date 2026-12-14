@@ -207,3 +207,22 @@ The focused suite checks round trips across fresh imports, secondary names, drif
 Manual check: import the synthetic customer sample, add a rename in Pipelines, assess compatibility, change its name and verify the confirmation disappears. Reassess, preview and confirm the active version stays unchanged until apply. Apply, export the project, re-import the sample, load the project and review the bindings. Under Export check workflow compatibility before downloading code. Verify undo returns to the previous version.
 
 A local 1,000-row synthetic CSV run (trim, standardize, rename) measured 9 ms for assessment, 309 ms for preview, 22 ms for apply, 36 ms for project packaging, 15 ms for script generation and 13 ms for notebook generation. These are single-run observations, not service guarantees.
+
+## Batch 5A verification
+
+From D:\Refyn in PowerShell, with the existing development dependencies installed, run the following.
+
+~~~powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check
+Set-Location ..\frontend
+npm.cmd run lint
+npm.cmd test -- --maxWorkers=2
+npm.cmd run build
+Set-Location ..
+~~~
+
+Expect green tests, no lint errors and a frontend/dist build. To check manually, preview and confirm the synthetic Housing prices sample twice, choosing Add as another dataset the second time. Open Datasets, review an inner join on property_id and verify the many-to-many warning. The current sample yields 223 rows and 12 columns. Switch back to a source and append the two originals by name for 442 rows. Confirm deletion of the append and verify both originals remain.
+
+In one local Windows FastAPI TestClient run with two synthetic 5,000-row inputs (unique six-digit string key and integer value), inner review took 1,310 ms and independent creation including replanning took 967 ms for 5,000 output rows. Append review took 320 ms and creation took 486 ms for 10,000 rows. Accounted bytes after session end were zero. A 500 by 500 duplicate group predicted 250,000 rows and was blocked in a 93 ms review. These are individual observations during local testing, not capacity guarantees.

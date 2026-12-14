@@ -87,3 +87,43 @@ test('starts with collapsed navigation on narrow viewports and keeps workspace c
   fireEvent.click(toggle)
   expect(screen.getByRole('button', { name: 'Collapse sidebar' }).getAttribute('aria-expanded')).toBe('true')
 })
+
+test('switching datasets ignores a late workspace response and invalidates reviewed mappings', async () => {
+  const next = { ...session, dataset: { ...session.dataset!, id: 'second', filename: 'second.csv',
+    active_version: { ...session.dataset!.active_version, id: 'other' } } }
+  let switched = false
+  let late: ((value: Response) => void) | undefined
+  let count = 0
+  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith('sessions/current')) {
+      if (++count === 2) return new Promise<Response>(resolve => { late = resolve })
+      return Promise.resolve(Response.json(switched ? next : session))
+    }
+    if (path.endsWith('catalog')) {
+      if (init?.method === 'POST') {
+        switched = JSON.parse(String(init.body)).target === 'second'
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return Promise.resolve(Response.json([session.dataset!, next.dataset].map(d => ({
+        id: d.id, version: d.active_version.id, name: d.filename, rows: 2, columns: ['id','name'],
+      }))))
+    }
+    if (path.endsWith('relations')) return Promise.resolve(Response.json({
+      rows: 2, columns: 4, bytes: 180, compatibility: [], issues: [], expansion: true,
+    }))
+    return Promise.resolve(Response.json({}))
+  }))
+  render(<MemoryRouter initialEntries={['/workspace/overview']}><App /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Datasets' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Review result' }))
+  expect(await screen.findByText(/Many-to-many expansion/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Right column 1'), { target: { value: '1' } })
+  expect(screen.queryByText('Create dataset')).toBeNull()
+  fireEvent.focus(window)
+  fireEvent.change(screen.getByLabelText('Active dataset'), { target: { value: 'second' } })
+  expect(await screen.findByRole('heading', { name: 'second.csv' })).toBeTruthy()
+  expect(late).toBeDefined()
+  late!(Response.json(session))
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(screen.queryByRole('heading', { name: 'temporary.csv' })).toBeNull()
+})

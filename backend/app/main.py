@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.analytics import router as analytics_router
+from app.api.datasets import router as datasets_router
 from app.api.exploration import router as exploration_router
 from app.api.exports import router as exports_router
 from app.api.health import router as health_router
@@ -128,6 +129,7 @@ def create_app(root: Path | None = None, *, clock: Clock = utc_now) -> FastAPI:
         )
 
     application.include_router(health_router, prefix="/api/v1")
+    application.include_router(datasets_router, prefix="/api/v1")
     application.include_router(import_router, prefix="/api/v1")
     application.include_router(exploration_router, prefix="/api/v1")
     application.include_router(quality_router, prefix="/api/v1")

@@ -55,3 +55,13 @@ Clean offers Fill by group under Missing values. Category mapping can propose si
 Pipelines starts with the selected dataset's active history. Add or reorder steps, edit settings, disable or remove operations and inspect the downstream lineage. To restore a project, first import the source dataset. Then load the project in Pipelines, review column bindings and assess compatibility. Confirm the preview and review the statistical evidence before applying. The entire pipeline rebuilds from the immutable original and commits as one undoable version. A draft lives only in the current editor. Download an edited recipe before navigating away.
 
 Export offers a recipe, a project containing historical evidence, a readable Python script and a notebook alongside the verified replay bundle, data and quality report. Projects omit source rows. Names, category mappings, fitted labels, rules and replacement parameters can still contain sensitive information.
+
+## Refyn Next Batch 5A
+
+The single-dataset rule above describes the MVP. The temporary workspace now holds up to eight datasets. Open Datasets in the workspace header to switch, rename, add, replace, remove or combine datasets. Display names leave source filenames intact. The active choice is shared across tabs. Save draft recipes before switching. Switching clears transformation previews. Each dataset keeps its committed pipeline, profile, quality results and undo/redo history.
+
+From Home, preview the next import and choose Add as another dataset or explicitly approve replacement. Replacement affects only the selected dataset after successful publication. Removal needs a separate confirmation. Removing or replacing a dataset discards its history permanently. Existing derived snapshots stay usable.
+
+To combine data, select the left dataset, the second dataset and an operation. Map key pairs or all append columns, review the dimensions and warnings, then choose Create dataset. The result starts with its own immutable V01. Return to the sources by switching datasets. To discard the result, remove it from Datasets. Undo within a result only covers changes after V01.
+
+Recipes and projects record the required derived input. Recreate or supply the combined snapshot separately before running downstream steps. The original relation cannot be replayed from a single uploaded file. Pandas scripts, notebooks and exact replay are disabled for derived datasets. Data, history and report exports remain available. Lineage references are identifiers and mappings, with no embedded source rows.

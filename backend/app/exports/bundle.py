@@ -122,7 +122,7 @@ def workflow(
         original_version = manifest.version(manifest.original_id)
         version = manifest.version(version_id)
         records = history_records(active.path, manifest, version_id)
-        if unsupported(records):
+        if manifest.summary.lineage or unsupported(records):
             raise ImportErrorResponse(
                 422,
                 "REPLAY_UNSUPPORTED",

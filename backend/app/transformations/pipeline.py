@@ -47,6 +47,7 @@ class Step(Strict):
 
 
 class Recipe(Strict):
+    derived_input: dict[str, JsonValue] | None = None
     schema_version: Literal[1]
     inputs: list[Expected] = Field(min_length=1, max_length=100)
     steps: list[Step] = Field(max_length=24)
@@ -65,6 +66,7 @@ class Evidence(Strict):
 
 
 class Project(Strict):
+    lineage: dict[str, JsonValue] | None = None
     project_version: Literal[1]
     recipe: Recipe
     evidence: list[Evidence] = Field(max_length=100)
@@ -122,6 +124,10 @@ def selectors(p, resolve):
 
 def assess(recipe, snapshot, columns, limits):
     errors, warnings = [], []
+    if recipe.derived_input:
+        warnings.append(
+            "This recipe starts after a join or append. Supply the combined input separately."
+        )
     actual = {v.name: v for v in inputs(snapshot, columns)}
     mapping = {c.name: recipe.bindings.get(c.name, c.name) for c in recipe.inputs}
     if (

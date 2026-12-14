@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -62,7 +62,8 @@ class Stage:
 class Confirmed:
     path: Path
     id: str
-    request: ConfirmImport
+    request: ConfirmImport | None
+    name: str | None = None
 
 
 @dataclass
@@ -73,6 +74,7 @@ class Owner:
     last_activity: datetime
     absolute: datetime
     stage: Stage | None = None
+    datasets: dict[str, Confirmed] = field(default_factory=dict)
     active: Confirmed | None = None
     transformation: Candidate | None = None
     last_transformation: tuple[str, str] | None = None
@@ -109,8 +111,9 @@ class ImportStore:
     def invalidate(self, token: str) -> None:
         owner = self.owners.pop(token)
         owner.ended = True
-        if owner.active and self.on_dataset_removed:
-            self.on_dataset_removed(owner.active.id)
+        if self.on_dataset_removed:
+            for dataset_id in owner.datasets:
+                self.on_dataset_removed(dataset_id)
         if not owner.writers:
             self.files.remove(owner.path)
 
@@ -220,6 +223,8 @@ class ImportStore:
                 if owner.active
                 else None
             )
+            if dataset and owner.active:
+                dataset.display_name = owner.active.name
             return ActiveDataset(
                 dataset=dataset,
                 status="active",
@@ -345,6 +350,12 @@ class ImportStore:
                     dataset=summary,
                     rows=rows,
                     replacing=base is not None,
+                    replacing_name=(
+                        owner.active.name
+                        or self.versions.manifest(owner.active.path).summary.filename
+                    )
+                    if owner.active
+                    else None,
                 )
                 prior = owner.stage
                 owner.stage = Stage(directory, preview, base, version)
@@ -411,6 +422,11 @@ class ImportStore:
                 raise ImportErrorResponse(
                     409, "STALE_IMPORT", "The workspace changed. Start a new preview."
                 )
+            if request.add and request.replace:
+                raise ImportErrorResponse(422, "IMPORT_MODE", "Choose add or replace.")
+            if request.add:
+                self.check_capacity(owner)
+                prior = None
             if prior and not request.replace:
                 raise ImportErrorResponse(
                     409,
@@ -421,15 +437,25 @@ class ImportStore:
                 owner.id, stage.path, summary, stage.version
             )
             owner.active = Confirmed(stage.path, manifest.id, request)
+            owner.datasets[manifest.id] = owner.active
+            self.clear_transformation(owner, "PREVIEW_REPLACED")
             owner.stage = None
             owner.last_activity = self.clock()
             if prior:
-                self.clear_transformation(owner, "PREVIEW_REPLACED")
+                del owner.datasets[prior.id]
                 owner.last_transformation = None
                 if self.on_dataset_removed:
                     self.on_dataset_removed(prior.id)
                 self.files.remove(prior.path)
             return manifest.public(self.expires(owner))
+
+    def check_capacity(self, owner: Owner) -> None:
+        if len(owner.datasets) >= 8:
+            raise ImportErrorResponse(
+                413,
+                "DATASET_LIMIT",
+                "Remove a dataset first. A workspace holds up to eight datasets.",
+            )
 
     def owned_dataset(
         self, token: str | None, dataset_id: str

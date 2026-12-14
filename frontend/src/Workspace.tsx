@@ -5,6 +5,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { hostedLimits, exportReminder } from './HostedNotice'
+import { DatasetManager } from './DatasetManager'
 import { Header } from './Header'
 import { Pipelines } from './Pipelines'
 import { ExportWorkspace } from './ExportWorkspace'
@@ -94,10 +95,16 @@ function useWorkspaceSession() {
     setState(previous => !previous.loading && !previous.failed && previous.dataset?.id === dataset.id
       && previous.dataset.active_version.id === base
       && (dataset.history_revision === undefined || previous.dataset.history_revision === dataset.history_revision - 1)
-      ? { ...previous, dataset } : previous)
+      ? { ...previous, dataset: { ...dataset, display_name: previous.dataset.display_name } } : previous)
   }, [])
 
-  return { state, refresh, terminate, adoptVersion }
+  function reloadCatalog() {
+    pending.current?.abort()
+    pending.current = null
+    setState({ loading: true })
+    refresh()
+  }
+  return { state, refresh, reloadCatalog, terminate, adoptVersion }
 }
 
 function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
@@ -146,7 +153,7 @@ function subscribeToViewport(onChange: () => void) {
 const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
 
 export function Workspace() {
-  const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
+  const { state: datasetState, refresh, reloadCatalog, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const mutating = useRef(false)
   const [mutationBusy, setMutationBusy] = useState(false)
@@ -171,8 +178,8 @@ export function Workspace() {
     <div className="workspace" data-collapsed={collapsed}>
       <Header>
         <div className="dataset-context">
-          <span>Dataset</span>
-          <strong title={dataset?.filename}>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
+          {dataset ? <DatasetManager key={dataset.active_version.id} dataset={dataset} gate={gate} reload={reloadCatalog} /> : <span>Dataset</span>}
+          <strong title={dataset?.filename}>{dataset?.display_name ?? dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />
@@ -214,7 +221,7 @@ export function Workspace() {
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
-          <Outlet context={{ state: datasetState, refresh, adoptVersion, gate }} />
+          <Outlet key={dataset?.id} context={{ state: datasetState, refresh, adoptVersion, gate }} />
         </main>
       </div>
     </div>

@@ -268,3 +268,17 @@ Example recipe for a one-column synthetic input
 ```
 
 Selectors inside the portable format carry names even when the key is column_id. A step may set fit to reuse or refit. The default is refit. Explicit row references are dataset-bound and must be removed or disabled.
+
+## Batch 5A dataset management and relations
+
+All paths below are relative to /api/v1. Use the workspace cookie and X-Refyn-Import header with value 1 on POST. Import confirmation accepts add=true to retain the prior dataset. The existing replace=true confirmation still replaces the staged target. The two flags are mutually exclusive.
+
+- GET /catalog lists owned id, display name, active version, rows and ordered column names.
+- POST /catalog accepts action (switch, rename or remove), left (current dataset ID), left_version and target (dataset ID). Rename requires name. Removal requires confirm=true. Rename and remove target the current dataset. Success returns 204. Refresh /sessions/current after mutations.
+- POST /relations accepts the following JSON shape. Supply actual identifiers from /catalog. A read-only review returns rows, columns, encoded snapshot bytes, compatibility and blocking issues. Joins also return left/right statistics, cardinality and expansion. Send the same body with apply=true to authorize creation. The server repeats validation and planning before writing and returns the new active dataset. Stale versions fail with 409. Invalid mappings and incompatible or oversized creations fail with 422.
+
+~~~json
+{"left":"datasetA","left_version":"versionA","right":"datasetB","right_version":"versionB","kind":"full","pairs":[[0,1],[2,0]],"name":"Orders and returns","apply":false}
+~~~
+
+Use inner, left, right, full or append. Each pair contains zero-based left and right column positions within the named snapshots. Columns may appear once per side. Append requires a complete one-to-one mapping and emits left column order. The result includes lineage with the source IDs, versions, operation, pairs and result name. The tagged JSON Lines snapshot supplies the initial bytes for derived data. Use lineage to distinguish derived inputs from JSON uploads. History exports also carry lineage. Recipes carry derived_input for downstream steps. Code generation and exact replay return 422 for derived inputs.

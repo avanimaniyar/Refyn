@@ -32,7 +32,7 @@ function assess(target: Target, parameters: unknown) {
 }
 function message(error: unknown) { return error instanceof Error ? error.message : 'Workflow unavailable.' }
 
-export function WorkflowDownloads({ target }: { target: Target }) {
+export function WorkflowDownloads({ target, derived }: { target: Target; derived?: boolean }) {
   const [bundle, setBundle] = useState<Bundle>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,6 +49,7 @@ export function WorkflowDownloads({ target }: { target: Target }) {
   }
   return <section className="transform-panel">
     <h2>Portable workflows</h2>
+    {derived && <p>Recipes start from the combined snapshot. Recreate the relation separately. Pandas and exact replay are unavailable.</p>}
     <p>Recipes contain steps, rules and input expectations. Projects add historical evidence. Neither includes source rows. Keep labels, fitted values and parameters private.</p>
     {!bundle && <Button disabled={busy} onClick={() => load('project')}>Check workflow exports</Button>}
     {bundle && <>
@@ -57,7 +58,7 @@ export function WorkflowDownloads({ target }: { target: Target }) {
         <Button variant="outline" onClick={() => save('project.refyn.json', JSON.stringify(bundle.project))}>Download Refyn project</Button>
       </div>
       <h3>Readable Python</h3>
-      <p>Run on the same input with Python 3.13+, pandas and openpyxl for Excel. Missing fields and nulls merge. Excel, dates, Unicode, mixed types and Decimal rounding may differ. Features reuse fitted values. CSV loses types. Use the exact replay bundle for verified identity.</p>
+      <p>Run on the same input with Python 3.13+, pandas and openpyxl for Excel. Missing fields and nulls merge. Excel, dates, Unicode, mixed types and Decimal rounding may differ. Features reuse fitted values. CSV loses types. For original uploads, use exact replay where available.</p>
       {bundle.unsupported.length ? <ul>{bundle.unsupported.map(note => <li key={note}>{note}</li>)}</ul>
         : <p role="status">All enabled steps have a readable translation.</p>}
       <div className="pipeline-actions">
@@ -290,5 +291,8 @@ export function Pipelines({ dataset, gate, onCommit, refresh }: Omit<Props,'targ
   const result = useResource(load,refresh)
   if (result.error) return <p role="alert">{result.error.message} <Button onClick={result.retry}>Retry pipeline</Button></p>
   if (!result.data) return <p role="status">Reading history…</p>
-  return <Editor {...result.data} gate={gate} onCommit={onCommit} />
+  return <>
+    {dataset.lineage && <p>Recipes start from this derived snapshot. Recreate the join or append separately before using a recipe.</p>}
+    <Editor {...result.data} gate={gate} onCommit={onCommit} />
+  </>
 }
