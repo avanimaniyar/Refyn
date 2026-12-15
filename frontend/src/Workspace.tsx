@@ -1,5 +1,5 @@
 import {
-  Database, ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
+  GitCompare, ClipboardCheck, Database, ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
   ListOrdered, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -22,6 +22,7 @@ import { Quality } from './Quality'
 import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
+const AssessmentWorkspace = lazy(() => import('./assessments/Workspace'))
 const AnalyticsWorkspace = lazy(() => import('./analytics/AnalyticsWorkspace'))
 
 export const workspacePages = [
@@ -39,6 +40,10 @@ export const workspacePages = [
     description: 'Import a dataset to build or restore a workflow.' },
   { slug: 'analytics', name: 'Analytics', Icon: ChartNoAxesCombined, style: 'precision',
     description: 'Statistics and charts will appear here once a dataset is available.' },
+  { slug: 'ml-readiness', name: 'ML Readiness', Icon: ClipboardCheck, style: 'precision',
+    description: 'Import data to review your target and features.' },
+  { slug: 'comparison', name: 'Dataset Comparison', Icon: GitCompare, style: 'precision',
+    description: 'Import two datasets to compare their versions.' },
   { slug: 'sql', name: 'SQL', Icon: Database, style: 'precision',
     description: 'Import a dataset to run local SQL queries.' },
   { slug: 'history', name: 'History', Icon: History, style: 'hybrid',
@@ -260,7 +265,11 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             Temporary data is cleared when a workspace expires or the service restarts. Import your original file or a previous export to continue.
           </EmptyState>
         )
-          : page.slug === 'sql' && hosted ? <p>SQL is available in local installations only.</p>
+          : state.dataset && (page.slug === 'ml-readiness' || page.slug === 'comparison') ? (
+            <Suspense fallback={<p role="status">Reading datasets...</p>}>
+              <AssessmentWorkspace key={page.slug + state.dataset.active_version.id} ml={page.slug === 'ml-readiness'} dataset={state.dataset} refresh={refresh} />
+            </Suspense>
+          ) : page.slug === 'sql' && hosted ? <p>SQL is available in local installations only.</p>
           : state.dataset && page.slug === 'sql' ? (
             <SqlWorkspace key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'clean' ? (

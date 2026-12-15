@@ -251,3 +251,28 @@ Expect no broken requirements, passing checks, a built frontend and the local se
 Import Housing prices twice as separate synthetic datasets. Open SQL and select Preview rows, then run the join example. Confirm that the result shows 50 rows. On the active table, group by bedrooms and calculate COUNT(*) and ROUND(AVG(sale_price),2). Expect seven groups, with 37 one-bedroom properties and an average price of 310008.11. Check the downloaded CSV and confirm that both source versions are unchanged. Check keyboard execution, cancellation, rejected table functions and a narrow viewport. Changing the active dataset clears the result.
 
 Local Windows x64, Python 3.15.2 and DuckDB 2.0.1, using FastAPI TestClient during regression testing. Two synthetic tables held 10,000 rows of key and amount and 100 rows of key and label. One grouped sum took 870.6 ms. One join followed by a grouped sum took 918.4 ms. Both returned 100 rows. Windows GetProcessMemoryInfo reported a sampled peak working set of 54.2 MiB for each SQL worker. These measurements include cold process startup and input conversion. Memory excludes the API server and browser. Tracked storage returned to zero after session deletion. These individual observations are not hosted capacity estimates.
+
+## Batch 5C acceptance
+
+From D:\Refyn in PowerShell with the development dependencies installed, run the following commands.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\ruff.exe check app tests
+Set-Location ..\frontend
+npm.cmd ls --depth=0
+npm.cmd run lint
+npm.cmd test -- --maxWorkers=2 --testTimeout=20000
+npm.cmd run build
+Set-Location ..
+```
+
+Expect passing suites, no broken dependencies and a production bundle in frontend/dist. For a focused check from backend use `.\.venv\Scripts\python.exe -m pytest -q tests/test_assessments.py tests/test_analytics.py`. SciPy supplies independent KS, Wasserstein and squared base-2 Jensen-Shannon distance references in tests. The VIF fixture uses the two-predictor identity 1/(1-r²). Regression fixtures cover small medians alongside huge values and overflow-prone midpoints.
+
+For a manual check, import two synthetic JSON arrays separately using Add as another dataset for the second. Give each 120 rows with i from 0 through 119. Use member_id M followed by i plus the file index (0 or 1), spend equal to i plus 30 times the file index except null every eleventh row starting at zero, and visits equal to 2i+1. Cycle region through West, East and North, replacing North with South in the second file. Set renewed and outcome_copy to no when i is divisible by five and yes otherwise.
+
+Choose renewed for classification, member_id as identifier and the remaining four predictors. Expect 96 yes and 24 no, eight and three spend gaps respectively, a leakage warning and singular VIF on 109 complete rows. Compare the files with member_id as key. Expect one addition, one removal and 119 modifications. Spend KS is 28/109 and Wasserstein is 30. Region divergence is one third of a bit. Verify the JSON reports and check both layouts at 1366 by 900 and 390 by 844.
+
+On 15 December 2026, Windows FastAPI TestClient requests used two synthetic 5,000-row, five-column imports. Classification with three features and one identifier took 1.663 s then 0.443 s. Comparison with five mapped pairs and one key took 0.915 s then 0.911 s. All four returned HTTP 200. GetProcessMemoryInfo reported 169.5 MiB peak working set for the entire Python process, already reached after import. Post-request working sets ranged from 64.5 to 160.9 MiB. These observations include the test harness, exclude Chrome and were taken during other tests. They cannot isolate incremental allocation or predict hosted capacity.

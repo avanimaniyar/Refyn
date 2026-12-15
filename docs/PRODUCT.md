@@ -75,3 +75,9 @@ Use one analytical SELECT with filters, DISTINCT, grouping, HAVING, ordering, li
 The ten most recent distinct successful queries are available within the temporary session. Query text may include private literals. End the workspace to clear it. History reuses the text against current versions. If you re-import data, update the generated table names. Keep the SQL text, DuckDB version, version IDs and source inputs separately if the analysis must be reproduced. SQL does not change datasets, add pipeline steps, create derived datasets or participate in recipe, Pandas or exact replay downloads.
 
 Download CSV exports the displayed result only. A warning indicates truncation. SQL results use text to preserve digits across the browser boundary, including integers larger than JavaScript can represent exactly. Spreadsheet protections apply to all displayed values and headers, including numeric-looking text with a leading minus or plus. NULL and empty string become empty CSV fields. The CSV cannot recover all original types. No SQL execution is available in the hosted demo.
+
+## Batch 5C
+
+ML Readiness screens the active version for classification or regression. Select a target and features, then identify any entity, time or group columns. Review prioritized evidence before choosing a split. Fit preprocessing only on training rows so held-out values cannot influence learned parameters. Links open Clean, Transform and Analytics. No split, transformation or training runs automatically.
+
+Dataset Comparison compares retained versions of two independent imports. Check the exact-name suggestions and map renamed columns explicitly. Unmapped fields count as removed or added. Optional unique keys identify added and removed rows and edits to mapped values. Both workspaces download versioned JSON reports which can contain sensitive labels.

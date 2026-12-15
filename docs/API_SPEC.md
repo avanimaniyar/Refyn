@@ -292,3 +292,12 @@ POST under /api/v1/sql with the workspace cookie, X-Refyn-Import header set to 1
 - /cancel takes the running request_id and returns 204. Cancellation only targets the authenticated owner's matching ticket. No query identifiers are exposed across sessions.
 
 SQL_BUSY returns 429. SQL_INPUT returns 413. SQL_STALE and SQL_CANCELLED return 409. SQL_TIMEOUT returns 408. SQL_REJECTED and SQL_LIMIT return 422. Error messages avoid exposing raw SQL, source cells and internal paths.
+
+## Batch 5C assessments
+
+Under /api/v1/assessments, GET /catalog returns the session's active dataset, retained schemas and stamp. Use ?stamp_only=true to check freshness. Both POST routes require the normal import header and cookie, stamp and left object with dataset and version IDs. Indices start at zero.
+
+- /readiness requires the active version, task (classification or regression), target index and 1 to 24 feature indices. Optional identifier, temporal and group indices may be null.
+- /compare takes a right source from a different dataset, up to 100 one-to-one pairs of left and right column indices and up to eight keys indexing those pairs. Missing, duplicate or incompatible keys reject alignment.
+
+Responses contain configuration and report. Reload the catalog on 409. Combined full snapshots are limited to 500,000 cells and 16 MiB or lower configured limits. Catalog and report responses are capped at 2 MiB. Oversized assessments return 413.

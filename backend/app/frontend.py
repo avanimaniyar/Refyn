@@ -14,6 +14,8 @@ WORKSPACE_ROUTES = (
     "clean",
     "transform",
     "analytics",
+    "ml-readiness",
+    "comparison",
     "history",
     "export",
 )

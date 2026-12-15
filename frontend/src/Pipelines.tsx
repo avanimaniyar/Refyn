@@ -1,4 +1,5 @@
-﻿import { useCallback, useState } from 'react'
+import { save } from './api/download'
+import { useCallback, useState } from 'react'
 import { ImportRequestError, request } from './api/imports'
 import type { Dataset } from './api/imports'
 import { applyPreview, createPreview, discardPreview, getOperations, getPreview } from './api/transformations'
@@ -18,13 +19,6 @@ type Report = { recipe: Recipe; errors: string[]; warnings: string[]; columns: n
   lineage: { step: number; sources: string[]; outputs: string[] }[] }
 
 function path(target: Target) { return 'transformations/workflow?' + new URLSearchParams(target) }
-function save(filename: string, data: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }))
-  a.download = filename
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-}
 function assess(target: Target, parameters: unknown) {
   return request<Report>('transformations/compatibility', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Refyn-Import': '1' },
