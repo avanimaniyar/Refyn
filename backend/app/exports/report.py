@@ -136,6 +136,28 @@ def table(
     return f'<div class="table-wrap"><table class="{kind}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+def ledger_text(item: VersionRecord) -> str:
+    meta = item.transformation
+    if not meta:
+        return "Evidence unavailable"
+    lines = [f"{m['metric']} {m['before']} to {m['after']}" for m in meta.impact or []]
+    if not lines:
+        lines.append("Evidence unavailable")
+    for entry in meta.summary.get("Ledger", []):
+        lines.append(
+            f"Step {entry['step']} {entry['operation']}, {entry['affected']} affected rows"
+        )
+        if entry.get("outputs"):
+            lines.append("Outputs " + ", ".join(entry["outputs"]))
+        if entry.get("fit"):
+            lines.append("Fit strategy " + entry["fit"])
+    for check in meta.summary.get("Checks", []):
+        lines.append(
+            f"{check['column']} {check['kind']} violations {check['violations']}"
+        )
+    return " | ".join(lines)
+
+
 def report(
     dataset: Dataset,
     quality: Quality,
@@ -150,8 +172,9 @@ def report(
     applicable = sum(item.applicable for item in current.dimensions)
     summary = (
         ("Dataset dimensions", f"{version.row_count:,} × {version.column_count:,}"),
-        ("Overall quality", score(current.score)),
-        ("Confirmed missing cells", current.missing_cells),
+        ("Structural quality", score(current.score)),
+        ("Confirmed missing cells", current.physical_missing_cells),
+        ("Excluded by analytical policy", current.policy_missing_cells),
         ("Duplicate excess", current.duplicate_excess),
         ("Applicable dimensions", f"{applicable} of {len(current.dimensions)}"),
     )
@@ -200,7 +223,8 @@ def report(
     missing = table(
         ("Measure", "Count"),
         (
-            ("Confirmed missing cells", current.missing_cells),
+            ("Confirmed missing cells", current.physical_missing_cells),
+            ("Excluded by analytical policy", current.policy_missing_cells),
             ("Missing-like values", current.missing_like),
             ("Empty strings", current.empty_strings),
             ("Whitespace-only values", current.whitespace_only),
@@ -268,7 +292,7 @@ def report(
     )
     operations = (
         table(
-            ("Version", "Operation", "Timestamp", "Changes"),
+            ("Version", "Operation", "Timestamp", "Changes", "Statistical ledger"),
             (
                 (
                     item.version.number,
@@ -283,6 +307,7 @@ def report(
                         )
                         if type(value) is int and value > 0
                     ),
+                    ledger_text(item),
                 )
                 for item in history
             ),
@@ -297,13 +322,13 @@ def report(
         ("Confirmed missing cells", baseline.missing_cells, selected.missing_cells),
         ("Missing-like values", baseline.missing_like, selected.missing_like),
         ("Duplicate excess", baseline.duplicate_excess, selected.duplicate_excess),
-        ("Overall quality", baseline.score, selected.score),
+        ("Structural quality", baseline.score, selected.score),
     )
     metrics = table(
         ("Measure", baseline.version.number, selected.version.number),
         (
             (*row[:1], score(row[1]), score(row[2]))
-            if row[0] == "Overall quality"
+            if row[0] == "Structural quality"
             else row
             for row in measures
         ),
@@ -325,7 +350,7 @@ def report(
     highlights = [
         f"{label} {display(before)} → {display(after)}"
         for label, before, after in measures
-        if before != after and label != "Overall quality"
+        if before != after and label != "Structural quality"
     ]
     highlights.extend(
         f"{key.replace('_', ' ').capitalize()}{f' {value:,}' if type(value) is int else ''}"

@@ -8,10 +8,20 @@ export type ImportOptions = {
   sheet: string | null
 }
 
+export type TypeEvidence = {
+  dominant_type: Column['logical_type']; role: string; valid: number; missing: number
+  incompatible: number; ambiguous: number; parse_success_rate: number | null
+  exceptions: string[]; suggested_formats: string[]; suggested_locales: string[]; currency_symbols: string[]
+}
+export type MissingPolicy = { empty: boolean; whitespace: boolean; tokens: string[] }
+
 export type Column = {
   name: string
   logical_type: 'integer' | 'decimal' | 'boolean' | 'text' | 'categorical' | 'date' | 'datetime' | 'mixed' | 'uncertain'
   storage_dtype: string
+  type_source?: "inferred" | "confirmed"
+  type_evidence?: TypeEvidence | null
+  missing_policy?: MissingPolicy | null
 }
 
 export type DatasetSummary = {
@@ -36,6 +46,7 @@ export type Preview = {
   dataset: DatasetSummary | null
   rows: Cell[][]
   replacing: boolean
+  replacing_name?: string
 }
 
 export type Version = {
@@ -48,6 +59,8 @@ export type Version = {
 }
 
 export type Dataset = DatasetSummary & {
+  display_name?: string
+  lineage?: { kind: string; left: string; right: string; left_version: string; right_version: string }
   id: string
   initial_version_id: string
   expires_at: string
@@ -108,7 +121,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   return response.json() as Promise<T>
 }
 
-function json(method: 'POST' | 'PATCH', body: object): RequestInit {
+export function json(method: 'POST' | 'PATCH', body: object): RequestInit {
   return { method, headers: { ...mutations, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
@@ -127,9 +140,9 @@ export function configureImport(id: string, options: ImportOptions) {
   return request<Preview>(`datasets/import/preview/${id}`, json('PATCH', options))
 }
 
-export function confirmImport(preview: Preview, replace: boolean) {
+export function confirmImport(preview: Preview, replace: boolean, add = false) {
   return request<Dataset>('datasets/import/confirm', json('POST', {
-    staged_import_id: preview.staged_import_id, revision: preview.revision, replace,
+    staged_import_id: preview.staged_import_id, revision: preview.revision, replace, ...(add ? { add } : {}),
   }))
 }
 

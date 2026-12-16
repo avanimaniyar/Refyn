@@ -7,7 +7,7 @@ type Versioned = { dataset_id: string; version_id: string }
 
 export type Issue = {
   id: string; category: string; subtype: string; title: string; column_ids: string[]
-  affected: number; applicable: number; percent: number | null; severity: Severity
+  affected: number; applicable: number; percent: number | null; severity: Severity; priority?: Severity
   rule: string; explanation: string; scores: boolean; counts: Record<string, number>; recommendation_ids: string[]
 }
 
@@ -25,6 +25,7 @@ export type Assessment = Versioned & {
     numerator: number; denominator: number; explanation: string; excluded_checks: string[]
     rules: { id: string; description: string; numerator: number; denominator: number }[]
   }[]
+  physical_missing_cells?: number; policy_missing_cells?: number
   missing_cells: number; missing_percent: number | null; missing_like: number; empty_strings: number
   whitespace_only: number; placeholder_tokens: number; duplicate_excess: number; duplicate_groups: number
   duplicate_group_rows: number

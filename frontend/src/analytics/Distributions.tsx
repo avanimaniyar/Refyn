@@ -112,7 +112,10 @@ function CategoryResult({ context, query, percent }: { context: Context; query: 
         marker: { color: data.categories.map(item => item.kind === 'value' ? palette[0] : '#82767d') },
         hovertemplate: '%{customdata[0]}<br>%{customdata[1]} observations<br>%{customdata[2]}<extra></extra>',
       }]} xAxis={{ title: { text: percent ? 'Percent' : 'Frequency' }, rangemode: 'tozero' }}
-        yAxis={{ tickmode: 'array', tickvals: ticks, ticktext: labels.map(label => compactLabel(label, 19)),
+        yAxis={{ tickmode: 'array', tickvals: ticks, ticktext: labels.map((label, i) => {
+          const short = compactLabel(label, 22)
+          return labels.some((other, j) => j !== i && compactLabel(other, 22) === short) ? (i + 1) + '. ' + short : short
+        }),
           autorange: 'reversed' }} height={Math.max(180, 86 + ticks.length * 22)} />
       <Table caption="Category frequencies">
         <thead><tr><th scope="col">Category</th><th scope="col">Count</th><th scope="col">Percent</th></tr></thead>

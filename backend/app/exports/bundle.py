@@ -11,16 +11,20 @@ from app.ingestion.store import ImportStore
 from app.ingestion.validation import ImportErrorResponse
 from app.storage.versions import Manifest, VersionRecord
 from app.transformations.catalog import OPERATIONS
+from app.transformations.pipeline import PIPELINE
 from app.transformations.restore import RESTORE
 
 from .serializers import BoundedBuffer
 
 APP = Path(__file__).resolve().parents[1]
 MODULES = (
+    "value_parsing.py",
+    "statistics_core.py",
     "profile.py",
     "ingestion/parsers.py",
     "ingestion/schemas.py",
     "ingestion/inference.py",
+    "ingestion/type_evidence.py",
     "ingestion/validation.py",
     "storage/snapshots.py",
     "exploration/values.py",
@@ -31,13 +35,20 @@ MODULES = (
     "quality/schemas.py",
     "quality/outliers.py",
     "transformations/catalog.py",
+    "transformations/pipeline.py",
+    "quality/checks.py",
     "transformations/registry.py",
+    "transformations/selectors.py",
     "transformations/comparison.py",
     "transformations/engine.py",
+    "transformations/preparation.py",
+    "transformations/features.py",
+    "transformations/patterns.py",
     "transformations/schemas.py",
     "transformations/restore.py",
     "transformations/cleaning/common.py",
     "transformations/cleaning/missing.py",
+    "transformations/cleaning/policy.py",
     "transformations/cleaning/rows.py",
     "transformations/cleaning/text.py",
     "transformations/cleaning/conversion.py",
@@ -81,7 +92,9 @@ def unsupported(records: list[VersionRecord]) -> list[str]:
     for record in records:
         operation = OPERATIONS.get(record.operation)
         info = (
-            RESTORE
+            PIPELINE
+            if record.operation == PIPELINE.id
+            else RESTORE
             if record.operation == RESTORE.id
             else operation.info
             if operation
@@ -90,7 +103,7 @@ def unsupported(records: list[VersionRecord]) -> list[str]:
         if (
             info is None
             or record.transformation is None
-            or record.transformation.schema_version != info.schema_version
+            or not info.supports_schema(record.transformation.schema_version)
         ):
             result.append(record.operation)
     return sorted(set(result))
@@ -109,7 +122,7 @@ def workflow(
         original_version = manifest.version(manifest.original_id)
         version = manifest.version(version_id)
         records = history_records(active.path, manifest, version_id)
-        if unsupported(records):
+        if manifest.summary.lineage or unsupported(records):
             raise ImportErrorResponse(
                 422,
                 "REPLAY_UNSUPPORTED",

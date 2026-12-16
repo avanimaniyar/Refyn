@@ -13,7 +13,10 @@ WORKSPACE_ROUTES = (
     "data-quality",
     "clean",
     "transform",
+    "pipelines",
     "analytics",
+    "ml-readiness",
+    "comparison",
     "history",
     "export",
 )
@@ -42,6 +45,8 @@ def serve_frontend(app: FastAPI, directory: Path) -> None:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     paths = ("/", "/workspace", *(f"/workspace/{route}" for route in WORKSPACE_ROUTES))
+    if not hosted():
+        paths += ("/workspace/sql",)
     for path in paths:
         app.add_api_route(
             path, frontend, methods=["GET", "HEAD"], include_in_schema=False

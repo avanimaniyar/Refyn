@@ -1,11 +1,14 @@
 import {
-  ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
-  PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
+  GitCompare, ClipboardCheck, Database, ArrowDownToLine, ArrowLeft, ChartNoAxesCombined, Columns3, History, LayoutDashboard, LogOut,
+  ListOrdered, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { hostedLimits, exportReminder } from './HostedNotice'
+import { SqlWorkspace } from './SqlWorkspace'
+import { DatasetManager } from './DatasetManager'
 import { Header } from './Header'
+import { Pipelines } from './Pipelines'
 import { ExportWorkspace } from './ExportWorkspace'
 import { HistoryNavigation } from './HistoryNavigation'
 import { HistoryWorkspace } from './HistoryWorkspace'
@@ -19,6 +22,7 @@ import { Quality } from './Quality'
 import { Button, Dialog, Tooltip } from './ui/controls'
 import { EmptyState, ErrorState, LoadingState, PageHeading } from './ui/presentation'
 
+const AssessmentWorkspace = lazy(() => import('./assessments/Workspace'))
 const AnalyticsWorkspace = lazy(() => import('./analytics/AnalyticsWorkspace'))
 
 export const workspacePages = [
@@ -32,8 +36,16 @@ export const workspacePages = [
     description: 'Review data quality issues and preview cleaning operations once a dataset is available.' },
   { slug: 'transform', name: 'Transform', Icon: SlidersHorizontal, style: 'hybrid',
     description: 'Configure and preview changes to rows and columns once a dataset is available.' },
+  { slug: 'pipelines', name: 'Pipelines', Icon: ListOrdered, style: 'hybrid',
+    description: 'Import a dataset to build or restore a workflow.' },
   { slug: 'analytics', name: 'Analytics', Icon: ChartNoAxesCombined, style: 'precision',
     description: 'Statistics and charts will appear here once a dataset is available.' },
+  { slug: 'ml-readiness', name: 'ML Readiness', Icon: ClipboardCheck, style: 'precision',
+    description: 'Import data to review your target and features.' },
+  { slug: 'comparison', name: 'Dataset Comparison', Icon: GitCompare, style: 'precision',
+    description: 'Import two datasets to compare their versions.' },
+  { slug: 'sql', name: 'SQL', Icon: Database, style: 'precision',
+    description: 'Import a dataset to run local SQL queries.' },
   { slug: 'history', name: 'History', Icon: History, style: 'hybrid',
     description: 'Dataset versions and applied operations will appear here once a dataset is available.' },
   { slug: 'export', name: 'Export', Icon: ArrowDownToLine, style: 'precision',
@@ -91,10 +103,16 @@ function useWorkspaceSession() {
     setState(previous => !previous.loading && !previous.failed && previous.dataset?.id === dataset.id
       && previous.dataset.active_version.id === base
       && (dataset.history_revision === undefined || previous.dataset.history_revision === dataset.history_revision - 1)
-      ? { ...previous, dataset } : previous)
+      ? { ...previous, dataset: { ...dataset, display_name: previous.dataset.display_name } } : previous)
   }, [])
 
-  return { state, refresh, terminate, adoptVersion }
+  function reloadCatalog() {
+    pending.current?.abort()
+    pending.current = null
+    setState({ loading: true })
+    refresh()
+  }
+  return { state, refresh, reloadCatalog, terminate, adoptVersion }
 }
 
 function EndWorkspace({ onEnd }: { onEnd: () => Promise<void> }) {
@@ -143,7 +161,7 @@ function subscribeToViewport(onChange: () => void) {
 const isNarrowViewport = () => window.matchMedia?.(narrowViewport).matches ?? false
 
 export function Workspace() {
-  const { state: datasetState, refresh, terminate, adoptVersion } = useWorkspaceSession()
+  const { state: datasetState, refresh, reloadCatalog, terminate, adoptVersion } = useWorkspaceSession()
   const main = useRef<HTMLElement>(null)
   const mutating = useRef(false)
   const [mutationBusy, setMutationBusy] = useState(false)
@@ -168,8 +186,8 @@ export function Workspace() {
     <div className="workspace" data-collapsed={collapsed}>
       <Header>
         <div className="dataset-context">
-          <span>Dataset</span>
-          <strong title={dataset?.filename}>{dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
+          {dataset ? <DatasetManager key={dataset.active_version.id} dataset={dataset} gate={gate} reload={reloadCatalog} /> : <span>Dataset</span>}
+          <strong title={dataset?.display_name ?? dataset?.filename}>{dataset?.display_name ?? dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />
@@ -189,9 +207,11 @@ export function Workspace() {
             </Tooltip>
           </div>
           <nav id="workspace-nav" aria-label="Workspace navigation">
-            {workspacePages.map(({ slug, name, Icon }) => (
+            {workspacePages.filter(page => page.slug !== 'sql' || !hostedLimits()).map(({ slug, name, Icon }) => (
               <Tooltip key={slug} label={name}>
-                <NavLink to={`/workspace/${slug}`} aria-label={name}>
+                <NavLink to={`/workspace/${slug}`} aria-label={name}
+                  data-section-start={['clean', 'analytics', 'history'].includes(slug) || undefined}
+                  onClick={() => { if (narrow) setMobileCollapsed(true) }}>
                   <Icon size={17} aria-hidden="true" /><span className="sidebar-label">{name}</span>
                 </NavLink>
               </Tooltip>
@@ -211,7 +231,7 @@ export function Workspace() {
           }} />}
         </aside>
         <main className="workspace-main" id="main-content" tabIndex={-1} ref={main}>
-          <Outlet context={{ state: datasetState, refresh, adoptVersion, gate }} />
+          <Outlet key={dataset?.id} context={{ state: datasetState, refresh, adoptVersion, gate }} />
         </main>
       </div>
     </div>
@@ -247,10 +267,19 @@ export function WorkspacePage({ page }: { page: typeof workspacePages[number] })
             Temporary data is cleared when a workspace expires or the service restarts. Import your original file or a previous export to continue.
           </EmptyState>
         )
-          : state.dataset && page.slug === 'clean' ? (
+          : state.dataset && (page.slug === 'ml-readiness' || page.slug === 'comparison') ? (
+            <Suspense fallback={<p role="status">Reading datasets...</p>}>
+              <AssessmentWorkspace key={page.slug + state.dataset.active_version.id} ml={page.slug === 'ml-readiness'} dataset={state.dataset} refresh={refresh} />
+            </Suspense>
+          ) : page.slug === 'sql' && hosted ? <p>SQL is available in local installations only.</p>
+          : state.dataset && page.slug === 'sql' ? (
+            <SqlWorkspace key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} />
+          ) : state.dataset && page.slug === 'clean' ? (
             <Transform clean key={`clean/${state.dataset.id}`} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'transform' ? (
             <Transform key={state.dataset.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
+          ) : state.dataset && page.slug === 'pipelines' ? (
+            <Pipelines key={state.dataset.active_version.id} dataset={state.dataset} refresh={refresh} onCommit={adoptVersion} gate={gate} />
           ) : state.dataset && page.slug === 'export' ? (
             <ExportWorkspace key={state.dataset.id} dataset={state.dataset} refresh={refresh} />
           ) : state.dataset && page.slug === 'analytics' ? (

@@ -2,8 +2,8 @@ from random import Random
 
 import numpy as np
 
-from app.exploration.profiling import percent
 from app.exploration.values import binary64, display, exact_key, missing
+from app.statistics_core import percent
 from app.storage.snapshots import Snapshot
 
 from .distributions import category_counts, category_order
@@ -64,7 +64,12 @@ def pearson(x: np.ndarray, y: np.ndarray) -> Correlation:
             coefficient=None,
             reason="Variation is below analytical precision.",
         )
-    return Correlation(pairs=pairs, coefficient=float(np.clip(np.dot(a, b), -1, 1)))
+    value = float(np.clip(np.dot(a, b), -1, 1))
+    if np.array_equal(a, b):
+        value = 1.0
+    elif np.array_equal(a, -b):
+        value = -1.0
+    return Correlation(pairs=pairs, coefficient=value)
 
 
 def matrix(arrays: list[np.ndarray]) -> list[list[Correlation]]:

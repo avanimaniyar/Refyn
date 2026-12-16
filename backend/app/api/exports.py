@@ -119,6 +119,10 @@ def capabilities(
         unsupported_operations = unsupported(
             history_records(active.path, manifest, selected.id)
         )
+        if dataset.lineage:
+            unsupported_operations.append(
+                "Derived dataset requires two source snapshots. Exact replay is unavailable."
+            )
     score = service.quality(
         token, dataset_id, selected.id, historical=True
     ).assessment.score
@@ -230,7 +234,8 @@ def versions(
                 "schema_version": 1,
                 "dataset_id": dataset_id,
                 "filename": dataset.filename,
-                "source_format": dataset.format,
+                "source_format": "derived" if dataset.lineage else dataset.format,
+                **({"lineage": dataset.lineage} if dataset.lineage else {}),
                 "import_options": dataset.options.model_dump(mode="json"),
                 "original_version": dataset.original_version.model_dump(mode="json"),
                 "selected_version": dataset.active_version.model_dump(mode="json"),

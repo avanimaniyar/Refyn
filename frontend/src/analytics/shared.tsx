@@ -53,7 +53,7 @@ export function CoverageNote({ coverage, label = 'Observations' }: { coverage: C
 
 export function categoryName(category: Category) {
   if (category.kind === 'other') return 'Other (omitted categories)'
-  if (category.kind === 'missing') return 'Missing (null or absent)'
+  if (category.kind === 'missing') return 'Missing (physical or policy)'
   const value = category.value
   if (!value) return 'Unavailable category'
   if (value.kind === 'empty') return 'Empty text'

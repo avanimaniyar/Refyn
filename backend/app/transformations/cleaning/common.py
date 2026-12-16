@@ -82,7 +82,11 @@ def output(
                 )
             )[0][0]
             metadata[i] = column.model_copy(
-                update={"logical_type": inferred.logical_type}
+                update={
+                    "logical_type": inferred.logical_type,
+                    "type_source": "inferred",
+                    "type_evidence": inferred.type_evidence,
+                }
             )
     return Execution(
         Snapshot(base.columns, rows),
@@ -156,7 +160,13 @@ def register[P: BaseModel](
             name=name,
             category=category,
             description=description,
-            schema_version=1,
+            schema_version=2
+            if key
+            in {"convert_type", "parse_format_date", "fill_missing", "map_categories"}
+            else 1,
+            portability="conditional"
+            if key in {"map_categories", "fill_missing", "treat_outliers"}
+            else "column_bound",
             parameter_schema=params.model_json_schema(),
             input_requirements="Selected columns from the active version.",
             preconditions=["Review the candidate before applying."],

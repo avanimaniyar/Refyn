@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from app.ingestion.schemas import Dataset
+from app.statistics_core import finite, percent
 from app.storage.snapshots import Snapshot
 
 from .schemas import (
@@ -42,14 +43,6 @@ TOP_VALUES = 10
 class Profile:
     summary: DatasetProfile
     columns: dict[str, ColumnProfile]
-
-
-def percent(count: int, total: int) -> float | None:
-    return 100 * count / total if total else None
-
-
-def finite(value: float) -> float | None:
-    return float(value) if isfinite(value) else None
 
 
 def numeric_profile(values: list[object]) -> NumericStats:
@@ -224,7 +217,13 @@ def temporal_profile(values: list[object], kind: str) -> DateStats:
 def column_profile(
     dataset: Dataset, column: ExplorerColumn, values: list[object]
 ) -> ColumnProfile:
-    present = [value for value in values if not missing(value)]
+    physical = sum(map(missing, values))
+    policy = column.missing_policy
+    present = [
+        value
+        for value in values
+        if not missing(value) and (policy is None or not policy.matches(value))
+    ]
     counts: dict[object, tuple[object, int]] = {}
     for value in present:
         key = exact_key(value)
@@ -249,6 +248,8 @@ def column_profile(
         **column.model_dump(),
         non_missing=len(present),
         missing=len(values) - len(present),
+        physical_missing=physical,
+        policy_missing=len(values) - len(present) - physical,
         missing_percent=percent(len(values) - len(present), len(values)),
         distinct=len(counts),
         uniqueness_percent=percent(len(counts), len(present)),
@@ -257,7 +258,7 @@ def column_profile(
         non_finite=sum(map(nonfinite, present)),
     )
     del counts
-    return ColumnProfile(
+    detail = ColumnProfile(
         dataset_id=dataset.id,
         version_id=dataset.active_version.id,
         column=summary,
@@ -277,6 +278,39 @@ def column_profile(
         if column.logical_type in TEMPORAL
         else None,
     )
+
+    evidence = column.type_evidence
+    identifier = evidence and evidence.role == "identifier"
+    num = detail.numeric
+    temporal = detail.temporal
+    detail.column.readiness = {
+        "Numerical": "Identifier"
+        if identifier
+        else "Check type"
+        if not num or not num.valid
+        else f"{num.valid} finite",
+        "Correlation": "Check identifier"
+        if identifier
+        else "Check pairs"
+        if num and num.valid >= 2 and num.minimum != num.maximum
+        else "Needs variation",
+        "Grouping": "No values"
+        if not summary.distinct
+        else "High cardinality"
+        if summary.distinct > 50 or identifier
+        else f"{summary.distinct} groups",
+        "Time series": f"{temporal.valid} dates"
+        if temporal and temporal.valid
+        else "Needs dates",
+        "Modelling": "Exclude identifier?"
+        if identifier
+        else "Check gaps"
+        if summary.missing
+        else "Review type"
+        if column.logical_type in {"mixed", "uncertain"} or num and num.invalid
+        else "Check leakage",
+    }
+    return detail
 
 
 def build_profile(
@@ -309,6 +343,12 @@ def build_profile(
         total_cells=total_cells,
         missing_cells=missing_cells,
         non_missing_cells=total_cells - missing_cells,
+        physical_missing_cells=sum(
+            detail.column.physical_missing for detail in details.values()
+        ),
+        policy_missing_cells=sum(
+            detail.column.policy_missing for detail in details.values()
+        ),
         missing_percent=percent(missing_cells, total_cells),
         duplicate_excess=duplicate_excess,
         duplicate_group_rows=group_rows,

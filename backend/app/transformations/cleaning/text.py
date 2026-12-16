@@ -136,8 +136,15 @@ def find_replace(params, base, columns):
 
 
 class Mapping(Strict):
-    source_row_id: Identity
+    source_row_id: Identity | None = None
+    source_text: str | None = Field(default=None, max_length=4096)
     target: Value
+
+    @model_validator(mode="after")
+    def single_source(self):
+        if (self.source_row_id is None) == (self.source_text is None):
+            raise ValueError("Choose one exact source label or a legacy row reference.")
+        return self
 
 
 class Categories(ColumnScope):
@@ -146,29 +153,30 @@ class Categories(ColumnScope):
 
 def categories(params, base, columns):
     i = column_position(columns, params.column_id)
-    selected = {entry.source_row_id: entry for entry in params.mappings}
-    if len(selected) != len(params.mappings):
-        raise invalid("Choose each source category once.")
+    legacy_ids = {
+        entry.source_row_id for entry in params.mappings if entry.source_row_id
+    }
+    originals = {row.id: row.values[i] for row in base.rows if row.id in legacy_ids}
     mappings = {}
     labels = {}
-    for row in base.rows:
-        if entry := selected.get(row.id):
-            original = row.values[i]
-            if (
-                not isinstance(original, str)
-                or entry.target.kind != "text"
-                or entry.target.value == ""
-            ):
-                raise invalid(
-                    "Category mapping requires stored text labels and text targets."
-                )
-            key = exact_key(original)
-            if key in mappings:
-                raise invalid("Choose each source category once.")
-            mappings[key] = entry.target.stored()
-            labels[key] = 0
-    if len(mappings) != len(selected):
-        raise invalid("Choose source categories from the active version.")
+    for entry in params.mappings:
+        original = (
+            entry.source_text
+            if entry.source_row_id is None
+            else originals.get(entry.source_row_id)
+        )
+        if (
+            not isinstance(original, str)
+            or entry.target.kind != "text"
+            or not entry.target.value
+        ):
+            raise invalid(
+                "Category mapping requires stored text labels and text targets."
+            )
+        if original in mappings:
+            raise invalid("Choose each source category once.")
+        mappings[original] = entry.target.stored()
+        labels[original] = 0
 
     def change(_row, value):
         key = exact_key(value)
@@ -178,6 +186,8 @@ def categories(params, base, columns):
         return value
 
     rows, changed = update_cells(base, i, change)
+    if any(count == 0 for count in labels.values()):
+        raise invalid("Choose source categories from the active version.")
     before = len(
         {exact_key(row.values[i]) for row in base.rows if not missing(row.values[i])}
     )

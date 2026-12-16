@@ -17,6 +17,7 @@ from app.exploration.values import (
 from app.quality.detectors import identifier_name
 
 from ..registry import column_position
+from ..selectors import portable_value
 from .common import (
     ColumnScope,
     Strict,
@@ -35,13 +36,16 @@ class Fill(ColumnScope):
     method: Literal["mean", "median", "mode", "custom", "forward", "backward"]
     replacement: Value | None = None
     mode_row_id: Identity | None = None
+    mode_value: str | None = Field(default=None, max_length=4096)
     allow_rounding: bool = False
 
     @model_validator(mode="after")
     def method_parameters(self):
         if (self.method == "custom") != (self.replacement is not None):
             raise ValueError("Custom fill requires a replacement.")
-        if self.mode_row_id and self.method != "mode":
+        if self.mode_row_id and self.mode_value is not None:
+            raise ValueError("Choose either an exact value or a row reference.")
+        if (self.mode_row_id or self.mode_value is not None) and self.method != "mode":
             raise ValueError("A mode choice is only valid with mode.")
         if self.allow_rounding and self.method not in ("mean", "median"):
             raise ValueError(
@@ -67,7 +71,15 @@ def computed(params, rows, i):
         if not counts:
             raise invalid("There are no present values to calculate a mode.")
         peak = max(counts.values())
-        modes = [key for key, total in counts.items() if total == peak]
+        modes = {key for key, total in counts.items() if total == peak}
+        if params.mode_value is not None:
+            for _, value in present:
+                if (
+                    exact_key(value) in modes
+                    and portable_value(value) == params.mode_value
+                ):
+                    return value, ()
+            raise invalid("Choose one of the exact most-frequent stored values.")
         if params.mode_row_id:
             selected = next(
                 (
@@ -84,7 +96,7 @@ def computed(params, rows, i):
             raise invalid(
                 "Several values tie for the mode. Choose a most frequent value."
             )
-        return next(value for _, value in present if exact_key(value) == modes[0]), ()
+        return next(value for _, value in present if exact_key(value) in modes), ()
     numbers = sorted(
         Fraction(decimal)
         for _, value in present

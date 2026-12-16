@@ -12,11 +12,11 @@ export type VersionRecord = {
   transformation: {
     name: string; category: string; input_version_id: string; output_version_id: string
     targets: { column_id: string; before_name: string | null; after_name: string | null; logical_type: string | null }[]
-    changes: ChangeSummary; warnings: string[]; summary: Record<string, unknown>; applied_at: string
+    impact?: Preview['impact'] | null; changes: ChangeSummary; warnings: string[]; summary: Record<string, unknown>; applied_at: string
   } | null
 }
 export type VersionMetrics = {
-  version: Version; missing_cells: number; missing_like: number; duplicate_excess: number
+  version: Version; missing_cells: number; physical_missing_cells?: number; policy_missing_cells?: number; missing_like: number; duplicate_excess: number
   score: number | null; dimensions: Assessment['dimensions']; confirmed_issues: number; methodology_version: string
 }
 export type Comparison = {

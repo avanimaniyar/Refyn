@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.exploration.profiling import finite, percent
+from app.statistics_core import finite, percent
 from app.storage.snapshots import SnapshotRow
 
 from .schemas import Method, Outlier

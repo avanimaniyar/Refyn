@@ -9,9 +9,9 @@ import { Header } from './Header'
 import { Button, Dialog } from './ui/controls'
 
 const samples = [
-  { format: 'csv', id: 'retail-sales', name: 'Retail sales', description: 'Orders, products and sales transactions.', Icon: ShoppingBag },
-  { format: 'json', id: 'customer-records', name: 'Customer records', description: 'Customer fields with common data quality issues.', Icon: Users },
-  { format: 'csv', id: 'housing-prices', name: 'Housing prices', description: 'Property attributes and sale prices.', Icon: Building2 },
+  { format: 'csv', id: 'retail-sales', name: 'Retail sales', description: 'Review duplicate orders and inconsistent region labels.', Icon: ShoppingBag },
+  { format: 'json', id: 'customer-records', name: 'Customer records', description: 'Explore missing fields and compare ways to fill them.', Icon: Users },
+  { format: 'csv', id: 'housing-prices', name: 'Housing prices', description: 'Open Analytics → Sensitivity to compare floor area and sale price with and without outliers.', Icon: Building2 },
 ] as const
 
 function FileDropZone({ disabled, onSelect, browseRef, uploadLimit }: {
@@ -112,7 +112,7 @@ export function Home() {
         <section className="home-intro" aria-labelledby="home-heading">
           <p className="eyebrow">YOUR DATA WORKSPACE</p>
           <h1 id="home-heading">Clarity begins with data.</h1>
-          <p>Import, understand and prepare your datasets with confidence.</p>
+          <p>Find gaps and outliers. Preview how cleaning changes your statistics, then export a reproducible workflow.</p>
         </section>
         <FileDropZone uploadLimit={limits?.upload} disabled={!!source} browseRef={browse} onSelect={setSource} />
         {source && <ImportWorkflow source={source} onClose={closeImport} />}
@@ -124,8 +124,8 @@ export function Home() {
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
           >
             {limits && <p>
-              Dataset limits: {formatFileSize(limits.upload)} per file, {limits.rows.toLocaleString()} rows,
-              {' '}{limits.columns.toLocaleString()} columns and {limits.cells.toLocaleString()} cells.
+              Dataset limits: {formatFileSize(limits.upload)} per file, {limits.rows.toLocaleString()} {limits.rows === 1 ? 'row' : 'rows'},
+              {' '}{limits.columns.toLocaleString()} {limits.columns === 1 ? 'column' : 'columns'} and {limits.cells.toLocaleString()} cells.
             </p>}
           </Dialog>
           <span>{limits ? exportReminder : 'Files are sent to Refyn for temporary processing.'}</span>

@@ -7,8 +7,13 @@ def test_report_formats_scores_without_hiding_small_changes():
     assert score(None) == "Unavailable"
     assert score(100) == "100.00%"
     assert score(99.8703) == "99.8703%"
-    assert score(0.00001, " percentage points", signed=True) == "+1e-05 percentage points"
-    assert score(-0.055248, " percentage points", signed=True) == "-0.0552 percentage points"
+    assert (
+        score(0.00001, " percentage points", signed=True) == "+1e-05 percentage points"
+    )
+    assert (
+        score(-0.055248, " percentage points", signed=True)
+        == "-0.0552 percentage points"
+    )
 
 
 def test_report_timestamps_make_the_timezone_explicit():

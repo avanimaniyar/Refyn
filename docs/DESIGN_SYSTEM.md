@@ -43,3 +43,25 @@ After extracting the official packages, copy the files to these paths relative t
 | Switzer `License/FFL.txt` | `frontend/public/fonts/operator/switzer-license.txt` |
 
 Run `npm run build` from `frontend` after provisioning. Verify both font requests return 200 from the app origin in the browser network panel. Vite adds each operator font declaration only when its file is present. A checkout without the operator files uses the configured system fallbacks. Instrument Serif and JetBrains Mono use the repository's existing local files.
+
+## Type and policy evidence
+
+Use the shared TypeEvidence disclosure next to the active logical type. Its summary names the suggestion and role. Expanded details show coverage, counts, candidate formats and quoted examples. Keep confirmed conversion provenance separate from suggestions. Show physical and policy exclusions separately wherever a policy changes missing totals. The inspector links to the current version's Clean configuration. Policy previews may report zero stored cell edits.
+
+## Batch 2 analytical controls
+
+Analytics uses seven keyboard-accessible tabs. The method selector changes both the heatmap and the accessible table. Covariance uses a table because its units have no universal fixed color range. Sensitivity bars share a zero midpoint and signed scale. Tables retain exact values through the existing disclosures. Missingness links carry the active version and column. Transformation reviews expose a collapsible Statistical impact table beside the existing approval flow.
+
+## Batch 3 contextual controls
+
+Inspector links retain the selected column and active version. Cell flags carry visible text for physical gaps, policy exclusions and quality findings. Clean keeps fuzzy suggestions inside category mapping with unchecked choices and editable labels. Features shows only controls for the selected method. Review discloses fitted values separately. Custom validation stays in a disclosure alongside the structural assessment.
+
+## Refyn Next Batch 4
+
+Pipelines uses the existing two-panel workspace. The ordered step list has keyboard-operable move, enable and remove controls. The review panel contains explicit input bindings, drift, lineage and confirmation before candidate generation. The existing approval bar handles commit and discard. Advanced selectors and custom checks can be edited as JSON. Save a JSON draft before reassessing. Code export actions remain disabled when the visible compatibility report lists unsupported steps.
+
+## Batch 6A workspace polish
+
+The sidebar separates exploration, preparation, analysis and version management with spacing and thin rules. At short desktop heights, compact rows keep the active version and End workspace visible. On phones the rail closes after navigation. Datasets in the top bar opens the active dataset selector. Expand Combine datasets for mapping and joins.
+
+Keep scenario columns wide enough for whole words and scroll wide tables within their labeled regions. Sticky row headers retain context in statistical summaries and correlation matrices. Use the shared magnitude formatter for assessment statistics. Preserve exact numeric boundaries in histogram labels. Describe chart direction in words and retain numeric table alternatives. The statistical impact disclosure counts the measures available for review. Advanced pipeline editors describe the expected JSON shape inside the disclosure.

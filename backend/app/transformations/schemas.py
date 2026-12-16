@@ -30,12 +30,24 @@ class RenameParameters(BaseModel):
 
 
 class OperationInfo(BaseModel):
+    portability: Literal["column_bound", "dataset_bound", "conditional"] = (
+        "column_bound"
+    )
     id: str
     name: str
     category: str
-    group: Literal["Columns", "Rows", "Ordering"] | None = None
+    group: Literal["Columns", "Rows", "Ordering", "Features"] | None = None
     description: str
     schema_version: int
+
+    def supports_schema(self, version: int) -> bool:
+        return version == self.schema_version or (
+            version == 1
+            and self.schema_version == 2
+            and self.id
+            in {"convert_type", "parse_format_date", "fill_missing", "map_categories"}
+        )
+
     parameter_schema: dict[str, JsonValue]
     input_requirements: str
     preconditions: list[str]
@@ -117,6 +129,7 @@ class OperationTarget(BaseModel):
 
 
 class TransformationPreview(BaseModel):
+    impact: list[dict[str, JsonValue]] = Field(default_factory=list)
     preview_id: str
     dataset_id: str
     base_version: Version
@@ -134,6 +147,8 @@ class TransformationPreview(BaseModel):
 
 
 class InspectionValue(BaseModel):
+    selector: str | None = None
+    source_text: str | None = None
     row_id: str
     position: int
     value: DisplayValue

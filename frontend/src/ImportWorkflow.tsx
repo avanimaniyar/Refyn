@@ -1,3 +1,4 @@
+import { TypeEvidence } from './exploration/TypeEvidence'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -75,6 +76,7 @@ function PreviewRows({ preview }: { preview: Preview }) {
               <th scope="col" key={column.name} className={numericColumn(column.logical_type) ? 'preview-number' : undefined}>
                 {column.name}
                 <span className="column-type" title={`Storage dtype: ${column.storage_dtype}`}>{column.logical_type}</span>
+                <TypeEvidence column={column} />
               </th>
             ))}
           </tr>
@@ -149,6 +151,7 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
   const [options, setOptions] = useState(defaultOptions)
   const [preview, setPreview] = useState<Preview>()
   const [dirty, setDirty] = useState(false)
+  const [add, setAdd] = useState(false)
   const [replace, setReplace] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -172,7 +175,7 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
         setPreview(undefined)
         setOptions(current => source.format === 'xlsx' ? { ...current, sheet: null } : current)
         setDirty(false)
-        setReplace(false)
+        setAdd(false); setReplace(false)
         setError('This import preview is no longer available. Start a fresh preview to continue.')
       } else {
         setError(failure instanceof Error ? failure.message : 'Import failed. Try again.')
@@ -191,12 +194,12 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
       setOptions(result.options)
       setPreview(result)
       setDirty(false)
-      setReplace(false)
+      setAdd(false); setReplace(false)
     })
   }
 
   const canPreview = !progress && (!preview || (dirty && (source.format !== 'xlsx' || !!options.sheet)))
-  const canConfirm = preview?.dataset && !dirty && !progress && (!preview.replacing || replace)
+  const canConfirm = preview?.dataset && !dirty && !progress && (!preview.replacing || add || replace)
 
   return (
     <section className="import-panel" aria-labelledby="import-heading" ref={panel}>
@@ -217,9 +220,11 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
         {preview?.dataset && dirty && <p>Update the preview to review the new settings.</p>}
         {preview?.replacing && (
           <div className="import-notices import-notices--warning">
-            <StatusIndicator tone="warning">This will replace the active dataset after confirmation.</StatusIndicator>
+            <StatusIndicator tone="warning">Choose how to import this dataset. Replacement removes {preview.replacing_name ?? 'the active dataset'} and all its versions.</StatusIndicator>
+            <Checkbox label="Add as another dataset" checked={add} disabled={!!progress}
+              onChange={event => { setAdd(event.target.checked); setReplace(false) }} />
             <Checkbox label="Replace the active dataset" checked={replace} disabled={!!progress}
-              onChange={event => setReplace(event.target.checked)} />
+              onChange={event => { setReplace(event.target.checked); setAdd(false) }} />
           </div>
         )}
       </div>
@@ -236,7 +241,7 @@ export function ImportWorkflow({ source, onClose }: { source: ImportSource; onCl
           }}>Cancel import</Button>
           <Button disabled={!canConfirm} onClick={() => {
             if (preview && canConfirm) void run('Confirming import…', async () => {
-              await confirmImport(preview, replace)
+              await confirmImport(preview, replace, add)
               navigate('/workspace/overview')
             })
           }}>Confirm import</Button>

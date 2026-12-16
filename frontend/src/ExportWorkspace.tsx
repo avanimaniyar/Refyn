@@ -1,3 +1,4 @@
+import { WorkflowDownloads } from './Pipelines'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dataset } from './api/imports'
 import { ImportRequestError } from './api/imports'
@@ -95,7 +96,7 @@ export function ExportWorkspace({ dataset, refresh }: { dataset: Dataset; refres
         {selection && !available.some(item => item.id === selection) && <option value={selection}>Selected historical version</option>}
         {available.map(item => <option key={item.id} value={item.id}>{item.number}{item.id === dataset.original_version.id ? ' · Original' : ''}</option>)}
       </Select>
-      {ready && selected && <p>{dataset.filename} · {selected.number} · {formatMagnitude(selected.row_count)} rows · {formatMagnitude(selected.column_count)} columns · Quality {options?.quality_score == null ? 'unavailable' : `${formatMagnitude(options.quality_score)}%`}</p>}
+      {ready && selected && <p>{dataset.filename} · {selected.number} · {formatMagnitude(selected.row_count)} {selected.row_count === 1 ? 'row' : 'rows'} · {formatMagnitude(selected.column_count)} {selected.column_count === 1 ? 'column' : 'columns'} · Structural quality {options?.quality_score == null ? 'unavailable' : `${formatMagnitude(options.quality_score)}%`}</p>}
       {result.loading && <div role="status"><LoadingState>Loading export options…</LoadingState></div>}
       {result.error && <><ErrorState>{result.error.message}</ErrorState>
         <Button variant="outline" onClick={result.retry}>Retry options</Button></>}
@@ -133,6 +134,7 @@ export function ExportWorkspace({ dataset, refresh }: { dataset: Dataset; refres
         <Button variant="outline" disabled={!ready || !!busy || !!options?.replay_unsupported.length} onClick={() => void save('replay')}>Download Python replay bundle</Button>
       </section>
     </div>
+    {ready && <WorkflowDownloads derived={!!dataset.lineage} key={requested} target={{ dataset_id:id, version_id:requested }} />}
     {busy && <div role="status"><LoadingState>Preparing {labels[busy]}…</LoadingState></div>}
     {error && <ErrorState>{error}</ErrorState>}
     {notice && <p role="status">{notice}</p>}

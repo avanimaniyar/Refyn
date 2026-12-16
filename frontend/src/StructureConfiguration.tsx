@@ -95,7 +95,7 @@ function ColumnSelection({ columns, selected, set, drop }: {
         onClick={() => set([...new Set([...selected, ...visibleIds])])}>{search.trim() ? 'Select filtered columns' : 'Select all columns'}</Button>
       <Button variant="outline" disabled={!selected.length} onClick={() => set([])}>Clear selection</Button>
     </div>
-    <p role="status">{selected.length} of {columns.length} columns selected</p>
+    <p role="status">{selected.length} of {columns.length} {columns.length === 1 ? 'column' : 'columns'} selected</p>
     <fieldset className="clean-options structural-options"><legend>{drop ? 'Columns to drop' : 'Columns to keep'}</legend>
       {visible.map(column => <Checkbox key={column.id} label={`${column.name} · ${column.logical_type}`}
         checked={selected.includes(column.id)}

@@ -72,7 +72,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
 
   const schema = useRef<ExplorerColumn[]>([])
   const query = useMemo<ViewQuery>(() => ({
-    page, page_size: pageSize, search: searchTerm, issue_id: issueId,
+    page, page_size: pageSize, highlight: true, search: searchTerm, issue_id: issueId,
     columns: hidden.length ? schema.current.filter(column => !hidden.includes(column.id)).map(column => column.id) : undefined,
     sort_column: sort?.id, direction: sort?.direction,
     filter_column: filter?.column, operator: filter?.operator, value: filter && needsValue(filter.operator) ? filter.value : undefined,
@@ -142,7 +142,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   }
 
   return <section aria-label="Dataset rows" className="explorer">
-    <p className="explorer-context">{dataset.filename} · {count.format(dataset.active_version.row_count)} rows · {count.format(dataset.active_version.column_count)} columns · {dataset.active_version.number}</p>
+    <p className="explorer-context">{dataset.filename} · {count.format(dataset.active_version.row_count)} {dataset.active_version.row_count === 1 ? 'row' : 'rows'} · {count.format(dataset.active_version.column_count)} {dataset.active_version.column_count === 1 ? 'column' : 'columns'} · {dataset.active_version.number}</p>
     {issue && <div className="quality-issue-filter"><span>{issueId ? 'Issue-filtered view' : 'Issue belongs to a different version. Showing the full dataset.'}</span>
       <Button variant="outline" onClick={clearIssue}>Clear issue filter</Button></div>}
     <div className={`explorer-layout${inspectorVisible ? ' explorer-layout--inspection' : ''}`}>
@@ -240,7 +240,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
                     next.set('column', column.id)
                     return next
                   })
-                }} aria-label={`Inspect ${column.name}`}>{column.logical_type} · Inspect</button>
+                }} aria-label={`Inspect ${column.name}`}>{column.logical_type}{column.type_evidence?.role === 'identifier' && ' (ID)'} · Inspect</button>
               </th>
             ))}
           </tr></thead>
@@ -249,6 +249,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
             {row.cells.map((value, index) => <td key={shownPage.columns[index].id}
               className={value.kind === 'integer' || value.kind === 'decimal'
                 || (value.kind === 'text' && numeric(shownPage.columns[index].logical_type)) ? 'explorer-number' : undefined}>
+              {row.flags?.[shownPage.columns[index].id]?.map(flag => <small className="cell-flag" key={flag}>{flag}</small>)}
               {value.truncated ? <button className="profile-link" aria-label={`View full ${shownPage.columns[index].name} value, row ${(shownPage.page - 1) * shownPage.page_size + offset + 1}`}
                 onClick={event => { opener.current = event.currentTarget; setCell({ rowId: row.id, column: shownPage.columns[index] }) }}>
                 <ValueLabel value={value} />

@@ -1,10 +1,24 @@
-# Refyn v1.0.0 release checklist
+# Refyn Next release checklist
 
 Candidate only. Render Free is selected for the hosted demo. Public rollout, Git tagging and release publication remain pending.
 
+## Batch 6B evidence and remaining gates
+
+On 16 December 2026 the Windows suites passed 326 backend and 81 frontend tests. One concurrent run timed out waiting for the import screen to change. The isolated final suite passed with unchanged timeouts. Ruff lint and formatting, pip check, npm ls --all, ESLint and the production build passed. The large Plotly chunk warning remains.
+
+The built app served all 12 local workspace routes with and without trailing slashes. In hosted mode Chrome opened and refreshed all 11 supported routes through a local HTTPS proxy. The HTTP checks exercised disabled SQL, isolation, a synthetic 500,000-cell file, combined assessment limits, join publication, pipeline preview and discard, readiness, drift, exports and session cleanup. This Windows process had no container memory ceiling.
+
+The local review covered tracked files and reachable Git history (28 commits), with filename and credential-pattern checks. No suspected private datasets, runtime outputs, restricted font binaries or credential matches were identified. Instrument Serif and JetBrains Mono have bundled OFL notices. General Sans and Switzer are ignored operator files excluded from Docker. Never publish a locally generated dist folder that includes those files.
+
+The frontend lock records licenses for all package entries. Lightning CSS (MPL-2.0) and caniuse-lite (CC-BY-4.0) are development dependencies. Python metadata includes MIT DuckDB, BSD Pandas and development-only MPL Hypothesis. Preserve distribution notices, including bundled numerical libraries. This metadata review does not certify every binary or remote ref.
+
+- [ ] Review GitHub secret scanning and dependency alerts before public access. Confirm distribution notices and the public build without operator fonts.
+- [ ] Require Linux SQL and both Python jobs, clean Node install and browser acceptance in the production image. Record memory peak, OOM events and graceful shutdown for the intended revision.
+- [ ] Follow the [upgrade gates](DEPLOYMENT.md#refyn-next-upgrade-gates) before any merge or deployment.
+
 ## Clean installation and runtimes
 
-- [ ] Confirm CI is green on the release revision. Windows x64 CPython 3.13 and 3.15 are verified locally. Linux execution requires an actual GitHub Actions run.
+- [ ] Confirm CI is green on the release revision. Batch 6B ran locally on Windows x64 CPython 3.15. Require the 3.13 and 3.15 CI jobs. Linux execution requires an actual GitHub Actions run.
 - [ ] Install runtime wheels from `backend/requirements.txt` with `--only-binary=:all: --no-deps`, then run `python -m pip check`. For tests use `backend/requirements-dev.txt`, which includes the same runtime lock. Keep direct requirements in the `.in` files for deliberate dependency updates.
 - [ ] Use Python 3.13 for the first production trial. Use Node.js 26.14.0 and `npm ci` to install from the frontend lockfile. Node is needed during the build.
 - [ ] Run Ruff, pytest, ESLint, Vitest and the production build from a fresh checkout. Start with the licensed operator fonts absent and verify system fallbacks. [Testing and CI](TESTING.md)
@@ -39,6 +53,6 @@ The application uses a single worker and ephemeral sessions. Larger reads can ca
 
 ## Proposed v1.0.0 release summary
 
-Refyn is a browser workspace for temporary CSV, Excel and JSON data preparation. It profiles datasets, explains quality findings and previews cleaning and structural changes before applying them. Users can inspect, compare, undo and redo immutable versions, analyze the active dataset, and download datasets, a printable quality report, transformation history and fingerprint-verified Python replay.
+Refyn is a browser workspace for temporary CSV, Excel and JSON data preparation. It profiles datasets, explains quality findings and previews cleaning and structural changes before applying them. Users can inspect, compare, undo and redo immutable versions, analyze the active dataset, and download datasets, a printable quality report, transformation history and fingerprint-verified Python replay for eligible single-source histories. Joined and appended inputs cannot be reconstructed by replay. Pandas scripts and notebooks cover a subset of operations. SQL runs locally only.
 
 This release candidate adds pinned dependency installs, continuous integration, repeatable API and browser acceptance, and an operator guide for configuring a small, privacy-conscious demonstration.

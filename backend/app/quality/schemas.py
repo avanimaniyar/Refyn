@@ -50,6 +50,7 @@ class Issue(BaseModel):
     affected: int
     applicable: int
     percent: float | None
+    priority: Severity = "low"
     severity: Severity
     rule: str
     explanation: str
@@ -87,6 +88,8 @@ class Outlier(BaseModel):
 
 
 class Assessment(BaseModel):
+    physical_missing_cells: int = 0
+    policy_missing_cells: int = 0
     dataset_id: str
     version_id: str
     methodology_version: str

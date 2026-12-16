@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 FileFormat = Literal["csv", "xlsx", "json"]
 LogicalType = Literal[
@@ -27,13 +27,55 @@ class ImportOptions(BaseModel):
     sheet: str | None = Field(default=None, max_length=31)
 
 
+class TypeEvidence(BaseModel):
+    dominant_type: LogicalType
+    role: str
+    valid: int
+    missing: int
+    incompatible: int
+    ambiguous: int
+    parse_success_rate: float | None
+    exceptions: list[str]
+    suggested_formats: list[str]
+    suggested_locales: list[str]
+    currency_symbols: list[str]
+
+
+class MissingPolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    empty: bool = False
+    whitespace: bool = False
+    tokens: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("tokens")
+    @classmethod
+    def check_tokens(cls, tokens: list[str]) -> list[str]:
+        if any(not token.strip() or len(token) > 128 for token in tokens):
+            raise ValueError("Choose nonblank tokens of at most 128 characters.")
+        if len(set(tokens)) != len(tokens):
+            raise ValueError("Choose distinct tokens.")
+        return tokens
+
+    def matches(self, value: object) -> bool:
+        return isinstance(value, str) and (
+            (self.empty and value == "")
+            or (self.whitespace and bool(value) and not value.strip())
+            or value in self.tokens
+        )
+
+
 class Column(BaseModel):
     name: str
     logical_type: LogicalType
     storage_dtype: str
+    type_source: Literal["inferred", "confirmed"] = "inferred"
+    type_evidence: TypeEvidence | None = None
+    missing_policy: MissingPolicy | None = None
 
 
 class DatasetSummary(BaseModel):
+    lineage: dict | None = None
     filename: str
     format: FileFormat
     size_bytes: int
@@ -55,6 +97,7 @@ class Preview(BaseModel):
     dataset: DatasetSummary | None
     rows: list[list[Cell]]
     replacing: bool
+    replacing_name: str | None = None
 
 
 class ConfirmImport(BaseModel):
@@ -62,6 +105,7 @@ class ConfirmImport(BaseModel):
 
     staged_import_id: str = Field(min_length=32, max_length=32)
     revision: str = Field(min_length=32, max_length=32)
+    add: bool = Field(default=False, strict=True)
     replace: bool = Field(default=False, strict=True)
 
 
@@ -76,6 +120,7 @@ class Version(BaseModel):
 
 
 class Dataset(DatasetSummary):
+    display_name: str | None = None
     id: str
     initial_version_id: str
     expires_at: datetime

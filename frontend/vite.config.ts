@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
         '/api/v1': env.REFYN_BACKEND_URL || 'http://127.0.0.1:8000',
       },
     },
-    test: { environment: 'jsdom' },
+    // Bound concurrent DOM instances on memory-constrained development machines.
+    test: { environment: 'jsdom', maxWorkers: 2 },
   }
 })

@@ -25,7 +25,7 @@ function SeriesResult({ context, query }: { context: Context; query: string }) {
         connectgaps: false, line: { color: palette[0] }, marker: { color: palette[0], size: 5 },
         customdata: points.map(period => [period.rows, period.valid]),
         hovertemplate: '%{x|%Y-%m-%d}<br>Value %{y}<br>%{customdata[1]} eligible of %{customdata[0]} rows<extra></extra>',
-      }]} xAxis={{ type: 'date', title: { text: 'Period start' } }}
+      }]} xAxis={{ type: 'date', tickformat: data.interval === 'yearly' ? '%Y' : undefined, title: { text: 'Period start' } }}
         yAxis={{ title: { text: compactLabel(data.measure ? `${methods[data.aggregation]} · ${data.measure.name}` : 'Rows') } }} />}
       <details open={data.periods.length <= 12}><summary>Time-series data</summary>
         <div className="analytics-series-table"><Table caption="Time-series periods">

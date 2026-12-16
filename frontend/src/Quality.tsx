@@ -4,6 +4,7 @@ import type { Dataset } from './api/imports'
 import { getIssue, getOutliers, getQuality, getRecommendations } from './api/quality'
 import type { Assessment, Issue, Method, Recommendation, Severity } from './api/quality'
 import { ValueLabel } from './exploration/Inspector'
+import { ValidationPanel } from './QualityTools'
 import { count, percent, scoreText } from './exploration/Overview'
 import { useResource } from './exploration/resources'
 import { Button, Dialog, Select } from './ui/controls'
@@ -24,7 +25,7 @@ function Feedback({ loading, error, retry, label }: {
 }
 
 const treatmentOperations: Record<string, string> = {
-  median_imputation: 'fill_missing', missing_values: 'fill_missing', deduplication: 'remove_duplicates',
+  missingness_policy: 'set_missing_policy', median_imputation: 'fill_missing', missing_values: 'fill_missing', deduplication: 'remove_duplicates',
   trim: 'clean_text', text_standardization: 'clean_text', category_mapping: 'map_categories',
   type_review: 'convert_type', date_format: 'parse_format_date', outlier_review: 'treat_outliers',
 }
@@ -65,7 +66,7 @@ function IssueDialog({ target, issue, scope, close }: {
       <Feedback {...result} label="issue evidence" />
       {detail && <>
         <div className="quality-evidence-summary">
-          <p>{scope(detail.issue.column_ids)} · {detail.issue.severity} priority</p>
+          <p>{scope(detail.issue.column_ids)} · {detail.issue.priority ?? detail.issue.severity} priority</p>
           <p>{count.format(detail.issue.affected)} of {count.format(detail.issue.applicable)} · {percent(detail.issue.percent)} · {detail.issue.scores ? 'Contributes to score' : 'Review only'}</p>
           <p>Rule <code>{detail.issue.rule}</code></p>
           {Object.entries(detail.issue.counts).map(([name, total]) => <p key={name}>{name.replaceAll('_', ' ')} · {count.format(total)}</p>)}
@@ -192,9 +193,9 @@ function ScoreSection({ data }: { data: Assessment }) {
   const evaluated = data.dimensions.filter(dimension => dimension.applicable)
   return <section className="quality-section quality-assessment" aria-labelledby="score-heading">
     <div className="quality-score-panel">
-      <h2 id="score-heading">Overall quality score</h2>
+      <h2 id="score-heading">Structural quality score</h2>
       {data.score === null ? <p className="quality-score">Unavailable</p>
-        : <div className="quality-score-ring" role="meter" aria-label="Overall quality score"
+        : <div className="quality-score-ring" role="meter" aria-label="Structural quality score"
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={data.score} aria-valuetext={`${scoreText(data.score)} out of 100`}>
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="44" className="quality-ring-track" />
@@ -209,8 +210,8 @@ function ScoreSection({ data }: { data: Assessment }) {
         : 'No dimension has an effective weight.'}</p>
       <p>{data.explanation}</p>
       <details><summary>Scoring methodology</summary>
-        <p>{data.methodology_version}. Each dimension is 100 × passing checks ÷ applicable checks. The weighted mean redistributes the weights of dimensions with no applicable checks across the available dimensions. No applicable dimensions means the overall score is unavailable.</p>
-        <p>High priority starts at 20% and medium at 5% for scored findings. Review findings are low or informational. Counts can overlap across rule groups.</p>
+        <p>{data.methodology_version}. Each dimension is 100 × passing checks ÷ applicable checks. The weighted mean redistributes the weights of dimensions with no applicable checks across the available dimensions. No applicable dimensions means the structural quality score is unavailable.</p>
+        <p>High priority starts at 20% and medium at 5% for scored findings. Review findings can also rank highly. Conversion, mixed type, ambiguous date, variant and policy findings receive a 1.5x share multiplier for priority only. The score does not establish analytical readiness. Counts can overlap across rule groups.</p>
       </details>
     </div>
     <div className="quality-breakdown">
@@ -245,9 +246,10 @@ function AssessmentView({ data, target }: { data: Assessment; target: Target }) 
   }
   const columns = new Map(data.columns.map(column => [column.id, column.name]))
   const scope: Scope = ids => ids.length ? ids.map(id => columns.get(id) ?? id).join(', ') : 'Full dataset'
-  const issues = data.issues.filter(issue => !priority || issue.severity === priority)
+  const issues = data.issues.filter(issue => !priority || (issue.priority ?? issue.severity) === priority)
   return <>
     <ScoreSection data={data} />
+    <ValidationPanel columns={data.columns} target={{ dataset_id: target.id, version_id: target.version }} />
     <section className="quality-section" aria-labelledby="issues-heading">
       <div className="quality-heading"><h2 id="issues-heading">Detected issues <small>{count.format(data.issues.length)} groups</small></h2>
         <Select label="Priority" value={priority} onChange={event => setPriority(event.target.value as Severity | '')}>
@@ -255,10 +257,11 @@ function AssessmentView({ data, target }: { data: Assessment; target: Target }) 
           <option value="low">Low</option><option value="informational">Informational</option>
         </Select></div>
       <p>{count.format(data.missing_cells)} missing cells ({percent(data.missing_percent)}) · {count.format(data.missing_like)} missing-like text ({data.empty_strings} empty, {data.whitespace_only} whitespace-only, {data.placeholder_tokens} placeholder) · {count.format(data.duplicate_excess)} excess duplicates in {count.format(data.duplicate_groups)} groups ({count.format(data.duplicate_group_rows)} member rows)</p>
+      {!!data.policy_missing_cells && <p>{count.format(data.physical_missing_cells ?? 0)} null or absent · {count.format(data.policy_missing_cells)} excluded by policy</p>}
       {issues.length ? <div className="quality-issues"><Table caption="Issue groups">
         <thead><tr><th scope="col">Issue</th><th scope="col">Scope</th><th scope="col">Priority</th><th scope="col">Affected</th><th scope="col">Frequency</th></tr></thead>
         <tbody>{issues.map(issue => <tr key={issue.id}><th scope="row"><button type="button" className="profile-link" onClick={() => inspect(issue.id)}>{issue.title}</button></th>
-          <td>{scope(issue.column_ids)}</td><td className="quality-severity" data-severity={issue.severity}>{issue.severity}</td>
+          <td>{scope(issue.column_ids)}</td><td className="quality-severity" data-severity={issue.priority ?? issue.severity}>{issue.priority ?? issue.severity}</td>
           <td>{count.format(issue.affected)} / {count.format(issue.applicable)}</td><td>{percent(issue.percent)}</td></tr>)}</tbody>
       </Table></div> : <p>No issues match this priority.</p>}
     </section>

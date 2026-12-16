@@ -9,6 +9,15 @@ Milestone 14B prepares one Render Free Docker Web Service. It serves the React b
 - The 750 included instance-hours reset monthly and are shared by Free services in the workspace. Build minutes and outbound bandwidth also count against workspace allowances. Without a payment method, excess bandwidth can suspend services and excess build minutes can pause new builds. With a payment method, overages can incur charges. [Free tier allowances](https://render.com/docs/free) [Billing FAQ](https://render.com/docs/faq#all-of-my-services-run-on-free-instances-can-i-still-be-billed)
 - The Blueprint supports a Docker runtime, Free plan, root build context, HTTP health check and manual deploys. Render sets the health request's Host to its assigned subdomain or a verified custom domain. [Blueprint fields](https://render.com/docs/blueprint-spec) [Health checks](https://render.com/docs/health-checks)
 
+## Refyn Next upgrade gates
+
+1. Keep the current Render revision and settings for rollback. With separate authorization, commit only reviewed files on development/refyn-next, push that branch and open a pull request into main. Keep runtime evidence, private fonts and local credentials out of Git. Check the diff again if main changes.
+2. Require both Ubuntu backend jobs (3.13 and 3.15), Node frontend and Render Free container verification on the current PR. Inspect Linux DuckDB results, the 512 MiB memory ceiling, zero swap allowance, peak bytes, zero OOM events, session isolation, combined assessment rejection, cleanup and shutdown logs. Investigate low headroom before approval. The local Windows smoke test does not measure container capacity.
+3. Once approved, merge the reviewed PR in GitHub. Wait for main CI and manually dispatch Render Free container verification on main. Verify both runs reference the exact merged SHA. Stop on any failure or newer unverified revision.
+4. With deployment approval, use the existing Free Docker service, automatic deployment off. Choose Manual Deploy and deploy the verified commit. Keep REFYN_PROFILE=hosted. Do not create a second service. Check health, HTTPS, all eleven routes, SQL page and API 404s, a synthetic import, preview, assessment, export and session deletion. If unhealthy, redeploy the recorded known-good commit and repeat smoke checks. Rollback cannot restore workspaces.
+
+The hosted checks run on pull requests targeting main and by manual dispatch. They include a 500,000-cell input, a second dataset exceeding the combined assessment allowance, a separate session with a pipeline preview, keyed join, regression readiness and drift analysis. Local results and earlier release measurements below do not certify this revision on Render.
+
 ## Deploy after approval
 
 1. Run the checks below against the intended release revision. Confirm its CI and image build are green and keep the known-good revision available.
@@ -97,7 +106,7 @@ $env:REFYN_ACCEPTANCE_OUTPUT = 'runtime/milestone-14b-browser'
 node scripts/browser-acceptance.mjs --hosted-routes
 ```
 
-Expect a pass for direct navigation and hard refresh on all eight workspace routes. Stop the server with Ctrl+C.
+Expect a pass for direct navigation and hard refresh on all eleven hosted workspace routes. Stop the server with Ctrl+C.
 
 ### Container gate on GitHub Actions
 
@@ -113,7 +122,7 @@ A green run validates the image under GitHub runner conditions. Render Dashboard
 
 ### HTTPS acceptance on Render
 
-Use synthetic inputs. Visit all eight workspace routes directly and refresh. Import each supported format or use a synthetic sample. Review Quality, preview and apply a change, confirm Analytics uses the changed version, undo/redo, then download data, the quality report and replay. Check that another browser session cannot read the dataset. Verify oversized input returns 413, a third anonymous workspace and excessive write attempts receive 429, and the docs, missing static files and unknown API routes return genuine 404s. End both workspaces and confirm their datasets are unavailable. Let the service idle naturally, then record actual wake time and session loss.
+Use synthetic inputs. Visit all eleven hosted workspace routes directly and refresh. Import each supported format or use a synthetic sample. Review Quality, preview and apply a change, confirm Analytics uses the changed version, undo/redo, then download data, the quality report and replay. Check that another browser session cannot read the dataset. Verify oversized input returns 413, a third anonymous workspace and excessive write attempts receive 429, and the docs, missing static files and unknown API routes return genuine 404s. End both workspaces and confirm their datasets are unavailable. Let the service idle naturally, then record actual wake time and session loss.
 
 ## Monitor and roll back
 

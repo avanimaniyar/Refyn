@@ -41,3 +41,43 @@ Analytics provides read-only numerical, categorical and temporal summaries for t
 ## Milestone 12 scope
 
 Export downloads CSV, Excel and JSON for the active or any retained version. The workspace also provides a local printable HTML quality report, a machine-readable transformation history and an executable Python replay bundle. Format warnings describe representation changes, and export leaves the workspace version and snapshots intact.
+
+## Refyn Next Batch 2
+
+Analytics includes robust summaries, method-specific relationship matrices, category associations, a missingness workbench and read-only sensitivity comparisons. Insights highlight sensitivity, substantial differences between mean and median, overlapping gaps and possible linear redundancy. Clean and Transform previews show measured changes for bounded datasets. All simulations are advisory. A user still chooses a treatment and approves a separate candidate.
+
+## Refyn Next Batch 3
+
+Clean offers Fill by group under Missing values. Category mapping can propose similar labels for individual approval and correction. Transform > Features produces new columns from structured choices. Every change requires a preview and explicit approval. Data Quality includes custom checks that can be downloaded as JSON and run against another active version with matching column names. The structural score is independent of those checks. Explorer's Inspect action brings together the distribution, semantic evidence, readiness by use and links into preparation. No general model-readiness grade is assigned.
+
+## Refyn Next Batch 4
+
+Pipelines starts with the selected dataset's active history. Add or reorder steps, edit settings, disable or remove operations and inspect the downstream lineage. To restore a project, first import the source dataset. Then load the project in Pipelines, review column bindings and assess compatibility. Confirm the preview and review the statistical evidence before applying. The entire pipeline rebuilds from the immutable original and commits as one undoable version. A draft lives only in the current editor. Download an edited recipe before navigating away.
+
+Export offers a recipe, a project containing historical evidence, a readable Python script and a notebook alongside the verified replay bundle, data and quality report. Projects omit source rows. Names, category mappings, fitted labels, rules and replacement parameters can still contain sensitive information.
+
+## Refyn Next Batch 5A
+
+The single-dataset rule above describes the MVP. The temporary workspace now holds up to eight datasets. Open Datasets in the workspace header to switch, rename, add, replace, remove or combine datasets. Display names leave source filenames intact. The active choice is shared across tabs. Save draft recipes before switching. Switching clears transformation previews. Each dataset keeps its committed pipeline, profile, quality results and undo/redo history.
+
+From Home, preview the next import and choose Add as another dataset or explicitly approve replacement. Replacement affects only the selected dataset after successful publication. Removal needs a separate confirmation. Removing or replacing a dataset discards its history permanently. Existing derived snapshots stay usable.
+
+To combine data, select the left dataset, the second dataset and an operation. Map key pairs or all append columns, review the dimensions and warnings, then choose Create dataset. The result starts with its own immutable V01. Return to the sources by switching datasets. To discard the result, remove it from Datasets. Undo within a result only covers changes after V01.
+
+Recipes and projects record the required derived input. Recreate or supply the combined snapshot separately before running downstream steps. The original relation cannot be replayed from a single uploaded file. Pandas scripts, notebooks and exact replay are disabled for derived datasets. Data, history and report exports remain available. Lineage references are identifiers and mappings, with no embedded source rows.
+
+## Refyn Next Batch 5B
+
+Open SQL in the local workspace after importing data. The browser shows every owned dataset at its current version, including joined and appended snapshots. Pick an example or insert table and column names at the cursor. Run with Ctrl+Enter or Command+Enter. Cancel stops the current worker. Schema warnings explain how Refyn represents the data in DuckDB.
+
+Use one analytical SELECT with filters, DISTINCT, grouping, HAVING, ordering, limits, inner or outer joins, nonrecursive CTEs, subqueries, CASE and supported aggregate or window functions. Table functions, arbitrary functions and administrative SQL are unavailable. For example, choose Count by first column to see a query using your own table. Use ORDER BY with a unique tie breaker for repeatable row order.
+
+The ten most recent distinct successful queries are available within the temporary session. Query text may include private literals. End the workspace to clear it. History reuses the text against current versions. If you re-import data, update the generated table names. Keep the SQL text, DuckDB version, version IDs and source inputs separately if the analysis must be reproduced. SQL does not change datasets, add pipeline steps, create derived datasets or participate in recipe, Pandas or exact replay downloads.
+
+Download CSV exports the displayed result only. A warning indicates truncation. SQL results use text to preserve digits across the browser boundary, including integers larger than JavaScript can represent exactly. Spreadsheet protections apply to all displayed values and headers, including numeric-looking text with a leading minus or plus. NULL and empty string become empty CSV fields. The CSV cannot recover all original types. No SQL execution is available in the hosted demo.
+
+## Batch 5C
+
+ML Readiness screens the active version for classification or regression. Select a target and features, then identify any entity, time or group columns. Review prioritized evidence before choosing a split. Fit preprocessing only on training rows so held-out values cannot influence learned parameters. Links open Clean, Transform and Analytics. No split, transformation or training runs automatically.
+
+Dataset Comparison compares retained versions of two independent imports. Check the exact-name suggestions and map renamed columns explicitly. Unmapped fields count as removed or added. Optional unique keys identify added and removed rows and edits to mapped values. Both workspaces download versioned JSON reports which can contain sensitive labels.

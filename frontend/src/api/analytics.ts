@@ -31,7 +31,7 @@ export type Scatter = Versioned & {
 }
 export type Matrix = Versioned & {
   columns: ExplorerColumn[]
-  cells: { coefficient: number | null; pairs: number; reason: string | null }[][]
+  cells: { coefficient: number | null; interval?: number[] | null; excluded?: number; pairs: number; reason: string | null }[][]
 }
 export type Series = Versioned & {
   date_column: ExplorerColumn; measure: ExplorerColumn | null; date_coverage: Coverage

@@ -58,7 +58,7 @@ async function call(path, { status = 200, method = 'GET', cookie, json, file, he
     method, headers: requestHeaders, body, redirect: 'manual', signal: AbortSignal.timeout(45_000),
   })
   assert.equal(response.status, status, method + ' ' + path)
-  const data = (response.headers.get('content-type') ?? '').startsWith('application/json')
+  const data = response.status === 204 ? null : (response.headers.get('content-type') ?? '').startsWith('application/json')
     ? await response.json()
     : await response.text()
   return { data, headers: response.headers }
@@ -74,13 +74,13 @@ async function session() {
   return cookie.split(';', 1)[0]
 }
 
-async function importDataset(cookie, file) {
+async function importDataset(cookie, file, add = false) {
   const { data: preview } = await call(api + '/datasets/import/preview', {
     method: 'POST', cookie, file,
   })
   const { data } = await call(api + '/datasets/import/confirm', {
     method: 'POST', cookie,
-    json: { staged_import_id: preview.staged_import_id, revision: preview.revision, replace: false },
+    json: { staged_import_id: preview.staged_import_id, revision: preview.revision, replace: false, add },
   })
   return data
 }
@@ -125,7 +125,11 @@ try {
   })
 
   await browserAcceptance('routes', '--hosted-routes')
-  await browserAcceptance('lifecycle')
+  await browserAcceptance('lifecycle', '--decision')
+  await call('/workspace/sql', { status: 404 })
+  for (const action of ['schema', 'run', 'cancel']) {
+    await call(api + '/sql/' + action, { method: 'POST', json: {}, status: 404 })
+  }
 
   const first = await session()
   const second = await session()
@@ -151,12 +155,55 @@ try {
     assert.equal(exported.data.trimEnd().split('\n').length, count + 1)
     await call(route + '/profile' + version, { cookie: stranger, status: 404 })
   }
+  const source = d => ({ dataset: d.id, version: d.active_version.id })
+  const stamp = async cookie => (await call(api + '/assessments/catalog', { cookie })).data.stamp
+  const post = async (cookie, path, json, status = 200) =>
+    (await call(api + '/' + path, { method: 'POST', cookie, json, status })).data
+  const fixture = shift => JSON.stringify(Array.from({ length: 120 }, (_, i) =>
+    ({ key: i + shift, amount: i * 2 + shift, outcome: i % 3 })))
+  const extra = await importDataset(first, ['extra.json', fixture(0)], true)
+  const limit = await post(first, 'assessments/compare', {
+    stamp: await stamp(first), left: source(large), right: source(extra), pairs: [[0, 0]], keys: [],
+  }, 413)
+  assert.equal(limit.error.code, 'ASSESSMENT_LIMIT')
+
+  const a = await importDataset(second, ['a.json', fixture(0)], true)
+  const b = await importDataset(second, ['b.json', fixture(1)], true)
+  const config = { stamp: await stamp(second), left: source(a) }
+  const readiness = await post(second, 'assessments/readiness', {
+    ...config, left: source(b), task: 'regression', target: 2, features: [1],
+  })
+  assert.equal(readiness.report.usable, 120)
+  const drift = await post(second, 'assessments/compare', {
+    ...config, right: source(b), pairs: [[0, 0], [1, 1]], keys: [0],
+  })
+  assert.equal(drift.report.alignment.modified, 119)
+  const relation = {
+    left: b.id, left_version: b.active_version.id, right: a.id, right_version: a.active_version.id,
+    name: 'Joined', kind: 'inner', pairs: [[0, 0]],
+  }
+  const join = await post(second, 'relations', relation)
+  assert.equal(join.rows, 119)
+  const target = { dataset_id: b.id, version_id: b.active_version.id }
+  const workflow = await call(api + '/transformations/workflow?' + new URLSearchParams(target), { cookie: second })
+  const recipe = workflow.data.project.recipe
+  recipe.steps = [{ operation: 'rename_column', schema_version: 1, parameters: { column_id: 'amount', new_name: 'total' } }]
+  const preview = await post(second, 'transformations/preview', { ...target, operation: 'pipeline', parameters: recipe })
+  assert(preview.preview_id)
+  await post(second, 'transformations/discard', { ...target, preview_id: preview.preview_id }, 204)
+  const joined = await post(second, 'relations', { ...relation, apply: true })
+  assert.equal(joined.active_version.row_count, 119)
   const rejected = await call(api + '/datasets/import/preview', {
     cookie: first, method: 'POST', file: ['oversized.csv', Buffer.alloc(5 * 1024 ** 2 + 1)], status: 413,
   })
   assert.equal(rejected.data.error.code, 'UPLOAD_LIMIT')
   await call(api + '/sessions/current', { method: 'DELETE', cookie: first, status: 204 })
   await call(api + '/sessions/current', { method: 'DELETE', cookie: second, status: 204 })
+  for (const cookie of [first, second]) {
+    const current = await call(api + '/sessions/current', { cookie })
+    assert.equal(current.data.dataset, null)
+    assert.equal(current.data.session, null)
+  }
   assert.equal(serverErrors, 0, 'Unexpected upstream 5xx or connection failures')
   console.log('Container HTTP acceptance passed, including a synthetic 500,000-cell dataset.')
 } finally {

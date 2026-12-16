@@ -1,3 +1,4 @@
+from ast import expr
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -28,6 +29,13 @@ class Operation[Parameters: BaseModel]:
     validate: Callable[[Parameters, list[ExplorerColumn]], None]
     execute: Callable[[Parameters, Snapshot, list[ExplorerColumn]], Execution]
     validate_limits: Callable[[Parameters, Limits], None] | None = None
+
+    # Optional recipe hooks. Emit an AST expression so adapters can serialize
+    # parameters as literals without interpolating executable text.
+    fit: Callable[[Parameters, Snapshot, list[ExplorerColumn]], Parameters] | None = (
+        None
+    )
+    pandas_expression: Callable[[Parameters], expr] | None = None
 
     def parse(self, raw: dict[str, JsonValue]) -> Parameters:
         try:

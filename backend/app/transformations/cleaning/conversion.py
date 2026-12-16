@@ -5,6 +5,15 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from app.exploration.values import display, exact_key, missing, number_value, text_value
+from app.value_parsing import (
+    LEADING_ZERO,
+    DateFormat,
+    NumericLocale,
+    parse_boolean,
+    parse_date_text,
+    parse_datetime_text,
+    parse_number_text,
+)
 
 from ..comparison import EXAMPLES
 from ..registry import column_position
@@ -16,10 +25,11 @@ class Convert(ColumnScope):
     target: Literal["integer", "decimal", "text", "boolean", "date", "datetime"]
     failures: Literal["reject", "preserve", "null"] = "reject"
     allow_identifier_loss: bool = False
-    boolean_tokens: Literal["true_false", "extended"] = "true_false"
-
-
-DateFormat = Literal["iso", "dmy", "mdy"]
+    boolean_tokens: Literal["true_false", "extended", "extended_v2"] = "true_false"
+    numeric_locale: NumericLocale | None = None
+    currency: Literal["$", "€", "£", "¥", "₹"] | None = None
+    percent: Literal["reject", "fraction", "points"] = "reject"
+    accounting: bool = False
 
 
 class Dates(ColumnScope):
@@ -27,6 +37,7 @@ class Dates(ColumnScope):
     format: DateFormat
     failures: Literal["reject", "preserve", "null"] = "reject"
     allow_time_loss: bool = False
+    flexible_date: bool = False
 
 
 class ConversionFailure(ValueError):
@@ -37,9 +48,11 @@ def incompatible(reason: str) -> ConversionFailure:
     return ConversionFailure(reason)
 
 
-def parse_date(value, pattern):
+def parse_date(value, pattern, *, flexible=False):
     if not isinstance(value, str):
         raise incompatible("Date parsing requires stored text or a date.")
+    if flexible:
+        return parse_date_text(value, pattern)
     if pattern == "iso":
         if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
             raise incompatible(
@@ -63,7 +76,7 @@ def parse_datetime(value):
         raise incompatible(
             "Expected an ISO timestamp with up to six fractional second digits and an optional UTC offset."
         )
-    return datetime.fromisoformat(value)
+    return parse_datetime_text(value)
 
 
 def convert_value(value, params):
@@ -73,7 +86,7 @@ def convert_value(value, params):
         case "integer" | "decimal":
             if (
                 isinstance(value, str)
-                and re.fullmatch(r"[+-]?0[0-9]+", value.strip())
+                and LEADING_ZERO.fullmatch(value.strip())
                 and not params.allow_identifier_loss
             ):
                 raise incompatible(
@@ -82,6 +95,14 @@ def convert_value(value, params):
             number = (
                 Decimal.from_float(value)
                 if type(value) is float
+                else parse_number_text(
+                    value,
+                    params.numeric_locale or "plain",
+                    currency=params.currency,
+                    percent=params.percent,
+                    accounting=params.accounting,
+                )
+                if isinstance(value, str)
                 else number_value(value)
             )
             if (
@@ -93,6 +114,22 @@ def convert_value(value, params):
                 raise incompatible(
                     "The value is not a finite number in the supported range."
                 )
+            if (
+                isinstance(value, str)
+                and params.numeric_locale is None
+                and "." in value
+            ):
+                grouped = parse_number_text(
+                    value,
+                    "de_DE",
+                    currency=params.currency,
+                    percent=params.percent,
+                    accounting=params.accounting,
+                )
+                if grouped is not None and grouped != number:
+                    raise incompatible(
+                        "Confirm the numeric locale for ambiguous separators."
+                    )
             if params.target == "decimal":
                 return number
             if number != number.to_integral_value():
@@ -107,6 +144,10 @@ def convert_value(value, params):
                 raise incompatible(
                     "This value is neither a stored boolean nor a supported text token."
                 )
+            if params.boolean_tokens == "extended_v2":
+                parsed = parse_boolean(value, extended=True)
+                if parsed is not None:
+                    return parsed
             labels = {"true": True, "false": False}
             if params.boolean_tokens == "extended":
                 labels.update({"yes": True, "no": False, "1": True, "0": False})
@@ -134,7 +175,11 @@ def date_value(value, params):
             raise incompatible(
                 "Date-only output would discard the stored time and any offset."
             )
-        return value if type(value) is date else parse_date(value, params.format)
+        return (
+            value
+            if type(value) is date
+            else parse_date(value, params.format, flexible=params.flexible_date)
+        )
     if not isinstance(value, date):
         raise incompatible(
             "Formatting requires a stored date or datetime. Parse text first."
@@ -214,7 +259,13 @@ def conversion_result(params, base, columns, target, convert, warnings):
     if not any(not missing(row.values[i]) for row in rows):
         result_type = "uncertain"
     metadata = columns.copy()
-    metadata[i] = metadata[i].model_copy(update={"logical_type": result_type})
+    metadata[i] = metadata[i].model_copy(
+        update={
+            "logical_type": result_type,
+            "type_source": "confirmed",
+            "type_evidence": None,
+        }
+    )
     result = output(
         base,
         metadata,

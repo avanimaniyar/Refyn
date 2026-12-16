@@ -100,7 +100,8 @@ try {
   if (routesOnly) {
     const routes = {
       overview: 'Overview', 'data-explorer': 'Data Explorer', 'data-quality': 'Data Quality',
-      clean: 'Clean', transform: 'Transform', analytics: 'Analytics', history: 'History', export: 'Export',
+      clean: 'Clean', transform: 'Transform', pipelines: 'Pipelines',
+      'ml-readiness': 'ML Readiness', comparison: 'Dataset Comparison', analytics: 'Analytics', history: 'History', export: 'Export',
     }
     for (const [slug, title] of Object.entries(routes)) {
       const url = new URL(`/workspace/${slug}`, home)
@@ -114,11 +115,12 @@ try {
       await call('Page.reload', {ignoreCache: true})
       await waitFor(`!window.refynBeforeReload && (${rendered})`)
     }
-    console.log('Hosted browser navigation and refresh passed for all eight workspace routes.')
+    console.log('Hosted browser navigation and refresh passed for all hosted workspace routes.')
   }
 
   const results = []
   const scenarios = routesOnly ? [] : [['Retail sales', 1366, 768], ['Customer records', 390, 844]]
+  if (!routesOnly && process.argv.includes('--decision')) scenarios.unshift(['Housing prices', 1440, 900])
   for (const [sample, width, height] of scenarios) {
     await call('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false})
     await call('Network.clearBrowserCookies')
@@ -135,6 +137,14 @@ try {
     await activate('Preview ' + sample)
     await activate('Preview dataset')
     await waitFor('!!document.querySelector(".preview-table tbody tr")')
+    if (process.argv.includes('--foundation')) {
+      const suggestion = '[...document.querySelectorAll("summary")].find(s=>s.textContent.includes("Suggested "))'
+      await waitFor('!!' + suggestion)
+      await evaluate('(() => {const s=' + suggestion + ';s.click();s.scrollIntoView({block:"center"})})()')
+      await text('parse coverage')
+      await delay(400)
+      await screenshot('type-evidence-' + width)
+    }
     await activate('Confirm import')
     await waitFor('!!document.querySelector(".profile-metrics dd")')
     const original = (await current()).dataset
@@ -142,7 +152,50 @@ try {
     await activate('Data Quality')
     await waitFor('!!document.querySelector(".quality-workspace table tbody tr")')
 
-    if (sample === 'Customer records') {
+    if (sample === 'Housing prices') {
+      const tab = async name => {
+        await waitFor('!!' + byName(name))
+        await activate(name)
+        await delay(250)
+      }
+      await activate('Analytics')
+      await text('Robust statistics')
+      await tab('Insights')
+      await text('Pearson correlation changes')
+      await screenshot('housing-insights')
+      await tab('Sensitivity')
+      await text('Outlier-sensitive relationship')
+      await screenshot('housing-sensitivity')
+      assert.equal((await current()).dataset.active_version.id, original.active_version.id)
+      await tab('Relationships')
+      await text('Pairwise relationships')
+      await waitFor('!!document.querySelector(".analytics-correlation-table")')
+      await evaluate('document.querySelector(".analytics-correlation-table")?.scrollIntoView({block:"center"})')
+      await delay(900)
+      await screenshot('housing-relationships')
+      await tab('Missingness')
+      await text('Gaps per row')
+      await evaluate('document.querySelector(".analytics-tabs").scrollIntoView()')
+      await screenshot('housing-missingness')
+      await activate('Edit analytical policy')
+      await text('Count empty text as missing')
+      await evaluate('(() => {const t=document.querySelector("textarea"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(t,"H0001");t.dispatchEvent(new Event("input",{bubbles:true}))})()')
+      await activate('Generate preview')
+      await text('Statistical impact')
+      await evaluate('(()=>{const d=document.querySelector(".impact-panel");d.open=true;d.scrollIntoView({block:"center"})})()')
+      await delay(350)
+      await screenshot('policy-impact')
+      await activate('Apply operation')
+      await text('Operation applied. V02 is active.')
+      await activate('Analytics')
+      await tab('Missingness')
+      await text('Gaps per row')
+      await waitFor('document.body.innerText.includes("property_id")')
+      const active = (await current()).dataset
+      const profile = await evaluate('fetch("/api/v1/datasets/'+active.id+'/profile?version_id='+active.active_version.id+'").then(r=>r.json())')
+      assert.equal(profile.policy_missing_cells, 2)
+      await screenshot('policy-applied')
+    } else if (sample === 'Customer records') {
       const treatment = 'document.querySelector(\'.quality-recommendation-links a[href*="operation=fill_missing"]\')'
       await waitFor('!!' + treatment)
       await evaluate('(() => {const a=' + treatment + ';a.closest("details").open=true;a.focus()})()')

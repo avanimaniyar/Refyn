@@ -210,3 +210,94 @@ Downloads carry Content-Disposition attachment, version-based safe filenames, X-
 CSV is UTF-8 with optional BOM, CRLF records and standard delimiter quoting. Actual nulls, absent fields and empty strings share an empty field. Text and headers with spreadsheet formula prefixes, including whitespace and control-character bypasses, receive an apostrophe. Native negative numbers retain their sign. There is no raw formula-compatible override.
 
 Excel writes strings as literal text, including formula-like values and leading-zero identifiers. Exact numerics outside the safe 15-digit range use text. Offset-aware timestamps, sub-millisecond datetimes and unsupported dates use text. XML-illegal characters use visible Unicode escapes. Nulls, absent fields and empty text can appear blank. JSON omits absent keys and preserves explicit null, empty text, Boolean values and UTF-8. Decimal tokens bypass binary64 conversion. Temporal and non-finite values are strings. JSON readers may coerce precise numbers, and an empty array has no separate schema.
+
+## Batch 1 additions
+
+Existing routes and ownership checks are unchanged. Column metadata adds type_source (inferred or confirmed), nullable type_evidence and nullable missing_policy. Evidence includes dominant_type, role, valid, missing, incompatible, ambiguous, parse_success_rate, exceptions, suggested_formats, suggested_locales and currency_symbols. Profiles expose physical_missing and policy_missing by column. Dataset profiles, quality and history quality comparisons expose physical_missing_cells and policy_missing_cells. Their sum is missing_cells.
+
+The existing preview envelope accepts an exact column_name instead of column_id for operations with one column_id field. It must resolve uniquely on the requested version. Normalized history stores the resolved ID. Registry portability is column_bound, conditional or dataset_bound. The following examples are parameters inside that envelope.
+
+- set_missing_policy accepts `{"column_name":"status","policy":{"empty":true,"whitespace":false,"tokens":["NA"]}}`. Up to 20 distinct nonblank tokens of at most 128 characters are supported. An empty policy object clears the policy. Applying a changed policy creates a version even with zero changed cells.
+- convert_type supports numeric_locale (plain, en_US, de_DE, fr_FR), currency ($, EUR symbol, GBP symbol, yen symbol or rupee symbol), percent (reject, fraction or points), accounting and boolean_tokens (true_false, extended or extended_v2). Omitted locale accepts unambiguous plain numbers. Extended v2 adds y/n and on/off to true/false, yes/no and 1/0.
+- parse_format_date accepts flexible_date with parse_date and format iso, dmy or mdy. Local separators can be slash, dot or hyphen, consistent within a value. Strict legacy parsing remains the default.
+- map_categories accepts source_text instead of source_row_id per mapping. fill_missing with method mode accepts mode_value instead of mode_row_id. Copy the opaque selector string from inspection unchanged. Long values without selectors retain row references. Selected outlier rows remain version-specific.
+
+## Batch 2 analytical reads
+
+GET endpoints under /api/v1/datasets/{dataset_id}/analytics require version_id and the owning session. Column parameters are stable IDs. Responses include dataset_id and version_id. Undefined measures are null.
+
+| Path | Additional query | Returned evidence |
+|---|---|---|
+| /correlation | Repeated column_ids and optional method pearson (default), spearman, kendall or covariance | Symmetric cells with coefficient, pairs, excluded, reason and optional Pearson interval. Covariance uses the coefficient field in product units. Kendall allows at most four columns subject to the configured matrix limit. |
+| /association | x, y and method cramer or eta | value, complete pairs, excluded rows and X groups. X is categorical, text or boolean. Y is categorical for cramer and numerical for eta. |
+| /robust | column | stats including MAD, IQR, trimmed and winsorized means, adjusted moments and modified Z flags |
+| /missingness | column and optional distinct numerical measure | rates, rows, names, off-diagonal matrix counts, patterns, groups and standardized difference |
+| /sensitivity | distinct numerical x and y | scenarios, distributions, shared bins and baseline excluded count |
+
+Transformation preview responses add impact, a list of metric, before and after records. Empty lists indicate no measured changes for a no-op. Detailed impact is capped at 50,000 cells and 80 columns on both sides. Over-limit responses include a limit message. Normal preview evidence remains available.
+
+## Batch 3 additions
+
+Under the existing /api/v1 prefix, the active session and version are required.
+
+- GET /datasets/{dataset_id}/quality/clusters accepts version_id, column_id and threshold (0.6 to 1, default 0.85). Submit approved source_text and target pairs through map_categories.
+- POST /datasets/{dataset_id}/quality/validate?version_id=...&page=1 accepts a JSON rule up to 32 KiB with X-Refyn-Import set to 1. Example body is `{"schema_version":1,"column":"amount","kind":"range","low":"0"}`. Kinds are required, range, allowed, unique, type, length, pattern, date and compare. Results include the rule, checked, skipped, violations and up to 25 evidence rows per page.
+- POST rows/query accepts highlight=true for active row flags keyed by column ID. Physical and policy gaps take precedence over the first matching single-column finding. Column summaries expose readiness. Quality issues expose priority separately from severity.
+- Transformation registry schema version 1 adds group_impute and derive_column. Example parameters are `{"column_name":"amount","name":"amount_z","method":"standard","allow_rounding":true}`. For a group fill specify groups as column IDs, method, minimum, fallback (leave/global/reject), missing_keys (leave/include/fallback) and an optional indicator name. The operation catalog supplies the complete parameter schemas.
+
+## Refyn Next Batch 4
+
+The following endpoints use the existing /api/v1/transformations prefix and session ownership.
+
+- GET /workflow?dataset_id=...&version_id=... returns a project and unsupported translation reasons. The optional artifact parameter accepts project, script or notebook. Supported code downloads return content. Unsupported translations return 422.
+- POST /compatibility uses the preview envelope with operation pipeline and parameters containing a recipe or project. Send X-Refyn-Import set to 1. The result contains a normalized recipe, errors, warnings, estimated columns, rows_at_most and lineage. Compatibility is read-only. Projects use project_version 1 with recipe and evidence. There is no automatic column guessing.
+- POST /preview with operation pipeline and the normalized recipe builds a candidate after rechecking compatibility. Apply or discard it with the existing version-bound endpoints. A successful pipeline adds one history version. The record includes impact, step evidence, generated columns, fitted parameters and validation counts where available.
+
+Example recipe for a one-column synthetic input
+
+```json
+{
+  "schema_version": 1,
+  "inputs": [{"name":"price","logical_type":"decimal","role":"measure","missing":0}],
+  "bindings": {"price":"amount"},
+  "steps": [
+    {"operation":"rename_column","schema_version":1,"enabled":true,"parameters":{"column_id":"price","new_name":"unit_price"}}
+  ],
+  "rules": [{"column":"unit_price","kind":"range","low":"0"}]
+}
+```
+
+Selectors inside the portable format carry names even when the key is column_id. A step may set fit to reuse or refit. The default is refit. Explicit row references are dataset-bound and must be removed or disabled.
+
+## Batch 5A dataset management and relations
+
+All paths below are relative to /api/v1. Use the workspace cookie and X-Refyn-Import header with value 1 on POST. Import confirmation accepts add=true to retain the prior dataset. The existing replace=true confirmation still replaces the staged target. The two flags are mutually exclusive.
+
+- GET /catalog lists owned id, display name, active version, rows and ordered column names.
+- POST /catalog accepts action (switch, rename or remove), left (current dataset ID), left_version and target (dataset ID). Rename requires name. Removal requires confirm=true. Rename and remove target the current dataset. Success returns 204. Refresh /sessions/current after mutations.
+- POST /relations accepts the following JSON shape. Supply actual identifiers from /catalog. A read-only review returns rows, columns, encoded snapshot bytes, compatibility and blocking issues. Joins also return left/right statistics, cardinality and expansion. Send the same body with apply=true to authorize creation. The server repeats validation and planning before writing and returns the new active dataset. Stale versions fail with 409. Invalid mappings and incompatible or oversized creations fail with 422.
+
+~~~json
+{"left":"datasetA","left_version":"versionA","right":"datasetB","right_version":"versionB","kind":"full","pairs":[[0,1],[2,0]],"name":"Orders and returns","apply":false}
+~~~
+
+Use inner, left, right, full or append. Each pair contains zero-based left and right column positions within the named snapshots. Columns may appear once per side. Append requires a complete one-to-one mapping and emits left column order. The result includes lineage with the source IDs, versions, operation, pairs and result name. The tagged JSON Lines snapshot supplies the initial bytes for derived data. Use lineage to distinguish derived inputs from JSON uploads. History exports also carry lineage. Recipes carry derived_input for downstream steps. Code generation and exact replay return 422 for derived inputs.
+
+## Batch 5B local endpoints
+
+POST under /api/v1/sql with the workspace cookie, X-Refyn-Import header set to 1 and a JSON body up to 32 KiB. These routes are omitted in hosted mode. Use a fresh request_id (32 lowercase hexadecimal digits) for each schema or run request.
+
+- /schema takes request_id. Returns active, versions (dataset ID to active version ID), tables, history and elapsed_ms. Each table contains id, name, version label, table and columns with name, logical_type, sql_type and warnings. Use the returned SQL table alias. It combines d_, a normalized ASCII name of up to 40 characters (fallback dataset), and at least six dataset ID characters, extending shared prefixes until unique. Version changes keep the alias for the same name and catalog. Reload the schema after a rename or dataset change and update saved query text. The active ID and version map remain authoritative.
+- /run takes request_id, the exact active and versions from /schema and sql (1 to 8,192 characters). Returns columns, rows of strings or nulls, truncated, elapsed_ms, history, active, versions and csv (base64 of the protected UTF-8 CSV). The row count is rows.length. Maximum 64 output columns, 16 KiB encoded column labels, 500 rows and a 512 KiB encoded cell and label budget. Truncation returns only complete rows. The result limit does not bound intermediate work.
+- /cancel takes the running request_id and returns 204. Cancellation only targets the authenticated owner's matching ticket. No query identifiers are exposed across sessions.
+
+SQL_BUSY returns 429. SQL_INPUT returns 413. SQL_STALE and SQL_CANCELLED return 409. SQL_TIMEOUT returns 408. SQL_REJECTED and SQL_LIMIT return 422. Error messages avoid exposing raw SQL, source cells and internal paths.
+
+## Batch 5C assessments
+
+Under /api/v1/assessments, GET /catalog returns the session's active dataset, retained schemas and stamp. Use ?stamp_only=true to check freshness. Both POST routes require the normal import header and cookie, stamp and left object with dataset and version IDs. Indices start at zero.
+
+- /readiness requires the active version, task (classification or regression), target index and 1 to 24 feature indices. Optional identifier, temporal and group indices may be null.
+- /compare takes a right source from a different dataset, up to 100 one-to-one pairs of left and right column indices and up to eight keys indexing those pairs. Missing, duplicate or incompatible keys reject alignment.
+
+Responses contain configuration and report. Reload the catalog on 409. Combined full snapshots are limited to 500,000 cells and 16 MiB or lower configured limits. Catalog and report responses are capped at 2 MiB. Oversized assessments return 413.

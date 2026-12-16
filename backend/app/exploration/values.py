@@ -1,17 +1,20 @@
 import math
-import re
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
-from app.ingestion.inference import DECIMAL, ISO_DATE
 from app.ingestion.parsers import MISSING_FIELD
+from app.value_parsing import (
+    parse_boolean,
+    parse_date_text,
+    parse_datetime_text,
+    parse_number_text,
+)
 
 from .schemas import DisplayValue
 
 NUMERICAL = {"integer", "decimal"}
 TEMPORAL = {"date", "datetime"}
 MISSING_LIKE = {"na", "n/a", "#n/a", "null", "none", "nan", "missing"}
-ISO_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
 
 
 def missing(value: object) -> bool:
@@ -86,9 +89,7 @@ def number_value(value: object) -> Decimal | None:
     if isinstance(value, bool) or missing(value):
         return None
     if isinstance(value, str):
-        value = value.strip()
-        if not DECIMAL.fullmatch(value):
-            return None
+        return parse_number_text(value)
     elif not isinstance(value, (int, float, Decimal)):
         return None
     try:
@@ -111,11 +112,7 @@ def exact_row(values: tuple[object, ...]) -> tuple:
 
 
 def boolean_value(value: object) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        return {"true": True, "false": False}.get(value.strip().casefold())
-    return None
+    return parse_boolean(value)
 
 
 def date_value(value: object, kind: str) -> date | datetime | None:
@@ -126,10 +123,10 @@ def date_value(value: object, kind: str) -> date | datetime | None:
     if isinstance(value, str):
         text = value.strip()
         try:
-            if kind == "date" and ISO_DATE.fullmatch(text):
-                return date.fromisoformat(text)
-            if kind == "datetime" and ISO_TIMESTAMP.match(text):
-                return datetime.fromisoformat(text)
+            if kind == "date" and len(text) == 10:
+                return parse_date_text(text, "iso")
+            if kind == "datetime":
+                return parse_datetime_text(text)
         except ValueError:
             pass
     return None

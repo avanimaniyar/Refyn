@@ -1,6 +1,6 @@
-from app.exploration.profiling import percent
 from app.exploration.schemas import ColumnProfile
 from app.quality.schemas import Outlier
+from app.statistics_core import percent
 
 from .schemas import CATEGORY_TYPES, MAX_INSIGHTS, Correlation, Insight
 
@@ -133,7 +133,11 @@ def observations(
                 Insight(
                     rule="strong_pearson",
                     columns=[left.column, right.column],
-                    observation=f"These variables have a strong {direction} linear association.",
+                    observation=(
+                        "These measurements may carry redundant linear information."
+                        if abs(coefficient) >= 0.95
+                        else f"These variables have a strong {direction} linear association."
+                    ),
                     evidence={
                         "Pearson r": coefficient,
                         "Complete pairs": correlation.pairs,

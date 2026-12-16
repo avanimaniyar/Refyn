@@ -3,7 +3,15 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: v1.0.0 release preparation.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+**Refyn Next release candidate.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+
+## Local and hosted scope
+
+Both profiles support multiple datasets, joins, pipelines, statistical previews, structural quality checks, ML readiness and dataset comparison. Local mode also provides read-only DuckDB SQL. Hosted mode omits the SQL page and API. Hosted quotas are smaller. Sessions and files are temporary. A cold start, restart or deployment can erase work. Download results before leaving.
+
+Pandas scripts and notebooks are approximate translations for supported operations only. Unsupported steps can block the entire download. For eligible single-source histories, keep the original file and exact replay bundle. Joined and appended datasets cannot replay the source combination. Export the resulting data separately.
+
+Local benchmarks describe particular fixtures and machines. They do not establish hosted capacity. See [deployment checks](docs/DEPLOYMENT.md) before upgrading the demo.
 
 ## Stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
@@ -151,3 +159,13 @@ python replay.py 'D:\path\to\original.csv' 'D:\path\to\reconstructed.jsonl'
 Use the exact original file bytes. The script verifies the input and reconstructed snapshot fingerprints before publishing a new output file. The tagged JSON Lines output preserves committed values, identifiers and order. Selected logical metadata is in workflow.json. Keep the bundle private if operations contain sensitive parameters.
 
 Import Retail sales, rename a column, then select the original version from Export and download CSV. Its header should use the original name while the workspace remains on the renamed version. [Export API](docs/API_SPEC.md)
+
+## Refyn Next development branch
+
+Batch 1 adds type suggestions and parse coverage in import preview, Overview and the column inspector. In Clean, review the numeric locale or date order before conversion. To exclude a placeholder without rewriting it, open the column inspector, choose **Edit analytical missingness policy**, enter one exact token per line, generate a preview and apply. Undo restores the previous policy. See [data conventions](docs/DATA_QUALITY.md#batch-1-intelligent-data-foundation) and [verification](docs/TESTING.md#batch-1-local-verification). These changes are local to development.
+
+## Statistical intelligence and decision analysis
+
+Import the synthetic Housing prices sample and open **Analytics / Sensitivity**. Select floor_area_m2 and sale_price. Compare Pearson, Spearman and Kendall before and after excluding flags. One extreme price strongly changes Pearson. The original remains active until you explicitly preview and apply a cleaning operation. **Missingness** compares physical gaps and policy exclusions, while **Relationships** includes rank matrices and category effect sizes.
+
+See [statistical conventions](docs/DATA_QUALITY.md#batch-2-statistical-conventions) and [local measurements](docs/TESTING.md#batch-2-verification).

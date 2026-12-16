@@ -36,3 +36,11 @@ Milestone 13C adds automated API and keyboard browser acceptance, verifies Pytho
 Milestone 13D pins runtime and test installations, adds Linux GitHub Actions checks and verifies clean local Windows setup. The [release checklist](RELEASE_CHECKLIST.md) includes the proposed v1.0.0 summary. The first hosted Linux run and provider-specific deployment validation remain pending.
 
 Milestone 14B prepares a single Render Free Web Service, same-origin Vite and FastAPI routing, and an opt-in hosted profile with bounded admission and temporary storage. Container memory validation and Render Dashboard and edge checks are release gates. [Deployment guide](DEPLOYMENT.md)
+
+## Refyn Next Batch 3
+
+Advanced preparation, contextual quality evidence and reusable JSON checks extend the existing registry. Recipe composition, standalone Pandas generation and notebooks remain outside this batch.
+
+## Refyn Next Batch 4
+
+Portable recipes, original-based pipeline editing, historical impact evidence, project restoration and readable Python and notebook exports are available. Remaining work includes expanding operation-specific Pandas equivalence, richer controls for nested parameters and broader performance measurements.

@@ -1,5 +1,5 @@
-from app.exploration.profiling import percent
 from app.exploration.schemas import DatasetProfile
+from app.statistics_core import percent
 
 from .schemas import Dimension, RuleMetric
 
@@ -23,8 +23,8 @@ def score_quality(
             summary.non_missing_cells,
             summary.total_cells,
             "present_cells",
-            "Counts explicit nulls and absent fields as missing.",
-            ["Missing-like text remains stored text."],
+            "Counts explicit nulls, absent fields, and text selected by analytical policies as missing.",
+            ["Policy-selected values remain stored as text."],
         ),
         (
             "uniqueness",
