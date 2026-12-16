@@ -16,7 +16,7 @@ jobs:
   backend:
     name: Backend (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -39,8 +39,19 @@ jobs:
         run: python -m pip check
       - name: Lint
         run: python -m ruff check --no-cache backend scripts/benchmark.py
+      - name: Check Python formatting and Linux DuckDB availability
+        run: |
+          python -m ruff format --check backend
+          python -c "import duckdb; print(duckdb.__version__)"
       - name: Backend regressions, acceptance, and replay equivalence
-        run: python -m pytest backend/tests -q
+        run: python -m pytest backend/tests -q -ra --junitxml=results.xml
+      - name: Require Linux SQL tests to execute
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = [t for t in ET.parse("results.xml").iter("testcase") if t.get("classname", "").endswith("test_sql")]
+          assert cases and all(t.find("skipped") is None for t in cases)
+          PY
 
   frontend:
     name: Frontend (Node.js 26)
@@ -59,6 +70,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm ls --all
       - run: npm run lint
       - run: npm test
       - run: npm run build

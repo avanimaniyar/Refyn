@@ -41,7 +41,7 @@ export function ReadinessReport({data:d}:{data:Readiness}) {
   return <>
     <section className="study-card">
       <h2>{d.target} · {d.usable.toLocaleString()} of {d.rows.toLocaleString()} usable outcomes</h2>
-      <p>{d.target_missing} missing labels · {d.duplicate_excess} excess duplicate observations · {d.conflicting_patterns} conflicting patterns · <Link to="/workspace/data-quality">{d.quality_findings} dataset quality findings</Link></p>
+      <p>{d.target_missing} {d.target_missing === 1 ? 'missing label' : 'missing labels'} · {d.duplicate_excess} {d.duplicate_excess === 1 ? 'excess duplicate observation' : 'excess duplicate observations'} · {d.conflicting_patterns} {d.conflicting_patterns === 1 ? 'conflicting pattern' : 'conflicting patterns'} · <Link to="/workspace/data-quality">{d.quality_findings} {d.quality_findings === 1 ? 'dataset quality finding' : 'dataset quality findings'}</Link></p>
       <p>These checks flag questions for investigation. They cannot establish leakage or predict model performance.</p>
       <Evidence title="Prioritized findings" heads={['Review','Evidence','Suggested action']} rows={d.findings.map(f=>[
         <><small className={'priority-'+f.priority}>{['','Check first','Investigate','Preparation'][f.priority]}</small>{f.title}</>,f.evidence,f.action])}/>

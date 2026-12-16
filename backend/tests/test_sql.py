@@ -268,3 +268,14 @@ def test_inflight_switch(workspace, monkeypatch):
 
     monkeypatch.setattr(sql, "invoke", switch)
     assert run(c, s, "select 1").status_code == 409
+
+
+def test_readable_aliases():
+    keys = {"abcdef01": None, "abcdef02": None}
+    assert (
+        sql.table_alias("Sales 2026.csv", "abcdef01", keys) == "d_sales_2026_abcdef01"
+    )
+    assert (
+        sql.table_alias("sales-2026.json", "abcdef02", keys) == "d_sales_2026_abcdef02"
+    )
+    assert sql.table_alias("!!!", "abcdef01", keys) == "d_dataset_abcdef01"

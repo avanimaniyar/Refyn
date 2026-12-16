@@ -210,7 +210,7 @@ function ScoreSection({ data }: { data: Assessment }) {
         : 'No dimension has an effective weight.'}</p>
       <p>{data.explanation}</p>
       <details><summary>Scoring methodology</summary>
-        <p>{data.methodology_version}. Each dimension is 100 × passing checks ÷ applicable checks. The weighted mean redistributes the weights of dimensions with no applicable checks across the available dimensions. No applicable dimensions means the overall score is unavailable.</p>
+        <p>{data.methodology_version}. Each dimension is 100 × passing checks ÷ applicable checks. The weighted mean redistributes the weights of dimensions with no applicable checks across the available dimensions. No applicable dimensions means the structural quality score is unavailable.</p>
         <p>High priority starts at 20% and medium at 5% for scored findings. Review findings can also rank highly. Conversion, mixed type, ambiguous date, variant and policy findings receive a 1.5x share multiplier for priority only. The score does not establish analytical readiness. Counts can overlap across rule groups.</p>
       </details>
     </div>

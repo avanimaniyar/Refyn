@@ -78,7 +78,7 @@ function RecordDetails({ record, versions }: { record: VersionRecord; versions: 
   return <>
     <h3>{operation?.name ?? (record.operation === 'import' ? 'Import dataset' : record.operation)}</h3>
     <p>{operation?.category ?? 'Import'} · {new Date(version.created_at).toLocaleString()}</p>
-    <p>{version.parent_version_id && <>{names.get(version.parent_version_id)} → </>}{version.number} · {formatMagnitude(version.row_count)} rows · {formatMagnitude(version.column_count)} columns</p>
+    <p>{version.parent_version_id && <>{names.get(version.parent_version_id)} → </>}{version.number} · {formatMagnitude(version.row_count)} {version.row_count === 1 ? 'row' : 'rows'} · {formatMagnitude(version.column_count)} {version.column_count === 1 ? 'column' : 'columns'}</p>
     {!!operation?.targets.length && <ul className="history-changes" aria-label="Affected columns">
       {operation.targets.map(target => <li key={target.column_id}>
         {target.before_name ?? 'Added'}{target.before_name !== target.after_name && <> → {target.after_name ?? 'Removed'}</>}
@@ -207,7 +207,7 @@ function ComparisonTables({ result }: { result: Comparison }) {
     if (!side) return 'Unavailable'
     if (!side.applicable) return side.unavailable_reason ?? 'Unavailable'
     return <>
-      <strong>{score(side.score)}</strong><div className="history-coverage">{formatMagnitude(side.denominator)} rule opportunities</div>
+      <strong>{score(side.score)}</strong><div className="history-coverage">{formatMagnitude(side.denominator)} {side.denominator === 1 ? 'rule opportunity' : 'rule opportunities'}</div>
       <details><summary>Rule coverage</summary>
         <ul>{side.rules.map(rule => <li key={rule.id}>{rule.description} ({formatMagnitude(rule.numerator)} of {formatMagnitude(rule.denominator)})</li>)}</ul>
       </details>
@@ -236,8 +236,8 @@ function ComparisonTables({ result }: { result: Comparison }) {
       Applicable checks or their coverage differ between these versions. Interpret any score difference with that change in mind.
     </p>}
     <p className="history-score-difference">Score difference {result.score_difference === null ? 'unavailable' : `${result.score_difference > 0 ? '+' : ''}${formatMagnitude(result.score_difference)} percentage points`}.</p>
-    <Table className="history-quality-table" caption="Quality scores and coverage"><thead><tr><th scope="col">Dimension</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
-      <tbody><tr><th scope="row">Overall score</th><td>{score(before.score)}</td><td>{score(after.score)}</td></tr>
+    <Table className="history-quality-table" caption="Structural quality scores and coverage"><thead><tr><th scope="col">Dimension</th><th scope="col">{before.version.number}</th><th scope="col">{after.version.number}</th></tr></thead>
+      <tbody><tr><th scope="row">Structural quality</th><td>{score(before.score)}</td><td>{score(after.score)}</td></tr>
         {before.dimensions.map(item => <tr key={item.key}><th scope="row" className="history-dimension">{item.key}</th>
           <td>{dimension(item)}</td><td>{dimension(after.dimensions.find(other => other.key === item.key))}</td></tr>)}</tbody>
     </Table>

@@ -128,7 +128,7 @@ function Studio({catalog,ml,verify,stale}:{catalog:Catalog;ml:boolean;verify:()=
   return <div className="study">
     <fieldset disabled={busy} className="study-card" onChange={clear}>
       {ml ? <>
-        <h2>{left.name} · {a.number} · {a.rows.toLocaleString()} rows</h2>
+        <h2>{left.name} · {a.number} · {a.rows.toLocaleString()} {a.rows === 1 ? 'row' : 'rows'}</h2>
         <div className="study-fields">
           <Select label="Prediction task" value={task} onChange={e => setTask(e.target.value)}>
             <option value="classification">Classification</option><option value="regression">Regression</option>
@@ -141,7 +141,7 @@ function Studio({catalog,ml,verify,stale}:{catalog:Catalog;ml:boolean;verify:()=
             onChange={e => setSpecial(special.map((v,k)=>k===i?Number(e.target.value):v))}>
             <option value={-1}>None</option>{options(a.columns,target)}</Select>)}
         </div>
-        <h3>Features · {features.length} of 24 selected</h3>
+        <h3>Features · {features.length} selected · {a.columns.length - Number(target >= 0)} available · maximum 24</h3>
         <div className="study-features">{a.columns.map((c,i) => <Checkbox key={i} label={c.name+' · '+c.type}
           checked={features.includes(i)} disabled={i===target || (features.length>=24 && !features.includes(i))}
           onChange={() => setFeatures(toggle(features,i))}/>)}</div>
@@ -154,10 +154,10 @@ function Studio({catalog,ml,verify,stale}:{catalog:Catalog;ml:boolean;verify:()=
           }}>{catalog.datasets.map(x=><option key={x.id} value={x.id}>{x.name} · {x.id.slice(0,6)}</option>)}</Select>
           <Select label={i?'Comparison version':'Baseline version'} value={(i?b:a).id}
             onChange={e=>choose(i,d,d.versions.find(v=>v.id===e.target.value)!)}>
-            {d.versions.map(v=><option key={v.id} value={v.id}>{v.number} · {v.rows.toLocaleString()} rows</option>)}
+            {d.versions.map(v=><option key={v.id} value={v.id}>{v.number} · {v.rows.toLocaleString()} {v.rows === 1 ? 'row' : 'rows'}</option>)}
           </Select>
         </div>)}</div>
-        <h2>Column mapping · {pairs.length} pairs</h2>
+        <h2>Column mapping · {pairs.length} {pairs.length === 1 ? 'pair' : 'pairs'}</h2>
         <p>Review exact-name suggestions. Unmapped columns count as added or removed. Select up to eight key pairs for row alignment.</p>
         <div className="study-mapping">{a.columns.map((c,i) => <div key={i}>
           <Select label={c.name+' · '+c.type} value={mapping[i]} onChange={e=>{

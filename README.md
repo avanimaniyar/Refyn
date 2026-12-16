@@ -3,7 +3,15 @@ Intelligent Data Preparation & Analytics Studio
 
 Refyn is a no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
 
-**Status: v1.0.0 release preparation.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+**Refyn Next release candidate.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+
+## Local and hosted scope
+
+Both profiles support multiple datasets, joins, pipelines, statistical previews, structural quality checks, ML readiness and dataset comparison. Local mode also provides read-only DuckDB SQL. Hosted mode omits the SQL page and API. Hosted quotas are smaller. Sessions and files are temporary. A cold start, restart or deployment can erase work. Download results before leaving.
+
+Pandas scripts and notebooks are approximate translations for supported operations only. Unsupported steps can block the entire download. For eligible single-source histories, keep the original file and exact replay bundle. Joined and appended datasets cannot replay the source combination. Export the resulting data separately.
+
+Local benchmarks describe particular fixtures and machines. They do not establish hosted capacity. See [deployment checks](docs/DEPLOYMENT.md) before upgrading the demo.
 
 ## Stack
 React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy and Plotly.js. Temporary session storage, no compulsory login or paid API.

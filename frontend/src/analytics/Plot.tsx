@@ -80,7 +80,7 @@ export function Plot({ label, traces, xAxis, yAxis, height = 252, legend = false
     </div>
     {cellHover && hover && <div className="analytics-cell-hover" aria-hidden="true" style={{ left: hover.x, top: hover.y }}>
       <strong>{hover.cell.variables}</strong>
-      <span>{hover.cell.coefficient} · {hover.cell.pairs} pairs</span>
+      <span>{hover.cell.coefficient} · {hover.cell.pairs} {hover.cell.pairs === '1' ? 'pair' : 'pairs'}</span>
       {hover.cell.reason && <span>{hover.cell.reason}</span>}
     </div>}
   </figure>

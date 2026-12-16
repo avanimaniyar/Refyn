@@ -142,7 +142,7 @@ export function Explorer({ dataset, refresh }: { dataset: Dataset; refresh: () =
   }
 
   return <section aria-label="Dataset rows" className="explorer">
-    <p className="explorer-context">{dataset.filename} · {count.format(dataset.active_version.row_count)} rows · {count.format(dataset.active_version.column_count)} columns · {dataset.active_version.number}</p>
+    <p className="explorer-context">{dataset.filename} · {count.format(dataset.active_version.row_count)} {dataset.active_version.row_count === 1 ? 'row' : 'rows'} · {count.format(dataset.active_version.column_count)} {dataset.active_version.column_count === 1 ? 'column' : 'columns'} · {dataset.active_version.number}</p>
     {issue && <div className="quality-issue-filter"><span>{issueId ? 'Issue-filtered view' : 'Issue belongs to a different version. Showing the full dataset.'}</span>
       <Button variant="outline" onClick={clearIssue}>Clear issue filter</Button></div>}
     <div className={`explorer-layout${inspectorVisible ? ' explorer-layout--inspection' : ''}`}>

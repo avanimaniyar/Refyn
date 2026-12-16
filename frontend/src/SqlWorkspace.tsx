@@ -194,7 +194,7 @@ export function SqlWorkspace({ dataset, refresh }: {dataset: Dataset; refresh: (
       {running && <p role="status">Running query…</p>}
       {result && <>
         <div className="sql-actions">
-          <h2 role="status">{result.rows.length} rows · {result.elapsed_ms} ms</h2>
+          <h2 role="status">{result.rows.length} {result.rows.length === 1 ? 'row' : 'rows'} · {result.elapsed_ms} ms</h2>
           <Button variant="outline" onClick={() => void download()}><Download size={16}/>Download CSV</Button>
         </div>
         {result.truncated && <p role="alert">Truncated at the 500-row or 512 KiB limit. CSV contains displayed rows only.</p>}

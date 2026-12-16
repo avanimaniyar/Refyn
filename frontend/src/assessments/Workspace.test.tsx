@@ -32,6 +32,7 @@ test('requires predictors distinct from target and clears evidence after edits',
   fireEvent.change(screen.getByLabelText('Target'),{target:{value:'0'}})
   expect(screen.getByRole<HTMLInputElement>('checkbox',{name:/outcome/}).disabled).toBe(true)
   fireEvent.click(screen.getByRole('checkbox',{name:/cost/}))
+  expect(screen.getByRole('heading', {name:/1 selected .* 1 available .* maximum 24/})).toBeTruthy()
   fireEvent.click(run)
   expect(await screen.findByText('Try stratification')).toBeTruthy()
   expect(calls[0]).toMatchObject({features:[1],target:0,stamp:'s',left:{dataset:'a',version:'v'}})

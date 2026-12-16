@@ -132,7 +132,7 @@ function CorrelationPicker({ context, numerical, maximum }: { context: Context; 
           disabled={ids.length >= maximum && !ids.includes(column.id)}
           onChange={event => setIds(previous => event.target.checked ? [...previous, column.id] : previous.filter(id => id !== column.id))} />)}
       </fieldset>
-      {ids.length > maximum ? <p>Reduce selection to {maximum} columns.</p> : ids.length >= 2 ? <MatrixResult context={context} selected={ids} method={method} /> : <p>Select at least two columns.</p>}
+      {ids.length > maximum ? <p>Reduce selection to {maximum} {maximum === 1 ? 'column' : 'columns'}.</p> : ids.length >= 2 ? <MatrixResult context={context} selected={ids} method={method} /> : <p>Select at least two columns.</p>}
     </> : <p>At least two numerical columns are required.</p>}
   </section>
 }

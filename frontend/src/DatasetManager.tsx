@@ -51,7 +51,7 @@ function Manager({ dataset, gate, reload, left, items }: Props & { left: Entry; 
   const [error, setError] = useState('')
   const base = { left: left.id, left_version: left.version }
   const options = (entries: Entry[]) => entries.map(d =>
-    <option key={d.id} value={d.id}>{d.name} · {d.rows} rows · {d.id.slice(0,6)}</option>)
+    <option key={d.id} value={d.id}>{d.name} · {d.rows} {d.rows === 1 ? 'row' : 'rows'} · {d.id.slice(0,6)}</option>)
   async function run(path: string, body: object, preview = false) {
     const finish = gate.begin()
     if (!finish) return
@@ -105,7 +105,7 @@ function Manager({ dataset, gate, reload, left, items }: Props & { left: Entry; 
       <Input label="Result name" value={result} maxLength={80} onChange={e => { setResult(e.target.value); setReport(undefined) }} />
       <Button disabled={!result.trim() || pairs.flat().includes(-1)} onClick={() => combine(false)}>Review result</Button>
       {report && <section aria-live="polite">
-        <h3>{report.rows} rows × {report.columns} columns · {report.bytes.toLocaleString()} bytes</h3>
+        <h3>{report.rows} {report.rows === 1 ? 'row' : 'rows'} × {report.columns} {report.columns === 1 ? 'column' : 'columns'} · {report.bytes.toLocaleString()} bytes</h3>
         <p>{report.compatibility.join(' · ')}</p>
         <strong>{report.cardinality}</strong>
         {(['left','right'] as const).map(side => {

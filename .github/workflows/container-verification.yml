@@ -2,6 +2,8 @@ name: Render Free container verification
 
 "on":
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -9,9 +11,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
-      REFYN_CONTAINER: refyn-14b-verification
+      REFYN_CONTAINER: refyn-release-verification
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -21,14 +23,14 @@ jobs:
           node-version: '26.14.0'
       - name: Build production image
         timeout-minutes: 8
-        run: docker build --tag refyn:14b-verification .
+        run: docker build --tag refyn:release-verification .
       - name: Start hosted profile with 512 MiB and no swap
         timeout-minutes: 2
         run: |
           docker run --detach --name "$REFYN_CONTAINER" \
             --memory 512m --memory-swap 512m \
             --publish 127.0.0.1:8314:10000 \
-            --env REFYN_TRUSTED_HOSTS=127.0.0.1 refyn:14b-verification
+            --env REFYN_TRUSTED_HOSTS=127.0.0.1 refyn:release-verification
           test "$(docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' "$REFYN_CONTAINER")" = '536870912 536870912'
           if docker exec "$REFYN_CONTAINER" test -r /sys/fs/cgroup/memory.max; then
             test "$(docker exec "$REFYN_CONTAINER" cat /sys/fs/cgroup/memory.max)" = 536870912
@@ -40,7 +42,7 @@ jobs:
             --retry-delay 1 --retry-max-time 30 --max-time 3 \
             http://127.0.0.1:8314/api/v1/health
       - name: Verify HTTPS, browser routes, workspaces and hosted quotas
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           tls_dir=$(mktemp -d "$RUNNER_TEMP/refyn-tls.XXXXXX")
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
@@ -87,8 +89,8 @@ jobs:
               echo '~~~'
             } | tee -a "$GITHUB_STEP_SUMMARY"
             printf '%s\n' "$events"
-            if [[ -z "$current" && -z "$peak" && ! -s "$RUNNER_TEMP/refyn-memory.txt" ]]; then
-              echo 'No container memory measurements were available.'
+            if [[ -z "$peak" || -z "$events" ]]; then
+              echo 'Missing peak memory or OOM event counters.'
               result=1
             fi
             if ! docker stop --time 30 "$REFYN_CONTAINER" >/dev/null; then

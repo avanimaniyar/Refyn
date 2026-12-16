@@ -245,7 +245,7 @@ function Editor({ target, gate, onCommit, project, options, pending }: Props & {
           {!recipe.steps.some(step => step.enabled) && <p>Add or enable a step to preview changes. You can check input compatibility first.</p>}
           <Button onClick={() => run(async () => setReport(await assess(target,recipe)))}>Assess compatibility</Button>
           {report && <>
-            <p role="status">{report.errors.length ? 'Resolve conflicts' : 'Schema compatible'} · Up to {report.rows_at_most} rows · {report.columns} estimated columns</p>
+            <p role="status">{report.errors.length ? 'Resolve conflicts' : 'Schema compatible'} · Up to {report.rows_at_most} {report.rows_at_most === 1 ? 'row' : 'rows'} · {report.columns} estimated columns</p>
             {[...report.errors,...report.warnings].map((v,i) => <p key={i} className="review-notice" data-tone="warning">
               <strong>{i < report.errors.length ? 'Blocked' : 'Review'}</strong> {v}</p>)}
             {report.lineage.map(row => <p key={row.step}>Step {row.step} · {row.sources.join(', ') || 'All rows'} → {row.outputs.join(', ') || 'Existing columns'}</p>)}

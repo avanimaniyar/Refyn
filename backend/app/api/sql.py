@@ -3,9 +3,11 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import sysconfig
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
@@ -66,6 +68,18 @@ def state(store, token):
     return owner, manifests, owner.active.id, versions
 
 
+def table_alias(name: str, key: str, keys: dict) -> str:
+    stem = re.sub(r"(?i)\.(csv|json|xlsx?)$", "", name)
+    ascii_name = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode()
+    slug = re.sub("[^a-z0-9]+", "_", ascii_name.lower()).strip("_")[:40] or "dataset"
+    length = 6
+    while length < len(key) and any(
+        other != key and other.startswith(key[:length]) for other in keys
+    ):
+        length += 1
+    return f"d_{slug}_{key[:length]}"
+
+
 def tables(store, owner, manifests):
     size = cells = 0
     result = []
@@ -97,7 +111,7 @@ def tables(store, owner, manifests):
         result.append(
             {
                 "id": key,
-                "table": "d_" + key,
+                "table": table_alias(item.name or m.summary.filename, key, manifests),
                 "name": item.name or m.summary.filename,
                 "version": version.number,
                 "columns": schema,

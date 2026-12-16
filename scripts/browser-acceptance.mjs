@@ -100,7 +100,8 @@ try {
   if (routesOnly) {
     const routes = {
       overview: 'Overview', 'data-explorer': 'Data Explorer', 'data-quality': 'Data Quality',
-      clean: 'Clean', transform: 'Transform', analytics: 'Analytics', history: 'History', export: 'Export',
+      clean: 'Clean', transform: 'Transform', pipelines: 'Pipelines',
+      'ml-readiness': 'ML Readiness', comparison: 'Dataset Comparison', analytics: 'Analytics', history: 'History', export: 'Export',
     }
     for (const [slug, title] of Object.entries(routes)) {
       const url = new URL(`/workspace/${slug}`, home)
@@ -114,7 +115,7 @@ try {
       await call('Page.reload', {ignoreCache: true})
       await waitFor(`!window.refynBeforeReload && (${rendered})`)
     }
-    console.log('Hosted browser navigation and refresh passed for all eight workspace routes.')
+    console.log('Hosted browser navigation and refresh passed for all hosted workspace routes.')
   }
 
   const results = []

@@ -124,8 +124,8 @@ export function Home() {
             trigger={<Button variant="quiet" className="privacy-button">Temporary workspace &amp; privacy</Button>}
           >
             {limits && <p>
-              Dataset limits: {formatFileSize(limits.upload)} per file, {limits.rows.toLocaleString()} rows,
-              {' '}{limits.columns.toLocaleString()} columns and {limits.cells.toLocaleString()} cells.
+              Dataset limits: {formatFileSize(limits.upload)} per file, {limits.rows.toLocaleString()} {limits.rows === 1 ? 'row' : 'rows'},
+              {' '}{limits.columns.toLocaleString()} {limits.columns === 1 ? 'column' : 'columns'} and {limits.cells.toLocaleString()} cells.
             </p>}
           </Dialog>
           <span>{limits ? exportReminder : 'Files are sent to Refyn for temporary processing.'}</span>

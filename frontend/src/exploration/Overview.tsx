@@ -20,11 +20,11 @@ export const percent = (value: number | null) => value === null ? 'Unavailable' 
 
 function OverviewQuality({ load, refresh }: { load: (signal: AbortSignal) => Promise<Assessment>; refresh: () => void }) {
   const { data, error, loading, retry } = useResource(load, refresh)
-  return <section className="quality-overview" aria-label="Quality summary">
-    <div><h2>Data quality</h2>
+  return <section className="quality-overview" aria-label="Structural quality summary">
+    <div><h2>Structural quality</h2>
       {loading && <p role="status">Loading quality assessment…</p>}
       {error && <div><p>{error.message}</p><Button variant="outline" onClick={retry}>Retry quality</Button></div>}
-      {data && <p><strong>{scoreText(data.score)}{data.score !== null && ' / 100'}</strong> · {count.format(data.issues.length)} issue groups</p>}
+      {data && <p><strong>{scoreText(data.score)}{data.score !== null && ' / 100'}</strong> · {count.format(data.issues.length)} {data.issues.length === 1 ? 'issue group' : 'issue groups'}</p>}
     </div>
     <Link className="button button--outline" to="/workspace/data-quality">View Data Quality</Link>
   </section>
@@ -70,7 +70,7 @@ export function Overview({ dataset, refresh }: { dataset: Dataset; refresh: () =
         Missing cells are null or absent. Missing-like text includes empty or whitespace-only values and tokens such as NA.
       </p>}
       {!!data.policy_missing_cells && <p>{count.format(data.physical_missing_cells ?? 0)} null or absent · {count.format(data.policy_missing_cells)} excluded by policy</p>}
-      <p className="profile-context-note">{count.format(data.total_cells)} total cells · {count.format(data.non_missing_cells)} non-missing · {count.format(data.duplicate_group_rows)} rows in {count.format(data.duplicate_groups)} duplicate {data.duplicate_groups === 1 ? 'group' : 'groups'} · {formatFileSize(data.snapshot_bytes)} version snapshot</p>
+      <p className="profile-context-note">{count.format(data.total_cells)} total cells · {count.format(data.non_missing_cells)} non-missing · {count.format(data.duplicate_group_rows)} {data.duplicate_group_rows === 1 ? 'row' : 'rows'} in {count.format(data.duplicate_groups)} duplicate {data.duplicate_groups === 1 ? 'group' : 'groups'} · {formatFileSize(data.snapshot_bytes)} version snapshot</p>
       <section aria-labelledby="distribution-heading" className="profile-types">
         <h2 id="distribution-heading">Logical data types</h2>
         {data.columns ? <ul>{Object.entries(data.type_distribution).map(([type, total]) =>
