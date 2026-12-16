@@ -45,7 +45,8 @@ function Editor({ target, options, initial, onCommit, onStale, onInteract, refre
   const [busy, setBusy] = useState<Busy>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [expiredId, setExpiredId] = useState<string>()
+  const [expiredId, setExpiredId] = useState(() =>
+    initial && Date.parse(initial.expires_at) <= Date.now() ? initial.preview_id : undefined)
   const mounted = useRef(false)
   const inFlight = useRef(false)
 

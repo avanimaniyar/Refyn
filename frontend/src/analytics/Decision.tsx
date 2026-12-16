@@ -13,7 +13,7 @@ type Gaps = Response & { rates: Row[]; names: string[]; matrix: Row[]; rows: Row
 
 function Results({ caption, rows }: { caption: string; rows: Row[] }) {
   const keys = Array.from(new Set(rows.flatMap(row => Object.keys(row))))
-  return <Table caption={caption}><thead><tr>{keys.map(key => <th key={key} scope="col">{key[0].toUpperCase() + key.slice(1)}</th>)}</tr></thead>
+  return <Table caption={caption} className="analytics-scenario-table"><thead><tr>{keys.map(key => <th key={key} scope="col">{key[0].toUpperCase() + key.slice(1).replaceAll('_', ' ')}</th>)}</tr></thead>
     <tbody>{rows.map((row, i) => <tr key={i}>{keys.map(key => <td key={key}>{typeof row[key] === 'number'
       ? <><ExactNumber value={row[key]} />{['pearson', 'spearman', 'kendall'].includes(key) &&
         <span className="coefficient-scale" aria-hidden="true"><span style={{ left: (50 + Math.min(0, row[key]) * 50) + '%',
@@ -73,7 +73,7 @@ export function Sensitivity({ context, numerical, initial }: Props & { initial: 
     <Result {...result}>{data?.scenarios && <>
       {changed && <p className="decision-note"><strong>Outlier-sensitive relationship</strong>. Excluding {changed.changed} flagged {changed.changed === 1 ? 'pair' : 'pairs'} changes Pearson from {number(Number(baseline))} to {number(Number(changed.pearson))} across {number(Number(changed.pairs))} retained pairs.</p>}
       <Results caption="Correlation by scenario" rows={data.scenarios} />
-      <p className="analytics-coverage">Bars run from -1 to +1 with zero in the center. {data.excluded} rows excluded at baseline. Exclusions count pairs flagged on either axis. IQR uses 1.5 times the spread, population Z uses 3 and modified Z uses 3.5. Insufficient observations or zero spread disable that scenario. These comparisons describe association and cannot establish causation. Kendall stops at 20,000 pairs.</p>
+      <p className="analytics-coverage">Baseline exclusions: {number(data.excluded)} rows. Teal bars extend left for negative correlations and plum bars right for positive correlations (−1 to +1). Exclusions count pairs flagged on either axis. IQR uses 1.5 times the spread, population Z uses 3 and modified Z uses 3.5. Insufficient observations or zero spread disable that scenario. These comparisons describe association and cannot establish causation. Kendall stops at 20,000 pairs.</p>
       <Results caption="Y distribution under simulated fills" rows={data.distributions} />
       {!!data.bins?.length && <details><summary>Compare shared histogram counts</summary>
         <Results caption="Y observations per bin" rows={data.bins} />
@@ -94,7 +94,7 @@ export function Missingness({ context, columns, numerical, initial }: Props & { 
   const result = useAnalytics<Gaps>(context, 'missingness', new URLSearchParams({ column, ...(measure ? { measure } : {}) }).toString())
   const d = result.data
   return <section className="analytics-panel"><h2>Missingness workbench</h2>
-    <p>Physical gaps include null and absent fields. Policy exclusions retain the stored text. Observed patterns alone cannot establish MCAR, MAR or MNAR.</p>
+    <p>Physical gaps include null and absent fields. Policy exclusions retain the stored text. These patterns alone cannot distinguish between missing completely at random (MCAR), missing at random (MAR) and missing not at random (MNAR).</p>
     <div className="analytics-controls"><ColumnSelect label="Inspect missingness in" columns={columns} value={column} change={set} />
       {measure && <ColumnSelect label="Compare group values" columns={others} value={measure} change={change} />}
       <a href={clean(context, column, 'set_missing_policy')}>Edit analytical policy</a>
@@ -105,8 +105,8 @@ export function Missingness({ context, columns, numerical, initial }: Props & { 
       {d.groups.length > 0 && <><Results caption="Comparison by selected column status" rows={d.groups} />
         <p>Standardized difference <ExactNumber value={d.difference} />. Missing minus observed means divided by the root mean of both sample variances.</p></>}
       <Results caption="Most frequent patterns" rows={d.patterns} />
-      <p className="analytics-coverage">Patterns and joint counts use the selected column and up to eleven others. Diagonal cells count all gaps in each column.</p>
-      <Table caption="Co-missingness in shared rows"><thead><tr><th>Column</th>{d.names.map(n => <th key={n}>{n}</th>)}</tr></thead>
+      <p className="analytics-coverage">Patterns and joint counts use the selected column and up to eleven others. Diagonal cells count all gaps in each column. Darker cells indicate a larger share of the row variable’s gaps.</p>
+      <Table caption="Co-missingness in shared rows" className="analytics-correlation-table"><thead><tr><th>Column</th>{d.names.map(n => <th key={n}>{n}</th>)}</tr></thead>
         <tbody>{d.names.map(n => <tr key={n}><th scope="row">{n}</th>{d.names.map(m => {
           const item = d.rates.find(r => r.column === n)
           const count = n === m ? Number(item?.physical) + Number(item?.policy) :

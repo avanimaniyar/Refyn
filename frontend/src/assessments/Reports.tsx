@@ -1,4 +1,5 @@
 ﻿import { Link } from 'react-router-dom'
+import { formatMagnitude } from '../ui/numbers'
 import type { ReactNode } from 'react'
 
 type Feature={name:string;type:string;role:string;missing:number;distinct:number;mode:number;present:number;by_group:number[]}
@@ -20,7 +21,7 @@ export type Comparison={left:{rows:number;columns:number};right:{rows:number;col
   alignment?:{added:number;removed:number;modified:number;unchanged:number};columns:Pair[]}
 
 function fmt(x?:number|null) {
-  return x==null?'—':String(Number(x.toPrecision(6)))
+  return x==null?'—':formatMagnitude(x)
 }
 function Evidence({title,heads,rows}:{title:string;heads:string[];rows:ReactNode[][]}) {
   return <div className="study-table" role="region" aria-label={title} tabIndex={0}>
@@ -31,7 +32,7 @@ function Evidence({title,heads,rows}:{title:string;heads:string[];rows:ReactNode
   </div>
 }
 function Bar({count,total,second=false}:{count:number;total:number;second?:boolean}) {
-  if (!total) return <span>0 ? no eligible values</span>
+  if (!total) return <span>No eligible values</span>
   return <div className="study-bar"><span>{count.toLocaleString()} · {(100*count/total).toFixed(1)}%</span>
     <div><i className={second?'second':''} style={{width:100*count/total+'%'}}/></div></div>
 }
@@ -68,7 +69,7 @@ export function ReadinessReport({data:d}:{data:Readiness}) {
     </section>
     <section className="study-card">
       <h2>Linear relationships</h2>
-      {d.correlations.length?<Evidence title="Correlated features" heads={['Feature','Feature','Pearson r','Complete pairs']}
+      {d.correlations.length?<Evidence title="Correlated features" heads={['First feature','Second feature','Pearson r','Complete pairs']}
         rows={d.correlations.map(c=>[c.left,c.right,fmt(c.r),c.pairs])}/>:<p>No numeric feature pair met the screening rule of |r| ≥ 0.90 on at least three complete pairs.</p>}
       <h3>Variance inflation factors {d.vif.complete!=null && '· '+d.vif.complete+' complete rows'}</h3>
       {d.vif.values ? <Evidence title="Variance inflation" heads={['Predictor','VIF']} rows={d.vif.values.map(v=>[v.feature,fmt(v.vif)])}/> : <p>{d.vif.reason}</p>}
@@ -82,13 +83,14 @@ export function ReadinessReport({data:d}:{data:Readiness}) {
 
 function Distribution({pair:p}:{pair:Pair}) {
   const a=p.left,b=p.right
-  const series=p.bins?.map((v,i)=>({category:'['+fmt(v.lo)+', '+fmt(v.hi)+(i===p.bins!.length-1?']':')'),left:v.left,right:v.right})) ?? p.frequencies
+  const series=p.bins?.map((v,i)=>({category:'['+String(v.lo)+', '+String(v.hi)+(i===p.bins!.length-1?']':')'),left:v.left,right:v.right})) ?? p.frequencies
   return <details className="study-card">
-    <summary>{a.name} → {b.name} · {p.ks!=null?'KS '+fmt(p.ks)+' · Wasserstein '+fmt(p.wasserstein):p.js!=null?'JS '+fmt(p.js)+' bits':'Review eligibility'}</summary>
+    <summary>{a.name} → {b.name} · {p.ks!=null?'KS '+fmt(p.ks)+' · Wasserstein '+fmt(p.wasserstein):p.js!=null?'Jensen–Shannon '+fmt(p.js)+' bits':'Review eligibility'}</summary>
     {p.reason && <p>{p.reason}</p>}
     <Evidence title={'Summary for '+a.name} heads={['Input','Used','Excluded','Mean','Median','Min','Max','Sample SD','Distinct']}
       rows={[a,b].map((s,i)=>[i?'Comparison':'Baseline',s.used,s.excluded,fmt(s.mean),fmt(s.median),fmt(s.minimum),fmt(s.maximum),fmt(s.sample_standard_deviation),fmt(s.distinct)])}/>
     {[a.note,b.note].map((t,i)=>t && <p key={i}>{i?'Comparison':'Baseline'} · {t}</p>)}
+    {p.bins && <p>Intervals include the lower bound. Only the last includes its upper bound. Shares use eligible values in each dataset.</p>}
     {series && <Evidence title={'Distribution of '+a.name} heads={[p.bins?'Shared interval':'Category · top 20 combined','Baseline','Comparison']}
       rows={series.map(v=>[v.category,<Bar count={v.left} total={a.used}/>,<Bar count={v.right} total={b.used} second/>])}/>}
     {p.frequencies && <><p>New categories ({p.new_count}) · {p.new?.join(', ')||'None'}</p>
@@ -102,7 +104,7 @@ export function ComparisonReport({data:d}:{data:Comparison}) {
   return <>
     <section className="study-card">
       <h2>Rows {delta(d.left.rows,d.right.rows)} · Columns {delta(d.left.columns,d.right.columns)}</h2>
-      <p>Added · {d.added.join(', ')||'None'}<br/>Removed · {d.removed.join(', ')||'None'}</p>
+      <p>Added columns · {d.added.join(', ')||'None'}<br/>Removed columns · {d.removed.join(', ')||'None'}</p>
       {k?<p>Aligned observations · {k.added} added · {k.removed} removed · {k.modified} modified · {k.unchanged} unchanged. Modifications compare mapped stored values only.</p>
         :<p>Without alignment keys, individual row changes are unknown.</p>}
       <p>Each measure runs from baseline to comparison. Policy counts exclude physical gaps.</p>

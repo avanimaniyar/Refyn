@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { ChevronDown } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { json, request } from './api/imports'
 import type { Dataset } from './api/imports'
@@ -14,7 +15,7 @@ type Props = { dataset: Dataset; gate: MutationGate; reload: () => void }
 export function DatasetManager(props: Props) {
   const [open, setOpen] = useState(false)
   return <Dialog wide open={open} onOpenChange={value => { if (!props.gate.busy) setOpen(value) }}
-    trigger={<Button variant="quiet" disabled={props.gate.busy}>Datasets</Button>}
+    trigger={<Button variant="quiet" disabled={props.gate.busy}>Datasets <ChevronDown size={14} aria-hidden="true" /></Button>}
     title="Manage datasets" description="Each dataset keeps its own history. Switching clears pending previews and unsaved edits.">
     {open && <Catalog {...props} />}
   </Dialog>
@@ -81,8 +82,9 @@ function Manager({ dataset, gate, reload, left, items }: Props & { left: Entry; 
     {dataset.lineage && <details><summary>Source versions and mapping</summary><pre>{JSON.stringify(dataset.lineage,null,2)}</pre></details>}
     <Checkbox label={'Delete ' + left.name + ' and all its versions'} checked={confirm} onChange={e => setConfirm(e.target.checked)} />
     {confirm && <Button variant="outline" onClick={() => void run('catalog',{ action:'remove', target:left.id, confirm })}>Confirm deletion</Button>}
-    {right && <>
-      <h3>Combine datasets</h3>
+    {right && <details className="dataset-combine">
+      <summary>Combine datasets</summary>
+      <div className="dataset-manager">
       <div className="mapping-row">
         <Select label="Operation" value={kind} onChange={e => reset(e.target.value,right)}>
           {['inner','left','right','full','append'].map(k => <option key={k} value={k}>{k === 'append' ? 'Vertical append' : (k === 'full' ? 'Full outer' : k) + ' join'}</option>)}
@@ -114,7 +116,8 @@ function Manager({ dataset, gate, reload, left, items }: Props & { left: Entry; 
         {report.issues.map(issue => <p role="alert" key={issue}>{issue}</p>)}
         <Button disabled={!!report.issues.length} onClick={() => combine(true)}>Create dataset</Button>
       </section>}
-    </>}
+      </div>
+    </details>}
     {error && <p role="alert">{error}</p>}
   </fieldset>
 }

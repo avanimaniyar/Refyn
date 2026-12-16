@@ -89,6 +89,7 @@ function MatrixResult({ context, selected, method }: { context: Context; selecte
     pairs: number(cell.pairs), reason: cell.reason ?? undefined,
   })))
   return <Result {...result}>{data && <>
+    {method !== 'Covariance' && <p className="analytics-coverage">Teal indicates negative correlation, plum positive and white near zero. The table below lists each coefficient and its complete pair count.</p>}
     {method !== 'Covariance' && <Plot label={method + ' correlation heatmap'} plotBackground="#dedbe0" cellHover={hover} traces={[
       { type: 'heatmap', x: indexes, y: indexes, hoverinfo: 'skip',
         z: data.cells.map(row => row.map(cell => cell.coefficient)), zmin: -1, zmax: 1,

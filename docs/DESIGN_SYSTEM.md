@@ -59,3 +59,9 @@ Inspector links retain the selected column and active version. Cell flags carry 
 ## Refyn Next Batch 4
 
 Pipelines uses the existing two-panel workspace. The ordered step list has keyboard-operable move, enable and remove controls. The review panel contains explicit input bindings, drift, lineage and confirmation before candidate generation. The existing approval bar handles commit and discard. Advanced selectors and custom checks can be edited as JSON. Save a JSON draft before reassessing. Code export actions remain disabled when the visible compatibility report lists unsupported steps.
+
+## Batch 6A workspace polish
+
+The sidebar separates exploration, preparation, analysis and version management with spacing and thin rules. At short desktop heights, compact rows keep the active version and End workspace visible. On phones the rail closes after navigation. Datasets in the top bar opens the active dataset selector. Expand Combine datasets for mapping and joins.
+
+Keep scenario columns wide enough for whole words and scroll wide tables within their labeled regions. Sticky row headers retain context in statistical summaries and correlation matrices. Use the shared magnitude formatter for assessment statistics. Preserve exact numeric boundaries in histogram labels. Describe chart direction in words and retain numeric table alternatives. The statistical impact disclosure counts the measures available for review. Advanced pipeline editors describe the expected JSON shape inside the disclosure.

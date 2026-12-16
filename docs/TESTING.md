@@ -276,3 +276,11 @@ For a manual check, import two synthetic JSON arrays separately using Add as ano
 Choose renewed for classification, member_id as identifier and the remaining four predictors. Expect 96 yes and 24 no, eight and three spend gaps respectively, a leakage warning and singular VIF on 109 complete rows. Compare the files with member_id as key. Expect one addition, one removal and 119 modifications. Spend KS is 28/109 and Wasserstein is 30. Region divergence is one third of a bit. Verify the JSON reports and check both layouts at 1366 by 900 and 390 by 844.
 
 On 15 December 2026, Windows FastAPI TestClient requests used two synthetic 5,000-row, five-column imports. Classification with three features and one identifier took 1.663 s then 0.443 s. Comparison with five mapped pairs and one key took 0.915 s then 0.911 s. All four returned HTTP 200. GetProcessMemoryInfo reported 169.5 MiB peak working set for the entire Python process, already reached after import. Post-request working sets ranged from 64.5 to 160.9 MiB. These observations include the test harness, exclude Chrome and were taken during other tests. They cannot isolate incremental allocation or predict hosted capacity.
+
+## Batch 6A acceptance | 16 December 2026
+
+Run `npm.cmd test` twice from frontend with the default two-worker limit, then `npm.cmd run lint` and `npm.cmd run build`. Both runs passed 81 tests across 14 files. Lint and build passed with a Vite chunk size warning. The earlier backend run passed 325 tests. A fresh `.\.venv\Scripts\python.exe -m pytest tests/test_hosted.py -q` from backend passed 22 tests.
+
+Serve frontend/dist through local FastAPI with isolated storage. Open each workspace directly, including /workspace/pipelines. Check sidebar fit at 1366 by 768, desktop spacing at 1440 by 900 and navigation collapse at 390 by 844. Check Escape in Datasets, preview discard, keyboard analytics tabs, horizontal table scrolling, SQL results and both assessment downloads.
+
+Local headless Chrome captured 25 states per viewport in runtime/batch6a/verified. The layout and control label checks reported no findings. The accessibility tree check ran at 1366 only. Physical devices and screen readers remain untested.

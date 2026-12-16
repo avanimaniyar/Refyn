@@ -187,7 +187,7 @@ export function Workspace() {
       <Header>
         <div className="dataset-context">
           {dataset ? <DatasetManager key={dataset.active_version.id} dataset={dataset} gate={gate} reload={reloadCatalog} /> : <span>Dataset</span>}
-          <strong title={dataset?.filename}>{dataset?.display_name ?? dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
+          <strong title={dataset?.display_name ?? dataset?.filename}>{dataset?.display_name ?? dataset?.filename ?? (datasetState.loading ? 'Loading dataset…' : datasetState.failed ? 'Unavailable' : 'No dataset loaded')}</strong>
         </div>
         <div className="workspace-actions" role="group" aria-label="Dataset actions">
           <HistoryNavigation dataset={dataset} gate={gate} refresh={refresh} onCommit={adoptVersion} />
@@ -209,7 +209,9 @@ export function Workspace() {
           <nav id="workspace-nav" aria-label="Workspace navigation">
             {workspacePages.filter(page => page.slug !== 'sql' || !hostedLimits()).map(({ slug, name, Icon }) => (
               <Tooltip key={slug} label={name}>
-                <NavLink to={`/workspace/${slug}`} aria-label={name}>
+                <NavLink to={`/workspace/${slug}`} aria-label={name}
+                  data-section-start={['clean', 'analytics', 'history'].includes(slug) || undefined}
+                  onClick={() => { if (narrow) setMobileCollapsed(true) }}>
                   <Icon size={17} aria-hidden="true" /><span className="sidebar-label">{name}</span>
                 </NavLink>
               </Tooltip>

@@ -49,7 +49,10 @@ def browser(hosted_app):
                 "data-quality",
                 "clean",
                 "transform",
+                "pipelines",
                 "analytics",
+                "ml-readiness",
+                "comparison",
                 "history",
                 "export",
             )

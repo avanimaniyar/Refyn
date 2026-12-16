@@ -13,6 +13,7 @@ WORKSPACE_ROUTES = (
     "data-quality",
     "clean",
     "transform",
+    "pipelines",
     "analytics",
     "ml-readiness",
     "comparison",

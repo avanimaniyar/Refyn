@@ -156,7 +156,7 @@ export function TransformationReview({ preview, busy, matches, expired, columns,
     <Scope preview={preview} columns={columns} />
     <p>Expires {new Date(preview.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>
     <PreviewNotices preview={preview} blocked={blocked} />
-    {!!preview.impact?.length && <details className="impact-panel"><summary>Statistical impact</summary>
+    {!!preview.impact?.length && <details className="impact-panel"><summary>Statistical impact <span>({preview.impact.length} {preview.impact.length === 1 ? 'measure' : 'measures'})</span></summary>
       {preview.operation.id === 'fill_missing' && preview.impact.some(row => row.metric.endsWith('sample variance') && row.before != null && row.after != null && row.after < row.before) &&
         <p role="note">Imputation reduced sample variance. Review the spread before applying.</p>}
       <p>Up to three shared columns, prioritizing targets. Counts use shared bins or labels. Pearson uses complete pairs.</p>

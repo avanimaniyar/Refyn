@@ -23,6 +23,7 @@ test('renders the editorial Home and sample descriptions without workspace navig
 
   expect(screen.getByRole('heading', { name: 'Clarity begins with data.' })).toBeTruthy()
   expect(screen.getByText('DATA PREPARATION & ANALYTICS STUDIO')).toBeTruthy()
+  expect(screen.getByText(/Sensitivity to compare floor area and sale price/)).toBeTruthy()
   for (const name of ['Retail sales', 'Customer records', 'Housing prices']) {
     expect(screen.getByRole('heading', { name })).toBeTruthy()
   }

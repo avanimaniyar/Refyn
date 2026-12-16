@@ -68,9 +68,13 @@ function JsonEditor({ label, value, change }: { label: string; value: unknown; c
   const [text, setText] = useState(JSON.stringify(value, null, 2))
   const [error, setError] = useState('')
   return <details><summary>{label}</summary>
-    <label>JSON draft<textarea rows={7} value={text} onChange={e => setText(e.target.value)} /></label>
+    <p>{Array.isArray(value) ? 'Paste a JSON array of checks from Data Quality. Rules only evaluate the final result.' :
+      'Edit the JSON object with double-quoted keys and column names.'} Save the draft before assessing compatibility.</p>
+    <label>JSON draft<textarea spellCheck={false} rows={7} value={text} onChange={e => setText(e.target.value)} /></label>
     <Button variant="outline" onClick={() => {
-      try { change(JSON.parse(text)); setError('') } catch { setError('Check the JSON structure.') }
+      try { change(JSON.parse(text)); setError('') } catch { setError(Array.isArray(value)
+        ? 'Use a JSON array in square brackets. Check quotes and trailing commas.'
+        : 'Use a JSON object in braces. Check quotes and trailing commas.') }
     }}>Save draft changes</Button>
     {error && <p role="alert">{error}</p>}
   </details>
@@ -224,7 +228,6 @@ function Editor({ target, gate, onCommit, project, options, pending }: Props & {
             {options.operations.map(op => <option value={op.id} key={op.id}>{op.name}</option>)}
           </Select>
           <Button variant="outline" disabled={recipe.steps.length>=24} onClick={append}>Add step</Button>
-          <p>Paste a JSON list of checks exported from Data Quality. Rules run on the final result and never change rows.</p>
           <JsonEditor key={JSON.stringify(recipe.rules)} label={'Validation rules ('+recipe.rules.length+')'} value={recipe.rules}
             change={raw => { if (!Array.isArray(raw)) throw Error(); edit({ ...recipe, rules: raw }) }} />
         </fieldset>
@@ -239,10 +242,12 @@ function Editor({ target, gate, onCommit, project, options, pending }: Props & {
               {names.map(n => <option key={n} value={n}>{n}</option>)}
             </Select>)}
           </details>
+          {!recipe.steps.some(step => step.enabled) && <p>Add or enable a step to preview changes. You can check input compatibility first.</p>}
           <Button onClick={() => run(async () => setReport(await assess(target,recipe)))}>Assess compatibility</Button>
           {report && <>
             <p role="status">{report.errors.length ? 'Resolve conflicts' : 'Schema compatible'} · Up to {report.rows_at_most} rows · {report.columns} estimated columns</p>
-            {[...report.errors,...report.warnings].map((v,i) => <p key={i} className="review-notice" data-tone="warning">{v}</p>)}
+            {[...report.errors,...report.warnings].map((v,i) => <p key={i} className="review-notice" data-tone="warning">
+              <strong>{i < report.errors.length ? 'Blocked' : 'Review'}</strong> {v}</p>)}
             {report.lineage.map(row => <p key={row.step}>Step {row.step} · {row.sources.join(', ') || 'All rows'} → {row.outputs.join(', ') || 'Existing columns'}</p>)}
             <Button variant="outline" onClick={() => save('recipe.json',JSON.stringify(report.recipe))}>Download edited recipe</Button>
             <Button disabled={!!report.errors.length || !recipe.steps.some(s => s.enabled)}
