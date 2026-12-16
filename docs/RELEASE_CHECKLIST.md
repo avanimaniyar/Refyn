@@ -1,6 +1,6 @@
 # Refyn Next release checklist
 
-Candidate only. Render Free is selected for the hosted demo. Public rollout, Git tagging and release publication remain pending.
+Render serves the merged main revision `3a57493`. See the [production checks and open publication gates](releases/v1.0.0.md). Repository publication, tagging and release remain pending. The earlier candidate checklist below records the pre-merge review.
 
 ## Batch 6B evidence and remaining gates
 

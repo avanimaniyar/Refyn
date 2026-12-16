@@ -1,31 +1,109 @@
+<div align="center">
+
 # Refyn
-Intelligent Data Preparation & Analytics Studio
+**Data preparation & analytics studio**
 
-Refyn is a no-code workspace for importing, profiling, cleaning, transforming, analyzing and exporting tabular datasets. Its core principles are user control, explainability, reversibility and reproducibility.
+[Open the live demo](https://refyn-pr4m.onrender.com/) · [Try a sample](docs/WALKTHROUGH.md) · [Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/releases/v1.0.0.md)
 
-**Refyn Next release candidate.** Workspaces support temporary CSV, XLSX and JSON imports, profiling, quality assessments, advisory recommendations, and reviewed cleaning and structural transformations.
+[![CI](https://github.com/avanimaniyar/Refyn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/avanimaniyar/Refyn/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-19-503941)
+![FastAPI](https://img.shields.io/badge/Python-FastAPI-426660)
+![DuckDB](https://img.shields.io/badge/DuckDB-local_SQL-584E45)
 
-## Local and hosted scope
+</div>
 
-Both profiles support multiple datasets, joins, pipelines, statistical previews, structural quality checks, ML readiness and dataset comparison. Local mode also provides read-only DuckDB SQL. Hosted mode omits the SQL page and API. Hosted quotas are smaller. Sessions and files are temporary. A cold start, restart or deployment can erase work. Download results before leaving.
+Refyn lets analysts see how a cleaning decision changes their conclusions before they change the data. Import a table, investigate a finding and compare a proposed edit with the active version. Apply it to create a new snapshot or discard it and keep exploring.
 
-Pandas scripts and notebooks are approximate translations for supported operations only. Unsupported steps can block the entire download. For eligible single-source histories, keep the original file and exact replay bundle. Joined and appended datasets cannot replay the source combination. Export the resulting data separately.
+## How much can one sale change a correlation?
 
-Local benchmarks describe particular fixtures and machines. They do not establish hosted capacity. See [deployment checks](docs/DEPLOYMENT.md) before upgrading the demo.
+Open **Housing prices → Analytics → Sensitivity** and choose `floor_area_m2` and `sale_price`. The synthetic sample contains one extreme sale. The rank measures show a strong relationship even when the linear correlation looks weak.
 
-## Stack
-React, TypeScript, Vite, Tailwind CSS, FastAPI, Python, Pandas, NumPy and Plotly.js. Temporary session storage, no compulsory login or paid API.
+![Housing sensitivity with observed and simulated correlations](docs/assets/housing.png)
 
-## Documentation
-- [Coding agent instructions](AGENTS.md)
-- [Product scope](docs/PRODUCT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Design system](docs/DESIGN_SYSTEM.md)
-- [Quality methodology](docs/DATA_QUALITY.md)
-- [API baseline](docs/API_SPEC.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Testing and CI](docs/TESTING.md)
-- [Release checklist and proposed v1.0.0 summary](docs/RELEASE_CHECKLIST.md)
+| Live calculation at 3a57493 | Complete pairs | Pearson r | Spearman ρ | Kendall τ-b |
+| --- | ---: | ---: | ---: | ---: |
+| All observations | 221 | 0.300424 | 0.908910 | 0.746308 |
+| Exclude the IQR flag in simulation | 220 | 0.908632 | 0.915974 | 0.753800 |
+
+Z-score and modified Z-score flagged the same pair here. The difference is a reason to investigate that sale. It does not establish that the value is wrong. The simulation leaves the imported version intact.
+
+## From a finding to a decision
+
+| Workspace | What you can verify |
+| --- | --- |
+| Import & explore | Preview CSV, XLSX or JSON. Inspect parse coverage, distinct values and row-level evidence. Keep absent fields, nulls and literal text distinct. |
+| Quality & cleaning | Trace a score to its structural rules. Review missing values, duplicates, outliers and type conversions. Recommendations never apply edits. |
+| Transform & combine | Preview derived columns and reshaping. Check join cardinality before creating a separate result. Save ordered steps and check compatibility on another input. |
+| Analytics & comparison | Inspect distributions, associations and sensitivity. Match snapshots by key and compare both individual records and distributions. |
+| ML readiness | Select a target and features, then review missing labels, imbalance and potential leakage before training elsewhere. |
+
+### Review the statistical cost of a fill
+
+In this synthetic February table, median imputation removes **11 gaps** in spend. The candidate also reduces sample variance. Refyn shows both effects before approval.
+
+![Median fill with expanded statistical impact and a variance warning](docs/assets/impact.png)
+
+<details>
+<summary><strong>Explore five more workspaces</strong> · synthetic data, local desktop captures</summary>
+
+#### Structural quality and issue evidence
+![Quality dimensions and missing-value findings](docs/assets/data-quality.png)
+
+#### Ordered pipeline steps and input bindings
+![Pipeline editor with a rename step](docs/assets/pipelines.png)
+
+#### Potential target leakage
+![ML readiness flags a feature that copies the target](docs/assets/readiness.png)
+
+#### Distribution drift
+![Shared spend bins for two monthly datasets](docs/assets/drift.png)
+
+#### Read-only SQL · local installation only
+![Local DuckDB query and returned rows](docs/assets/query.png)
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React + TypeScript] -->|Same-origin API| API[FastAPI]
+  API --> S[Session and quota checks]
+  S --> V[(Temporary version store)]
+  S --> A[Profiling and statistics]
+  S --> T[Transformation registry]
+  S -. Local only .-> Q[DuckDB worker]
+  V --> A
+  V --> T
+```
+
+The client uses Vite, Tailwind CSS, Radix UI and Plotly.js. Python services use Pandas and NumPy. Statistical tests cross-check selected results against SciPy. Stable row and column identities let the comparison service distinguish changed cells from removed rows.
+
+### How a change becomes a version
+
+```mermaid
+flowchart LR
+  F[File] --> I[Import preview] -->|Confirm| B[Immutable snapshot]
+  B --> C[Temporary candidate]
+  C --> D[Compare values and statistics]
+  D -->|Discard| X[Remove candidate]
+  D -->|Approve| G{Base current and candidate valid?}
+  G -->|Yes| N[Publish one new version]
+  G -->|No| R[Reject and regenerate]
+  N --> E[Export data and history]
+```
+
+## Hosted and local use
+
+| | Hosted demo | Local |
+| --- | --- | --- |
+| Imports, joins, pipelines, assessments and exports | Available within hosted limits | Available |
+| DuckDB SQL | Page and API disabled | Read-only queries |
+| Storage | Temporary, 5 MiB upload limit by default | Temporary, configurable limits |
+
+Use synthetic data on the demo. Files go to the server. Anonymous session cookies scope access, and version checks reject stale writes. Cold starts, limited concurrent workspaces, expiry and restarts can interrupt a session. Download results before leaving and end the workspace to release its storage.
+
+Keep the original file with the exact replay bundle for eligible single-source histories. Export joined or appended results separately. Generated Pandas scripts and notebooks approximate supported operations and may be unavailable for an unsupported history. Structural scores cannot establish real-world accuracy.
 
 ## Getting started on Windows
 
@@ -71,101 +149,30 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
 ```
 
-### Verify the temporary workspace
 
-Import a dataset and confirm that Overview shows its filename and **V01** in the sidebar. Refresh the page in the same browser to recover the workspace. A separate browser profile starts empty. Previewing a replacement leaves the current dataset available until confirmation. In the sidebar, **End workspace** asks before deleting the temporary source, datasets, versions and previews. Canceling that dialog keeps them available.
+## Verification
 
-The defaults are 15 minutes for a preview, 2 hours of session inactivity, and 24 hours total for a session. Reading the workspace or checking backend health does not reset the idle timer. A backend restart ends all sessions and cleans the previous runtime directories. For a short local expiry check, set `$env:REFYN_SESSION_IDLE_SECONDS = '15'` in the backend PowerShell before starting it, import a small sample, then wait 15 seconds after confirmation and refresh. Remove that process setting with `Remove-Item Env:REFYN_SESSION_IDLE_SECONDS` when done.
-
-For a manual UI check, stop the backend with Ctrl+C and reload Home. The footer should show **Connection unavailable**. Restart the backend and click **Retry connection** to verify recovery.
-
-After moving a checkout, recreate the Python virtual environment in the new location and rerun npm ci. The virtual environment records absolute paths when it is created.
-
-### Verify profiling and Data Explorer
-
-Confirm one of the synthetic samples. In Overview, compare the row count to the import preview and inspect the column summary. Click a column name to open its inspector. In Data Explorer, select 25, 50, or 100 rows per page, change the page, and click a column heading to cycle ascending, descending, and source order. Search spans all columns. Apply a filter by selecting a column and operator, and use **Visible columns** to change the projection. Inspect a numerical column for sample variance and a histogram, or a categorical column for top-value counts. Refresh or return to Overview to verify the dataset and version are unchanged.
-
-Missing counts include explicit nulls and absent JSON fields. Empty and whitespace-only strings and literal tokens such as NA stay in the dataset. The inspector reports missing-like text separately.
-
-### Local checks
-
-From the frontend directory, run these commands.
+Run these from the checkout root after installation.
 
 ```powershell
+Push-Location backend
+.\.venv\Scripts\python.exe -m ruff check --no-cache .
+.\.venv\Scripts\python.exe -m pytest
+Pop-Location
+Push-Location frontend
 npm.cmd run lint
 npm.cmd test
 npm.cmd run build
+Pop-Location
 ```
 
-From the backend directory, run these commands.
+The [recorded Windows verification](docs/RELEASE_CHECKLIST.md) passed 326 backend and 81 frontend tests. The Plotly bundle still triggers a size warning. See [test fixtures and measurements](docs/TESTING.md) for methodology.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check --no-cache .
-.\.venv\Scripts\python.exe -m pytest
-```
+| Local Windows FastAPI TestClient observation | Review | Creation |
+| --- | ---: | ---: |
+| Inner join of two 5,000-row inputs → 5,000 rows | 1,310 ms | 967 ms |
+| Append the same inputs → 10,000 rows | 320 ms | 486 ms |
 
-The npm lockfile and backend/requirements.txt pin runtime dependencies, including transitives. The backend/requirements-dev.txt lock includes the runtime lock and adds test and lint tools. The backend .in files are inputs for deliberate dependency updates. The production frontend expects its host to serve the API at the same origin under /api/v1 and fall back to index.html for frontend routes, including direct visits to /workspace/analytics.
+Creation replans the operation independently. These are single local observations. Hosted latency and capacity remain workload-dependent.
 
-## License
-
-Refyn is available under the [MIT License](LICENSE).
-
-### Milestone 06 · Data Quality
-
-Import a built-in synthetic sample and use the score summary on Overview to open Data Quality. Customer records is reproducible JSON with distinct null and absent fields, mixed representations and eligible native numerical values. Retail sales and Housing prices are CSV with empty fields preserved as text. Inspect dimension weights and rule details, filter findings by priority, open evidence, and use View in Data Explorer to see the exact affected rows. Clear the issue filter to return to the full view. Switch between IQR and Z-score under Potential outliers and expand recommendations to see trade-offs. These actions are version-bound reads. Compare the version shown in the sidebar before and after reviewing a finding.
-
-Quality measures documented structural rules. CSV empty strings and tokens such as NA remain stored text and are reported separately from missing cells. Outliers and heuristic review findings carry no score penalty. See [scoring rules and worked examples](docs/DATA_QUALITY.md), [API contracts](docs/API_SPEC.md), and [cache design](docs/ARCHITECTURE.md). Use the PowerShell verification commands above for the backend and frontend suites.
-
-### Verify a column rename
-
-Import Retail sales and confirm V01. Open Transform, select Rename column, choose unit_price and enter price_per_unit. Generate a preview and verify that the comparison reports one renamed column and zero modified cells. Discard it and check that V01 remains active. Generate the preview again and select Apply operation. The sidebar should show V02. Check the updated label in Overview, Data Explorer and Data Quality. The original version and source remain preserved. Reusing or applying an expired preview requires a fresh review.
-
-See the [transformation API](docs/API_SPEC.md) and [architecture](docs/ARCHITECTURE.md) for the candidate lifetime, storage limits and operation history metadata. The same import, profile and quality workflows remain available for CSV, XLSX and JSON.
-
-### Verify cleaning
-
-Import Customer records and open Clean. Select Missing values, Fill missing values, annual_spend and Median. Generate a preview, inspect the two changed values, then discard and verify V01. Generate again and apply. V02 has the two spend gaps filled and retains the unrelated postal-code null. Use Browse stored categories to configure an explicit mapping. The Retail sales and Housing prices samples expose numerical outliers for inspection and explicit treatment. The full [operation parameters](docs/API_SPEC.md) and [cleaning conventions](docs/DATA_QUALITY.md) describe each option.
-
-## Transformation Workspace
-
-Transform can rename, drop, select and reorder columns, filter rows using multiple conditions, and sort rows by multiple keys. Choose a configuration, select **Generate preview**, and inspect the evidence before selecting **Apply operation**. Discard leaves the active version unchanged. Applying updates Overview, Data Explorer and Data Quality and adds one immutable version. Explorer's view controls leave the committed dataset unchanged.
-
-For a local acceptance check, import **Retail sales**, select **Transform → Rows → Filter rows**, choose **Keep matching rows**, and configure **quantity** greater than or equal to **2** and **region** containing **north**. Select **All conditions (AND)**. Check that the preview gives matching, removed and remaining counts. Discard it and confirm the version is still V01. Generate again, apply, and check that V02 appears with the reduced row count in Overview and Data Explorer. See the [API contract](docs/API_SPEC.md) and [workspace design](docs/DESIGN_SYSTEM.md).
-
-## History and comparison
-
-Use the topbar Undo and Redo buttons to move between saved snapshots. History opens with the newest version first. Select an entry to read its operation details or inspect its rows. Compare versions defaults to the original and active snapshots. The quality section reports the score in each version, the difference in percentage points and changes in applicable checks or coverage.
-
-For a local check, import **Retail sales**, rename a column, then undo. Generate and discard another preview and confirm Redo is still available. Generate a fresh preview and approve removal of the redoable version before applying. Open **History → Preview restoration**, inspect the changes and apply. The restored version should have a new number and the original columns. Undo to return to your previous transformation.
-
-## Analytics Workspace
-
-Open **Analytics** on an imported dataset to view statistics, distributions, relationships, time series and advisory insights for the active version. Analytics reads confirmed snapshots. It creates no versions. Plotly renders the charts locally in the browser and loads only on chart views.
-
-For a local check, import **Retail sales**. In **Distributions**, choose **quantity** and 12 bins. The histogram accounts for 241 eligible values, and the box plot flags one potential extreme. In **Relationships**, choose **quantity** and **unit_price** to see 240 complete pairs. In **Time series**, group **order_date** monthly and use **Sum** with **quantity**. After applying a cleaning operation, use Undo and Redo and confirm Analytics follows the active version. See the [API contract](docs/API_SPEC.md) and [statistical conventions](docs/DATA_QUALITY.md).
-
-## Export and reports
-
-Open **Export** from the top bar. Choose the active version or a retained historical version. Download CSV, Excel or JSON with the available options. The HTML quality report opens locally and supports the browser's Print to PDF command. History and replay artifacts can contain user-entered parameters.
-
-To reproduce the selected dataset, extract the Python ZIP. From its directory with Python 3.15, run:
-
-```powershell
-python -m pip install -r requirements.txt
-python replay.py 'D:\path\to\original.csv' 'D:\path\to\reconstructed.jsonl'
-```
-
-Use the exact original file bytes. The script verifies the input and reconstructed snapshot fingerprints before publishing a new output file. The tagged JSON Lines output preserves committed values, identifiers and order. Selected logical metadata is in workflow.json. Keep the bundle private if operations contain sensitive parameters.
-
-Import Retail sales, rename a column, then select the original version from Export and download CSV. Its header should use the original name while the workspace remains on the renamed version. [Export API](docs/API_SPEC.md)
-
-## Refyn Next development branch
-
-Batch 1 adds type suggestions and parse coverage in import preview, Overview and the column inspector. In Clean, review the numeric locale or date order before conversion. To exclude a placeholder without rewriting it, open the column inspector, choose **Edit analytical missingness policy**, enter one exact token per line, generate a preview and apply. Undo restores the previous policy. See [data conventions](docs/DATA_QUALITY.md#batch-1-intelligent-data-foundation) and [verification](docs/TESTING.md#batch-1-local-verification). These changes are local to development.
-
-## Statistical intelligence and decision analysis
-
-Import the synthetic Housing prices sample and open **Analytics / Sensitivity**. Select floor_area_m2 and sale_price. Compare Pearson, Spearman and Kendall before and after excluding flags. One extreme price strongly changes Pearson. The original remains active until you explicitly preview and apply a cleaning operation. **Missingness** compares physical gaps and policy exclusions, while **Relationships** includes rank matrices and category effect sizes.
-
-See [statistical conventions](docs/DATA_QUALITY.md#batch-2-statistical-conventions) and [local measurements](docs/TESTING.md#batch-2-verification).
+[API](docs/API_SPEC.md) · [Statistical conventions](docs/DATA_QUALITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
